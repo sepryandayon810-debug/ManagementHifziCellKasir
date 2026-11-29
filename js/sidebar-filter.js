@@ -250,7 +250,7 @@ function hideMenuItem(selector) {
     }
    
    /* ===== GLOBAL 3D TACTILE ENGINE (MENYELURUH 27 HALAMAN) ===== */
-    /* 1. Semua Kartu, Panel, Kotak KPI & Modal */
+    /* 1. Semua Kartu, Panel, Kotak KPI, Tab Bar, Tabel & Modal (Tembus !important Kasir & Produk) */
     body :is(
       .card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
       .kas-card, .kas-card-box, .topup-card, .tarik-card, .history-card, .data-card,
@@ -262,16 +262,18 @@ function hideMenuItem(selector) {
       .kas-total-box, .beli-total-box, .token-box-preview, .detail-panel, .info-box,
       .alert-box, .okh-card, .custom-dialog-card, .modal-content, .struk-modal,
       .barcode-modal, .theme-style-card, .theme-color-card, .theme-font-card,
-      .base-theme-card, .lang-card, .kas-item, .system-data-item
+      .base-theme-card, .lang-card, .kas-item, .system-data-item,
+      .tab-bar, .report-tabs, .category-tabs, .filter-tabs, .receipt-type-tabs,
+      .table-viewer-tabs, .tab-nav, .table-container, .hybrid-table-wrap
     ) {
-      border-bottom: 3px solid color-mix(in srgb, var(--border) 78%, #64748b);
+      border-bottom: 3px solid color-mix(in srgb, var(--border) 78%, #64748b) !important;
       box-shadow:
         0 8px 18px -5px rgba(15, 23, 42, 0.11),
         0 3px 6px -2px rgba(15, 23, 42, 0.06),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.85) !important;
       transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    [data-theme="dark"] body :is(
+    :where([data-theme="dark"]) body :is(
       .card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
       .kas-card, .kas-card-box, .topup-card, .tarik-card, .history-card, .data-card,
       .status-card, .result-card, .warning-card, .reset-card, .clickable-card,
@@ -282,13 +284,22 @@ function hideMenuItem(selector) {
       .kas-total-box, .beli-total-box, .token-box-preview, .detail-panel, .info-box,
       .alert-box, .okh-card, .custom-dialog-card, .modal-content, .struk-modal,
       .barcode-modal, .theme-style-card, .theme-color-card, .theme-font-card,
-      .base-theme-card, .lang-card, .kas-item, .system-data-item
+      .base-theme-card, .lang-card, .kas-item, .system-data-item,
+      .tab-bar, .report-tabs, .category-tabs, .filter-tabs, .receipt-type-tabs,
+      .table-viewer-tabs, .tab-nav, .table-container, .hybrid-table-wrap
     ) {
-      border-bottom: 3px solid rgba(0, 0, 0, 0.52);
+      border-bottom: 3px solid rgba(0, 0, 0, 0.52) !important;
       box-shadow:
         0 10px 22px -6px rgba(0, 0, 0, 0.55),
         0 3px 8px -2px rgba(0, 0, 0, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+        inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
+    }
+
+    /* Jaga mode List tetap datar & rapi (tidak bertumpuk antar baris) */
+    body .products-grid.list-view .product-card,
+    body .produk-list .produk-card {
+      border-bottom: 1px solid var(--border) !important;
+      box-shadow: none !important;
     }
 
     /* 2. Efek Hover Timbul pada Kartu Interaktif & KPI */
@@ -303,9 +314,9 @@ function hideMenuItem(selector) {
       box-shadow:
         0 14px 26px -6px rgba(15, 23, 42, 0.16),
         0 6px 12px -3px rgba(15, 23, 42, 0.08),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.92) !important;
     }
-    [data-theme="dark"] body :is(
+    :where([data-theme="dark"]) body :is(
       .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
       .kas-card, .topup-card, .tarik-card, .clickable-card, .hybrid-kpi-card,
       .static-balance-card, .reset-card, .arsip-kpi-box, .summary-box-card,
@@ -315,7 +326,7 @@ function hideMenuItem(selector) {
       box-shadow:
         0 14px 28px -6px rgba(0, 0, 0, 0.68),
         0 6px 12px -3px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
     }
 
     /* 3. Semua Ikon Tile 3D Glossy */
@@ -328,7 +339,7 @@ function hideMenuItem(selector) {
       box-shadow:
         0 7px 14px -3px rgba(15, 23, 42, 0.28),
         inset 0 2px 1.5px rgba(255, 255, 255, 0.42),
-        inset 0 -3px 5px rgba(0, 0, 0, 0.22);
+        inset 0 -3px 5px rgba(0, 0, 0, 0.22) !important;
     }
 
     /* 4. Semua Tombol Utama, Tab Aktif & Menu Sidebar Aktif (3D Taktil) */
@@ -343,15 +354,23 @@ function hideMenuItem(selector) {
       .payment-type-btn.active, .saldo-src-btn.active, .shift-scope-btn.active,
       .reseller-mode-btn.active, .sidebar .nav-link.active
     ) {
-      border-bottom: 3px solid rgba(0, 0, 0, 0.26);
+      border-bottom: 3px solid rgba(0, 0, 0, 0.28) !important;
       box-shadow:
-        0 6px 14px -3px rgba(15, 23, 42, 0.24),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
-        inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+        0 6px 14px -3px rgba(15, 23, 42, 0.25),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.2) !important;
       transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
     }
 
-    /* 5. Semua Tombol Sekunder, Outline, Tab Non-Aktif, Numpad & Quick Action */
+    /* 5. Semua Tombol Sekunder, Tab Non-Aktif (termasuk Hybrid), Numpad & Quick Action */
+    body :is(
+      .tab-btn:not(.active), .report-tab:not(.active), .category-tab:not(.active),
+      .filter-tab:not(.active), .tab-item:not(.active), .receipt-type-tab:not(.active),
+      .viewer-tab-btn:not(.active), .mode-tab-btn:not(.active)
+    ) {
+      background: var(--bg-subtle, #f1f5f9) !important;
+      border: 1px solid var(--border, #e2e8f0) !important;
+    }
     body :is(
       .btn-secondary, .btn-outline, .btn-icon-box, .btn-action, .dialog-btn-secondary,
       .tab-btn:not(.active), .report-tab:not(.active), .category-tab:not(.active),
@@ -362,14 +381,16 @@ function hideMenuItem(selector) {
       .tool-btn, .bank-card-btn, .quick-action-btn, .kas-action-btn, .shift-ctrl-btn,
       .csb-action-btn, .cat-grid-btn, .kas-date-btn, .kas-btn, .struk-btn, .share-btn,
       .numpad-btn, .qty-btn, .page-btn
-    ) {
-      border-bottom: 2.5px solid color-mix(in srgb, var(--border) 75%, #94a3b8);
+    ),
+    body .header-actions .btn-icon-box,
+    body .kas-action-bar .kas-btn {
+      border-bottom: 2.5px solid color-mix(in srgb, var(--border) 72%, #94a3b8) !important;
       box-shadow:
-        0 3px 8px -2px rgba(15, 23, 42, 0.09),
-        inset 0 1px 0 rgba(255, 255, 255, 0.78);
+        0 4px 10px -2px rgba(15, 23, 42, 0.11),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.85) !important;
       transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
-    [data-theme="dark"] body :is(
+    :where([data-theme="dark"]) body :is(
       .btn-secondary, .btn-outline, .btn-icon-box, .btn-action, .dialog-btn-secondary,
       .tab-btn:not(.active), .report-tab:not(.active), .category-tab:not(.active),
       .filter-tab:not(.active), .tab-item:not(.active), .receipt-type-tab:not(.active),
@@ -379,14 +400,24 @@ function hideMenuItem(selector) {
       .tool-btn, .bank-card-btn, .quick-action-btn, .kas-action-btn, .shift-ctrl-btn,
       .csb-action-btn, .cat-grid-btn, .kas-date-btn, .kas-btn, .struk-btn, .share-btn,
       .numpad-btn, .qty-btn, .page-btn
-    ) {
-      border-bottom: 2.5px solid rgba(0, 0, 0, 0.5);
+    ),
+    :where([data-theme="dark"]) body .header-actions .btn-icon-box,
+    :where([data-theme="dark"]) body .kas-action-bar .kas-btn {
+      border-bottom: 2.5px solid rgba(0, 0, 0, 0.52) !important;
       box-shadow:
-        0 4px 10px -2px rgba(0, 0, 0, 0.42),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        0 4px 10px -2px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
     }
 
-    /* 6. Animasi Tekan Taktil 3D (Push-Down) */
+    /* 6. Input Form 3D Inset Halus */
+    body :is(.form-input, .form-select, .form-control, .search-input) {
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.06), 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+    :where([data-theme="dark"]) body :is(.form-input, .form-select, .form-control, .search-input) {
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.38), 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    /* 7. Animasi Tekan Taktil 3D (Push-Down) */
     body :is(
       .btn, .dialog-btn, .tab-btn, .report-tab, .category-tab, .filter-tab, .tab-item,
       .receipt-type-tab, .viewer-tab-btn, .mode-tab-btn, .period-pill, .category-pill,
@@ -396,17 +427,20 @@ function hideMenuItem(selector) {
       .kategori-card
     ):active {
       transform: translateY(2px) scale(0.985);
-      box-shadow: 0 2px 4px -1px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 2px 4px -1px rgba(15, 23, 42, 0.16) !important;
     }
 
-    /* 7. Header & Sidebar 3D Elevation */
+    /* 8. Header, Sidebar & Navigasi Bawah Mobile 3D Elevation */
     body .main-header {
       box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.09);
     }
     body .sidebar {
       box-shadow: 4px 0 20px -6px rgba(15, 23, 42, 0.1);
     }
-
+    body :is(.mobile-nav, .mobile-bar) {
+      box-shadow: 0 -6px 20px -4px rgba(15, 23, 42, 0.14);
+    }
+    
     /* ===== 5 GAYA GRAFIS 3D & MODERN PREMIUM (UNIVERSAL) ===== */
     /* 1. Clay 3D Soft */
     [data-theme-style="clay3d"] :is(.card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card, .kas-card, .kas-card-box, .topup-card, .tarik-card, .history-card, .data-card, .status-card, .result-card, .warning-card, .reset-card, .clickable-card, .summary-box-card, .summary-produk-card, .summary-stok-card, .reseller-group-card, .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .arsip-kpi-box, .kas-stat, .okh-card, .modal-content, .custom-dialog-card) {
@@ -1272,3 +1306,151 @@ window.addEventListener("pageshow", applyGlobalTranslations);
 window.addEventListener("storage", (e) => {
   if (e.key === "webpos_language") applyGlobalTranslations();
 });
+
+// ==============================================================
+// 🎨 GLOBAL 3D GLOSSY SVG ICON ENGINE (OTOMATIS SEMUA 27 HALAMAN)
+// ==============================================================
+(function initWebposGlobal3DIcons() {
+  if (window.__webposGlobal3DIconsInit) return;
+  window.__webposGlobal3DIconsInit = true;
+
+  const ICONS = {
+    flask: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="12" y1="6" x2="36" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#C4B5FD"/><stop offset="55%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#4C1D95"/></linearGradient><linearGradient id="__ID__b" x1="12" y1="24" x2="36" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#06B6D4"/></linearGradient></defs><rect x="16" y="5" width="16" height="5" rx="2.5" fill="#A78BFA" stroke="#FFFFFF" stroke-width="1.4"/><path d="M19 10V18.5L9.5 34.5C7.8 37.4 9.9 41 13.3 41H34.7C38.1 41 40.2 37.4 38.5 34.5L29 18.5V10H19Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/><path d="M14.2 28.5H33.8L37 34.2C38 36 36.7 38.2 34.6 38.2H13.4C11.3 38.2 10 36 11 34.2L14.2 28.5Z" fill="url(#__ID__b)"/><circle cx="21" cy="33" r="2.2" fill="#FEF08A"/><circle cx="28" cy="34.5" r="1.6" fill="#FFFFFF"/><circle cx="25" cy="24" r="1.6" fill="#E0F2FE"/></svg>',
+    wallet: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="10" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#34D399"/><stop offset="55%" stop-color="#10B981"/><stop offset="100%" stop-color="#047857"/></linearGradient></defs><rect x="7" y="9" width="30" height="12" rx="4.5" fill="#065F46"/><rect x="5" y="13" width="36" height="27" rx="7" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><rect x="29" y="22.5" width="14" height="9" rx="4.5" fill="#FACC15" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="34" cy="27" r="2" fill="#FFFFFF"/></svg>',
+    piggy: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="10" x2="42" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F9A8D4"/><stop offset="55%" stop-color="#EC4899"/><stop offset="100%" stop-color="#BE185D"/></linearGradient></defs><circle cx="24" cy="10" r="5" fill="#FACC15" stroke="#FFFFFF" stroke-width="1.4"/><ellipse cx="24" cy="26" rx="16" ry="12.5" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><rect x="37" y="22.5" width="6" height="7" rx="3" fill="#F472B6" stroke="#FFFFFF" stroke-width="1.3"/><rect x="13" y="35" width="5" height="6" rx="2.5" fill="#BE185D"/><rect x="29" y="35" width="5" height="6" rx="2.5" fill="#BE185D"/><rect x="19" y="18.5" width="10" height="2.6" rx="1.3" fill="#831843"/><circle cx="32" cy="23.5" r="1.8" fill="#FFFFFF"/></svg>',
+    coins: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="8" y1="6" x2="36" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FEF08A"/><stop offset="55%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></linearGradient><linearGradient id="__ID__b" x1="16" y1="16" x2="42" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDE047"/><stop offset="55%" stop-color="#EAB308"/><stop offset="100%" stop-color="#A16207"/></linearGradient></defs><circle cx="20" cy="20" r="14" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="29" cy="29" r="13.5" fill="url(#__ID__b)" stroke="#FFFFFF" stroke-width="1.6"/><path d="M29 22.8V35.2M25.5 26.2C25.5 24.6 27 23.8 29 23.8C31 23.8 32.5 24.6 32.5 26.2C32.5 27.9 31 28.4 29 28.8C27 29.2 25.5 29.8 25.5 31.4C25.5 33 27 33.9 29 33.9C31 33.9 32.5 33 32.5 31.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg>',
+    chart: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#818CF8"/><stop offset="55%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#312E81"/></linearGradient></defs><rect x="6" y="7" width="36" height="34" rx="8" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M12 31L20 22L26 26L36 15" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 15H36V21" stroke="#FACC15" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    box: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><path d="M24 5L42 14.5L24 24L6 14.5L24 5Z" fill="#6EE7B7" stroke="#FFFFFF" stroke-width="1.3"/><path d="M6 14.5L24 24V43L6 33.5V14.5Z" fill="#10B981" stroke="#FFFFFF" stroke-width="1.3"/><path d="M42 14.5L24 24V43L42 33.5V14.5Z" fill="#047857" stroke="#FFFFFF" stroke-width="1.3"/><path d="M15 9.8L33 19.3V26.5L28 24V21.7L10 12.2L15 9.8Z" fill="#FEF08A"/></svg>',
+    cart: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="12" x2="43" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60A5FA"/><stop offset="55%" stop-color="#2563EB"/><stop offset="100%" stop-color="#1E40AF"/></linearGradient></defs><rect x="17" y="7" width="16" height="13" rx="3.5" fill="#FACC15" stroke="#FFFFFF" stroke-width="1.4"/><path d="M6 12H11.5L15.2 30.5C15.6 32.4 17.2 33.8 19.2 33.8H36.8C38.6 33.8 40.2 32.5 40.6 30.7L43 19.5H13" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/><circle cx="19" cy="40" r="3.6" fill="#1E40AF" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="35.5" cy="40" r="3.6" fill="#1E40AF" stroke="#FFFFFF" stroke-width="1.5"/></svg>',
+    bank: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="20" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A5B4FC"/><stop offset="100%" stop-color="#4338CA"/></linearGradient><linearGradient id="__ID__b" x1="8" y1="18" x2="40" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#818CF8"/><stop offset="100%" stop-color="#312E81"/></linearGradient></defs><path d="M24 6L42 16.5C43 17.1 42.6 18.5 41.5 18.5H6.5C5.4 18.5 5 17.1 6 16.5L24 6Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.4"/><rect x="9" y="19" width="30" height="17" rx="2.5" fill="url(#__ID__b)"/><rect x="13" y="21.5" width="4" height="12" rx="1.6" fill="#FFFFFF"/><rect x="22" y="21.5" width="4" height="12" rx="1.6" fill="#FFFFFF"/><rect x="31" y="21.5" width="4" height="12" rx="1.6" fill="#FFFFFF"/><rect x="6" y="36" width="36" height="5.5" rx="2.7" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.4"/></svg>',
+    receipt: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="8" y1="5" x2="40" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#0284C7"/><stop offset="100%" stop-color="#0369A1"/></linearGradient></defs><path d="M10 8C10 6.3 11.3 5 13 5H35C36.7 5 38 6.3 38 8V42.5L33.5 39L29 42.5L24 39L19 42.5L14.5 39L10 42.5V8Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/><rect x="16" y="13" width="16" height="3" rx="1.5" fill="#FFFFFF"/><rect x="16" y="20" width="12" height="2.8" rx="1.4" fill="#BAE6FD"/><rect x="16" y="27" width="16" height="2.8" rx="1.4" fill="#FEF08A"/></svg>',
+    debt: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="36" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDA4AF"/><stop offset="55%" stop-color="#F43F5E"/><stop offset="100%" stop-color="#BE123C"/></linearGradient></defs><rect x="7" y="7" width="28" height="34" rx="6" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.4"/><rect x="13" y="16" width="16" height="2.8" rx="1.4" fill="#FFFFFF"/><rect x="13" y="23" width="12" height="2.6" rx="1.3" fill="#FFE4E6"/><circle cx="34" cy="33" r="9.5" fill="#FACC15" stroke="#FFFFFF" stroke-width="1.8"/><path d="M34 28.5V37.5M31.5 31.2C31.5 30 32.6 29.3 34 29.3C35.4 29.3 36.5 30 36.5 31.2C36.5 32.4 35.4 32.8 34 33.1C32.6 33.4 31.5 33.8 31.5 35C31.5 36.2 32.6 36.8 34 36.8C35.4 36.8 36.5 36.2 36.5 35" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    users: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F472B6"/><stop offset="55%" stop-color="#EC4899"/><stop offset="100%" stop-color="#9D174D"/></linearGradient></defs><circle cx="24" cy="16" r="8.5" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M9 38.5C9 31 15 26.5 24 26.5C33 26.5 39 31 39 38.5C39 40.5 37.3 42 35.2 42H12.8C10.7 42 9 40.5 9 38.5Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/></svg>',
+    printer: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="14" x2="42" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A78BFA"/><stop offset="55%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#4C1D95"/></linearGradient></defs><rect x="13" y="6" width="22" height="11" rx="2.5" fill="#E0E7FF" stroke="#FFFFFF" stroke-width="1.4"/><rect x="6" y="15" width="36" height="20" rx="6" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><rect x="13" y="28" width="22" height="14" rx="2.5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.4"/><circle cx="35" cy="21" r="2.2" fill="#34D399"/></svg>',
+    cloud: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="10" x2="42" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="55%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#0369A1"/></linearGradient></defs><path d="M14 38H35C39.4 38 43 34.4 43 30C43 26 40 22.7 36.1 22.1C34.8 15.2 28.8 10 21.5 10C13.5 10 7 16.5 7 24.5C7 25 7 25.5 7.1 26C4.7 27.4 3 30 3 33C3 35.8 5.2 38 8 38H14Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M24 31V19M19 24L24 19L29 24" stroke="#FEF08A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    shield: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="8" y1="5" x2="40" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60A5FA"/><stop offset="55%" stop-color="#2563EB"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient></defs><path d="M24 5L40 11.5V23.5C40 33 33.2 40.5 24 43.5C14.8 40.5 8 33 8 23.5V11.5L24 5Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/><path d="M17.5 24.5L22 29L31.5 19" stroke="#FEF08A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    bolt: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="12" y1="5" x2="36" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FEF08A"/><stop offset="55%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#D97706"/></linearGradient></defs><path d="M27 5L10 27H23L20 43L38 20H25L27 5Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    store: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="8" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#818CF8"/><stop offset="55%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#312E81"/></linearGradient></defs><path d="M7 18L11 8H37L41 18H7Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/><rect x="9" y="18" width="30" height="23" rx="4" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><rect x="19" y="27" width="10" height="14" rx="2" fill="#FEF08A"/></svg>',
+    palette: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F472B6"/><stop offset="50%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#3B82F6"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="17" cy="18" r="3" fill="#FEF08A"/><circle cx="26" cy="14" r="3" fill="#34D399"/><circle cx="33" cy="21" r="3" fill="#FB7185"/><circle cx="28" cy="31" r="4" fill="#FFFFFF"/></svg>',
+    globe: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#0284C7"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><ellipse cx="24" cy="24" rx="9" ry="18.5" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.8"/><path d="M6 24H42M9 15H39M9 33H39" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1.6"/></svg>',
+    gear: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#94A3B8"/><stop offset="55%" stop-color="#475569"/><stop offset="100%" stop-color="#1E293B"/></linearGradient></defs><circle cx="24" cy="24" r="17" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.6"/><circle cx="24" cy="24" r="7" fill="#FACC15" stroke="#FFFFFF" stroke-width="1.6"/></svg>',
+    clock: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#67E8F9"/><stop offset="55%" stop-color="#06B6D4"/><stop offset="100%" stop-color="#0E7490"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M24 13V24L32 28" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    list: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A5B4FC"/><stop offset="55%" stop-color="#6366F1"/><stop offset="100%" stop-color="#3730A3"/></linearGradient></defs><rect x="7" y="7" width="34" height="34" rx="8" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="15" cy="17" r="2.2" fill="#FEF08A"/><rect x="20" y="15.4" width="14" height="3.2" rx="1.6" fill="#FFFFFF"/><circle cx="15" cy="24" r="2.2" fill="#FEF08A"/><rect x="20" y="22.4" width="14" height="3.2" rx="1.6" fill="#FFFFFF"/><circle cx="15" cy="31" r="2.2" fill="#FEF08A"/><rect x="20" y="29.4" width="10" height="3.2" rx="1.6" fill="#FFFFFF"/></svg>',
+    filter: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="8" x2="42" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#2563EB"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient></defs><path d="M7 10C7 8.3 8.3 7 10 7H38C39.7 7 41 8.3 41 10V13.5C41 14.5 40.6 15.4 39.8 16L29 25.5V37C29 38.2 28.1 39.3 26.9 39.6L21.9 41C20.2 41.5 18.5 40.2 18.5 38.4V25.5L8.2 16C7.4 15.4 7 14.5 7 13.5V10Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    trash: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="8" y1="10" x2="40" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDA4AF"/><stop offset="55%" stop-color="#EF4444"/><stop offset="100%" stop-color="#B91C1C"/></linearGradient></defs><rect x="8" y="11" width="32" height="5" rx="2.5" fill="#DC2626" stroke="#FFFFFF" stroke-width="1.4"/><rect x="18" y="6" width="12" height="5" rx="2" fill="#FCA5A5"/><path d="M12 16H36L33.5 40C33.3 41.7 31.8 43 30 43H18C16.2 43 14.7 41.7 14.5 40L12 16Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M20 22V36M28 22V36" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    warning: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FEF08A"/><stop offset="55%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs><path d="M21.2 8.8C22.4 6.6 25.6 6.6 26.8 8.8L42.5 37.5C43.7 39.7 42.1 42.3 39.6 42.3H8.4C5.9 42.3 4.3 39.7 5.5 37.5L21.2 8.8Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/><rect x="22" y="18" width="4" height="12" rx="2" fill="#FFFFFF"/><circle cx="24" cy="35" r="2.5" fill="#FFFFFF"/></svg>',
+    check: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6EE7B7"/><stop offset="55%" stop-color="#10B981"/><stop offset="100%" stop-color="#047857"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M15.5 24.5L21.5 30.5L33 18" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    plus: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6EE7B7"/><stop offset="55%" stop-color="#10B981"/><stop offset="100%" stop-color="#047857"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M24 14V34M14 24H34" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></svg>',
+    arrowdown: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6EE7B7"/><stop offset="55%" stop-color="#10B981"/><stop offset="100%" stop-color="#047857"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M24 14V33M16.5 26.5L24 34L31.5 26.5" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    arrowup: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDA4AF"/><stop offset="55%" stop-color="#F43F5E"/><stop offset="100%" stop-color="#BE123C"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M24 34V15M16.5 21.5L24 14L31.5 21.5" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    exchange: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#C4B5FD"/><stop offset="55%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#5B21B6"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M14 19H33M28 14L33.5 19L28 24" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 29H15M20 24L14.5 29L20 34" stroke="#FEF08A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    telegram: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#0284C7"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M34 15L12.5 23.5L19.5 26L22 33L26 28.5L31.5 32.5L34 15Z" fill="#FFFFFF"/></svg>',
+    crown: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="10" x2="42" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FEF08A"/><stop offset="55%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs><path d="M7 35L11 16L19 23L24 12L29 23L37 16L41 35H7Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/><rect x="8" y="35" width="32" height="5" rx="2.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1.3"/></svg>',
+    file: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="9" y1="5" x2="39" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6EE7B7"/><stop offset="55%" stop-color="#059669"/><stop offset="100%" stop-color="#065F46"/></linearGradient></defs><path d="M13 6H28L37 15V39C37 40.7 35.7 42 34 42H13C11.3 42 10 40.7 10 39V9C10 7.3 11.3 6 13 6Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><rect x="16" y="21" width="15" height="3" rx="1.5" fill="#FFFFFF"/><rect x="16" y="28" width="11" height="3" rx="1.5" fill="#FEF08A"/></svg>',
+    mobile: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="11" y1="5" x2="37" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="55%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#0369A1"/></linearGradient></defs><rect x="12" y="5" width="24" height="38" rx="6" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><rect x="16" y="11" width="16" height="22" rx="2.5" fill="#E0F2FE"/><circle cx="24" cy="38" r="2.2" fill="#FFFFFF"/></svg>',
+    money: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="5" y1="10" x2="43" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#34D399"/><stop offset="55%" stop-color="#059669"/><stop offset="100%" stop-color="#065F46"/></linearGradient></defs><rect x="5" y="11" width="38" height="26" rx="6" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="24" cy="24" r="6" fill="#FACC15" stroke="#FFFFFF" stroke-width="1.5"/></svg>',
+    lock: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="8" y1="20" x2="40" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FCD34D"/><stop offset="55%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs><path d="M15 21V15C15 10 19 6 24 6C29 6 33 10 33 15V21" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/><rect x="9" y="20" width="30" height="23" rx="6.5" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="24" cy="30" r="3" fill="#FFFFFF"/></svg>',
+    info: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="55%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#0369A1"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="24" cy="15.5" r="2.6" fill="#FEF08A"/><rect x="21.8" y="21" width="4.4" height="14" rx="2.2" fill="#FFFFFF"/></svg>',
+    tag: '<svg class="w3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F472B6"/><stop offset="55%" stop-color="#A855F7"/><stop offset="100%" stop-color="#6B21A8"/></linearGradient></defs><path d="M10 11C10 8.8 11.8 7 14 7H24.5C25.8 7 27 7.5 27.9 8.4L39.6 20.1C41.5 22 41.5 25.1 39.6 27L27 39.6C25.1 41.5 22 41.5 20.1 39.6L8.4 27.9C7.5 27 7 25.8 7 24.5V14C7 12.3 8.3 11 10 11Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="17" cy="17" r="3" fill="#FEF08A"/></svg>'
+  };
+
+  function pick3DKey(cls) {
+    if (!cls || /fa-(?:spin|spinner|chevron|angle|caret|times\b|xmark)/.test(cls)) return null;
+    if (/fa-flask|fa-wand-magic|fa-magic/.test(cls)) return 'flask';
+    if (/fa-piggy-bank/.test(cls)) return 'piggy';
+    if (/fa-wallet|fa-briefcase/.test(cls)) return 'wallet';
+    if (/fa-coins/.test(cls)) return 'coins';
+    if (/fa-chart|fa-percent/.test(cls)) return 'chart';
+    if (/fa-box|fa-cube|fa-warehouse|fa-inbox|fa-layer-group/.test(cls)) return 'box';
+    if (/fa-shopping|fa-cart|fa-cash-register/.test(cls)) return 'cart';
+    if (/fa-university|fa-building-columns/.test(cls)) return 'bank';
+    if (/fa-receipt|fa-file-invoice/.test(cls)) return 'receipt';
+    if (/fa-hand-holding|fa-handshake/.test(cls)) return 'debt';
+    if (/fa-users|fa-user|fa-id-card|fa-address-book/.test(cls)) return 'users';
+    if (/fa-print|fa-bluetooth/.test(cls)) return 'printer';
+    if (/fa-cloud|fa-google-drive|fa-database/.test(cls)) return 'cloud';
+    if (/fa-shield|fa-key/.test(cls)) return 'shield';
+    if (/fa-bolt|fa-robot/.test(cls)) return 'bolt';
+    if (/fa-store|fa-home/.test(cls)) return 'store';
+    if (/fa-palette|fa-droplet|fa-shapes|fa-gem|fa-star/.test(cls)) return 'palette';
+    if (/fa-language|fa-globe/.test(cls)) return 'globe';
+    if (/fa-cog|fa-sliders|fa-tools|fa-microchip/.test(cls)) return 'gear';
+    if (/fa-filter/.test(cls)) return 'filter';
+    if (/fa-clock|fa-history|fa-hourglass|fa-calendar/.test(cls)) return 'clock';
+    if (/fa-list|fa-clipboard|fa-table|fa-th-large|fa-stream|fa-book/.test(cls)) return 'list';
+    if (/fa-trash|fa-eraser/.test(cls)) return 'trash';
+    if (/fa-exclamation|fa-triangle-exclamation|fa-ban|fa-times-circle/.test(cls)) return 'warning';
+    if (/fa-check|fa-circle-check/.test(cls)) return 'check';
+    if (/fa-plus/.test(cls)) return 'plus';
+    if (/fa-arrow-down|fa-arrow-circle-down|fa-download|fa-sign-in/.test(cls)) return 'arrowdown';
+    if (/fa-arrow-up|fa-upload/.test(cls)) return 'arrowup';
+    if (/fa-exchange|fa-sync|fa-rotate|fa-redo|fa-undo|fa-balance-scale/.test(cls)) return 'exchange';
+    if (/fa-telegram|fa-paper-plane|fa-share/.test(cls)) return 'telegram';
+    if (/fa-crown|fa-trophy/.test(cls)) return 'crown';
+    if (/fa-file|fa-folder|fa-sticky-note|fa-pen|fa-edit/.test(cls)) return 'file';
+    if (/fa-mobile|fa-laptop|fa-desktop|fa-phone|fa-qrcode|fa-barcode|fa-camera/.test(cls)) return 'mobile';
+    if (/fa-money|fa-credit-card|fa-calculator/.test(cls)) return 'money';
+    if (/fa-lock|fa-unlock/.test(cls)) return 'lock';
+    if (/fa-tag/.test(cls)) return 'tag';
+    if (/fa-info|fa-circle-info|fa-question/.test(cls)) return 'info';
+    return null;
+  }
+
+  let seq = 0, rafId = 0;
+  function upgradeIconsTo3D() {
+    if (!document.getElementById('webposGlobal3dSvgStyle')) {
+      const st = document.createElement('style');
+      st.id = 'webposGlobal3dSvgStyle';
+      st.textContent = [
+        '.w3d-svg{display:inline-block;flex-shrink:0;vertical-align:middle;filter:drop-shadow(0 2px 4px rgba(15,23,42,0.28));transition:transform .18s ease;}',
+        ':is(.tab-btn,.report-tab,.category-tab,.filter-tab,.tab-item,.receipt-type-tab,.viewer-tab-btn,.mode-tab-btn,.mode-btn) .w3d-svg{width:20px;height:20px;}',
+        ':is(.card-title,.data-card-title,.section-title,.hybrid-notice) .w3d-svg{width:21px;height:21px;}',
+        ':is(.stat-icon,.hybrid-kpi-icon,.static-balance-icon,.reset-icon,.kas-stat-icon,.summary-card-icon,.warning-icon,.action-icon,.qa-icon,.kas-item-icon,.tool-btn-icon-wrap,.closing-banner-icon,.csb-icon) .w3d-svg{width:24px;height:24px;}',
+        ':is(.quick-action-btn,.kas-action-btn) .w3d-svg{width:22px;height:22px;}',
+        ':is(.tab-btn,.report-tab,.stat-card,.hybrid-kpi-card,.quick-action-btn):hover .w3d-svg{transform:scale(1.12);}'
+      ].join('\n');
+      document.head.appendChild(st);
+    }
+
+    const targets = document.querySelectorAll([
+      '.tab-btn > i', '.report-tab > i', '.category-tab > i', '.filter-tab > i',
+      '.tab-item > i', '.receipt-type-tab > i', '.viewer-tab-btn > i', '.mode-tab-btn > i', '.mode-btn > i',
+      '.stat-icon > i', '.hybrid-kpi-icon > i', '.static-balance-icon > i', '.reset-icon > i',
+      '.kas-stat-icon > i', '.summary-card-icon > i', '.warning-icon > i', '.action-icon > i',
+      '.qa-icon > i', '.kas-item-icon > i', '.tool-btn-icon-wrap > i', '.closing-banner-icon > i', '.csb-icon > i',
+      '.card-title > i', '.data-card-title > i', '.section-title > i', '.hybrid-notice > i',
+      '.quick-action-btn > i', '.kas-action-btn > i'
+    ].join(','));
+
+    targets.forEach(el => {
+      if (!el || el.id || el.closest('.sidebar, .mobile-nav, .mobile-bar, .header-actions')) return;
+      const key = pick3DKey(el.className || '');
+      if (!key || !ICONS[key]) return;
+      seq++;
+      const holder = document.createElement('span');
+      holder.innerHTML = ICONS[key].replace(/__ID__/g, 'w3d_' + seq + '_');
+      const svg = holder.firstElementChild;
+      if (svg && el.parentNode) el.parentNode.replaceChild(svg, el);
+    });
+  }
+
+  function scheduleUpgrade() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => { rafId = 0; upgradeIconsTo3D(); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      upgradeIconsTo3D();
+      if (document.body && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(scheduleUpgrade).observe(document.body, { childList: true, subtree: true });
+      }
+    });
+  } else {
+    upgradeIconsTo3D();
+    if (document.body && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(scheduleUpgrade).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  window.addEventListener('load', upgradeIconsTo3D);
+})();
