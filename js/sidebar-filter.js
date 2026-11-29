@@ -248,9 +248,33 @@ function hideMenuItem(selector) {
                   radial-gradient(rgba(255,255,255,.1) 15%, transparent 20%) 0 1px, radial-gradient(rgba(255,255,255,.1) 15%, transparent 20%) 8px 9px !important;
       background-color: #1e293b !important; background-size: 16px 16px !important;
     }
-   /* ===== 5 GAYA GRAFIS 3D & MODERN PREMIUM ===== */
+   
+   /* ===== GLOBAL 3D DEPTH PROFESIONAL (DEFAULT & SEMUA HALAMAN) ===== */
+    .card, .stat-card, .summary-card, .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .reset-card, .arsip-kpi-box, .summary-box-card, .kas-stat, .okh-card {
+      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -1px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-theme="dark"] .card, [data-theme="dark"] .stat-card, [data-theme="dark"] .summary-card, [data-theme="dark"] .hybrid-kpi-card, [data-theme="dark"] .hybrid-bank-box, [data-theme="dark"] .static-balance-card, [data-theme="dark"] .reset-card, [data-theme="dark"] .arsip-kpi-box, [data-theme="dark"] .summary-box-card, [data-theme="dark"] .kas-stat, [data-theme="dark"] .okh-card {
+      box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .stat-card:hover, .summary-card:hover, .hybrid-kpi-card:hover, .static-balance-card:hover, .reset-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+    .stat-icon, .hybrid-kpi-icon, .static-balance-icon, .reset-icon, .logo-icon {
+      box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.22), inset 0 1.5px 1px rgba(255, 255, 255, 0.38), inset 0 -2px 4px rgba(0, 0, 0, 0.18);
+    }
+    .btn-primary, .btn-success, .btn-danger, .btn-warning, .btn-theme-primary, .tab-btn.active {
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .btn:active, .tab-btn:active, .period-pill:active {
+      transform: translateY(1.5px) scale(0.99);
+    }
+
+    /* ===== 5 GAYA GRAFIS 3D & MODERN PREMIUM ===== */
     /* 1. Clay 3D Soft */
-    [data-theme-style="clay3d"] .card, [data-theme-style="clay3d"] .stat-card, [data-theme-style="clay3d"] .summary-card, [data-theme-style="clay3d"] .produk-card, [data-theme-style="clay3d"] .kategori-card {
+    [data-theme-style="clay3d"] .card, [data-theme-style="clay3d"] .stat-card, [data-theme-style="clay3d"] .summary-card, [data-theme-style="clay3d"] .produk-card, [data-theme-style="clay3d"] .kategori-card, [data-theme-style="clay3d"] .hybrid-kpi-card, [data-theme-style="clay3d"] .hybrid-bank-box, [data-theme-style="clay3d"] .static-balance-card, [data-theme-style="clay3d"] .reset-card, [data-theme-style="clay3d"] .arsip-kpi-box, [data-theme-style="clay3d"] .okh-card {
       border-radius: 20px !important;
       border: 1px solid rgba(255,255,255,0.45) !important;
       box-shadow: 0 12px 26px -6px rgba(15,23,42,0.14), inset 0 2px 2px rgba(255,255,255,0.55), inset 0 -4px 8px rgba(15,23,42,0.06) !important;
@@ -261,7 +285,7 @@ function hideMenuItem(selector) {
     }
 
     /* 2. 3D Emboss Timbul (Taktil saat ditekan) */
-    [data-theme-style="neo3d"] .card, [data-theme-style="neo3d"] .stat-card, [data-theme-style="neo3d"] .summary-card, [data-theme-style="neo3d"] .produk-card, [data-theme-style="neo3d"] .kategori-card {
+    [data-theme-style="neo3d"] .card, [data-theme-style="neo3d"] .stat-card, [data-theme-style="neo3d"] .summary-card, [data-theme-style="neo3d"] .produk-card, [data-theme-style="neo3d"] .kategori-card, [data-theme-style="neo3d"] .hybrid-kpi-card, [data-theme-style="neo3d"] .hybrid-bank-box, [data-theme-style="neo3d"] .static-balance-card, [data-theme-style="neo3d"] .reset-card, [data-theme-style="neo3d"] .arsip-kpi-box, [data-theme-style="neo3d"] .okh-card {
       border: 1.5px solid var(--border) !important;
       border-bottom: 4px solid color-mix(in srgb, var(--primary) 35%, var(--border)) !important;
       box-shadow: 0 8px 18px rgba(15,23,42,0.09) !important;
@@ -283,14 +307,14 @@ function hideMenuItem(selector) {
         radial-gradient(at 50% 95%, rgba(139, 92, 246, 0.2) 0px, transparent 52%) !important;
       background-attachment: fixed !important;
     }
-    [data-theme-style="aurora3d"] .card, [data-theme-style="aurora3d"] .stat-card, [data-theme-style="aurora3d"] .summary-card {
+    [data-theme-style="aurora3d"] .card, [data-theme-style="aurora3d"] .stat-card, [data-theme-style="aurora3d"] .summary-card, [data-theme-style="aurora3d"] .hybrid-kpi-card, [data-theme-style="aurora3d"] .hybrid-bank-box, [data-theme-style="aurora3d"] .static-balance-card, [data-theme-style="aurora3d"] .reset-card, [data-theme-style="aurora3d"] .arsip-kpi-box, [data-theme-style="aurora3d"] .okh-card {
       background: color-mix(in srgb, var(--bg-surface) 88%, transparent) !important;
       box-shadow: 0 10px 28px -8px color-mix(in srgb, var(--primary) 22%, rgba(15,23,42,0.12)) !important;
       border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border)) !important;
     }
 
     /* 4. Neon Cyber */
-    [data-theme-style="cyber3d"] .card, [data-theme-style="cyber3d"] .stat-card, [data-theme-style="cyber3d"] .summary-card, [data-theme-style="cyber3d"] .sidebar, [data-theme-style="cyber3d"] .main-header {
+    [data-theme-style="cyber3d"] .card, [data-theme-style="cyber3d"] .stat-card, [data-theme-style="cyber3d"] .summary-card, [data-theme-style="cyber3d"] .hybrid-kpi-card, [data-theme-style="cyber3d"] .hybrid-bank-box, [data-theme-style="cyber3d"] .static-balance-card, [data-theme-style="cyber3d"] .reset-card, [data-theme-style="cyber3d"] .sidebar, [data-theme-style="cyber3d"] .main-header {
       border: 1px solid color-mix(in srgb, var(--primary) 55%, transparent) !important;
       box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 24%, transparent) !important;
     }
@@ -299,7 +323,7 @@ function hideMenuItem(selector) {
     }
 
     /* 5. Gold Executive */
-    [data-theme-style="luxury"] .card, [data-theme-style="luxury"] .stat-card, [data-theme-style="luxury"] .summary-card, [data-theme-style="luxury"] .main-header {
+    [data-theme-style="luxury"] .card, [data-theme-style="luxury"] .stat-card, [data-theme-style="luxury"] .summary-card, [data-theme-style="luxury"] .hybrid-kpi-card, [data-theme-style="luxury"] .hybrid-bank-box, [data-theme-style="luxury"] .static-balance-card, [data-theme-style="luxury"] .reset-card, [data-theme-style="luxury"] .main-header {
       border: 1px solid rgba(217, 169, 66, 0.45) !important;
       box-shadow: 0 10px 24px -8px rgba(180, 130, 35, 0.18), inset 0 1px 0 rgba(253, 224, 71, 0.25) !important;
     }
@@ -308,7 +332,7 @@ function hideMenuItem(selector) {
       color: #ffffff !important;
       border-color: #facc15 !important;
     }
-
+    
     /* ===== AKTIFKAN 7 CORAK DESAIN LAINNYA ===== */
     [data-theme-style="batik"] body, [data-theme-style="batik"] .main-content, [data-theme-style="batik"] .sidebar {
       background-image: linear-gradient(135deg, color-mix(in srgb, var(--primary) 9%, transparent) 25%, transparent 25%),
