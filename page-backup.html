@@ -1185,7 +1185,8 @@
   async function loadStats() {
     // Tidak menutup layar penuh agar UI tetap responsif
     try {
-      const today = new Date().toISOString().slice(0, 10);
+     const nowStat = new Date();
+      const today = nowStat.getFullYear() + '-' + String(nowStat.getMonth()+1).padStart(2,'0') + '-' + String(nowStat.getDate()).padStart(2,'0');
 
       // Jalankan SEMUA query secara paralel serentak (jauh lebih cepat)
       const [snapProducts, snapCustomers, snapCategories, snapUsers, transSnap, debtsSnap, logDoc, historySnap] = await Promise.all([
@@ -1275,8 +1276,10 @@
     document.getElementById('dbUrlInput').readOnly = true;
     document.getElementById('sheetIdInput').type = 'password';
     document.getElementById('dbUrlInput').type = 'password';
-    document.getElementById('sheetIdEye').className = 'fas fa-eye';
-    document.getElementById('dbUrlEye').className = 'fas fa-eye';
+    const sheetEye = document.getElementById('sheetIdEye');
+    if (sheetEye) sheetEye.className = 'fas fa-eye';
+    const dbEye = document.getElementById('dbUrlEye');
+    if (dbEye) dbEye.className = 'fas fa-eye';
 
     showToast('Setting tersimpan!');
   }
@@ -1372,17 +1375,30 @@
 
       const data = {
         products: await getCollectionData('products'),
-        transactions: await getCollectionData('transactions'),
-        customers: await getCollectionData('customers'),
-        kas: await getCollectionData('kas'),
         categories: await getCollectionData('categories'),
+        transactions: await getCollectionData('transactions'),
+        debts: await getCollectionData('debts'),
+        modal: await getCollectionData('modal'),
+        shifts: await getCollectionData('shifts'),
+        closing: await getCollectionData('closing'),
+        purchases: await getCollectionData('purchases'),
+        payrolls: await getCollectionData('payrolls'),
+        customers: await getCollectionData('customers'),
+        customer_directory_v2: await getCollectionData('customer_directory_v2'),
+        saldo_topup_history: await getCollectionData('saldo_topup_history'),
+        saldo_sisa_history: await getCollectionData('saldo_sisa_history'),
+        saldo_tools_config: await getCollectionData('saldo_tools_config'),
+        settings: await getCollectionData('settings'),
         exportedAt: Date.now()
       };
       const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'webpos_backup_' + new Date().toISOString().slice(0,10) + '.json';
+      const nowBak = new Date();
+      const todayBak = nowBak.getFullYear() + '-' + String(nowBak.getMonth()+1).padStart(2,'0') + '-' + String(nowBak.getDate()).padStart(2,'0');
+      a.download = 'webpos_backup_' + todayBak + '.json';
+      
       a.click();
       URL.revokeObjectURL(url);
       showToast('Backup JSON berhasil di-download!');
@@ -1411,18 +1427,26 @@
       const data = JSON.parse(text);
       
       const batchSave = async (colName, objData) => {
-        if (!objData) return;
-        const batch = db.batch();
-        Object.entries(objData).forEach(([id, val]) => {
-          const ref = db.collection(colName).doc(id);
-          batch.set(ref, val);
-        });
-        await batch.commit();
+        if (!objData || typeof objData !== 'object') return;
+        const entries = Object.entries(objData);
+        for (let i = 0; i < entries.length; i += 400) {
+          const batch = db.batch();
+          entries.slice(i, i + 400).forEach(([id, val]) => {
+            const ref = db.collection(colName).doc(id);
+            batch.set(ref, val);
+          });
+          await batch.commit();
+        }
       };
 
-      if (data.products) await batchSave('products', data.products);
-      if (data.transactions) await batchSave('transactions', data.transactions);
-      if (data.customers) await batchSave('customers', data.customers);
+      const restoreCols = [
+        'products', 'categories', 'transactions', 'debts', 'modal', 'shifts',
+        'closing', 'purchases', 'payrolls', 'customers', 'customer_directory_v2',
+        'saldo_topup_history', 'saldo_sisa_history', 'saldo_tools_config', 'settings'
+      ];
+      for (const colName of restoreCols) {
+        if (data[colName]) await batchSave(colName, data[colName]);
+      }
 
       showToast('Import berhasil! Data telah dipulihkan.');
       loadStats();
