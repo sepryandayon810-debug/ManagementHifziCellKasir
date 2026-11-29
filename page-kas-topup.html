@@ -775,6 +775,22 @@
                 </p>
               </div>
 
+             <!-- Pilihan Sumber Saldo Keluar (Simulasi Hybrid) -->
+              <div class="form-group">
+                <label class="form-label">Sumber Saldo Keluar <span style="color: var(--text-muted); font-size: 0.72rem;">(Simulasi Hybrid)</span></label>
+                <div class="payment-type-toggle">
+                  <button type="button" class="payment-type-btn active" id="btnSrcKonter" onclick="setSaldoSource('saldo_konter')">
+                    <i class="fas fa-wallet"></i> Saldo Konter
+                  </button>
+                  <button type="button" class="payment-type-btn" id="btnSrcBank" onclick="setSaldoSource('rekening_bank')">
+                    <i class="fas fa-university"></i> Rekening Bank
+                  </button>
+                </div>
+                <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem;">
+                  <i class="fas fa-info-circle"></i> Saldo Konter = Order Kuota/DANA/Digipos. Tidak mengubah hitungan Kas Laci saat ini.
+                </p>
+              </div>
+
               <!-- Pilihan Pembayaran: Tunai Langsung vs Hutang (Bon) -->
               <div class="form-group">
                 <label class="form-label">Metode Pembayaran</label>
@@ -945,7 +961,8 @@
       let storeSettings = {};
       let customersList = [];
       let paymentMode = 'tunai';
-
+      let saldoSource = 'saldo_konter';
+      
       const INITIAL_BANKS = ['DANA', 'GoPay', 'OVO', 'ShopeePay', 'LinkAja', 'BCA', 'BRI', 'Mandiri', 'BNI', 'BSI'];
       let bankList = [];
       let refreshPageData = null;
@@ -1189,6 +1206,14 @@
           debtWrapper.style.display = 'none';
           labelTotal.textContent = 'Total Diterima dari Pelanggan';
         }
+      };
+
+      window.setSaldoSource = function(src) {
+        saldoSource = src === 'rekening_bank' ? 'rekening_bank' : 'saldo_konter';
+        const btnKonter = document.getElementById('btnSrcKonter');
+        const btnBank = document.getElementById('btnSrcBank');
+        if (btnKonter) btnKonter.classList.toggle('active', saldoSource === 'saldo_konter');
+        if (btnBank) btnBank.classList.toggle('active', saldoSource === 'rekening_bank');
       };
 
       function isFromKasir() {
@@ -1474,8 +1499,10 @@ const result = await KasCore.saveTransaction({
   date_key: today,
   waktu: timestamp,
   status: 'completed',
-  source: 'kasir_topup'
+  source: 'kasir_topup',
+  saldoSource: saldoSource
 });
+              
 const transactionData = {
                 id: result.id,
                 timestamp: timestamp,
@@ -1518,6 +1545,7 @@ Utils.hideLoading();
           document.getElementById('customerSearchInput').value = '';
           document.getElementById('selectedCustomerId').value = '';
           setPaymentMode('tunai');
+          setSaldoSource('saldo_konter');
           document.querySelectorAll('.bank-card-btn').forEach(el => el.classList.remove('active'));
           updateDisplay();
           loadKasTersedia();
