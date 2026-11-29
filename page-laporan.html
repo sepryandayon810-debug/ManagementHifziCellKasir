@@ -910,19 +910,7 @@ document.getElementById('btnStartImport').onclick = () => importCSV(importFileSe
             } catch (eFallback) {}
           }
 
-          // Jika audit_logs masih kosong, coba tarik dari collection 'activity_logs'
-          if (logs.length === 0) {
-            try {
-              const snapAlt = await db.collection('activity_logs')
-                .where('timestamp', '>=', startTimestamp)
-                .where('timestamp', '<=', endTimestamp)
-                .orderBy('timestamp', 'desc')
-                .limit(300)
-                .get();
-
-              snapAlt.forEach(doc => logs.push({ id: doc.id, ...doc.data() }));
-            } catch (e2) {}
-          }
+          // Koleksi audit utama hanya audit_logs sesuai firestore.rules
 
           reportData = logs;
           renderAuditStats(logs);
