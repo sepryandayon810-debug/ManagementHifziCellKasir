@@ -1308,6 +1308,8 @@ document.getElementById('sistemNonTunai').textContent =
                   issues.push(`${sName} (${sRole.toUpperCase()} - Shift Masih Buka)`);
                 } else if (cDoc && String(cDoc.approvalStatus || '').toLowerCase() === 'pending') {
                   issues.push(`${sName} (${sRole.toUpperCase()} - Closing Menunggu Approval)`);
+                } else if (cDoc && String(cDoc.approvalStatus || '').toLowerCase() === 'rejected') {
+                  issues.push(`${sName} (${sRole.toUpperCase()} - Closing Ditolak / Belum Revisi)`);
                 }
               });
               window._pendingSubordinateClosingList = issues;
@@ -1358,6 +1360,10 @@ document.getElementById('sistemNonTunai').textContent =
             : 'Simpan hasil closing dan tutup shift sekarang?');
 
           showCustomConfirm('Tutup Shift', pesanKonfirmasi, async () => {
+            if (window._isSavingClosing) return;
+            window._isSavingClosing = true;
+            const btnSaveClosing = document.getElementById('btnSimpanClosing');
+            if (btnSaveClosing) btnSaveClosing.disabled = true;
             try {
               Utils.showLoading('Menyimpan hasil closing shift...');
               const today = Utils.getTodayString ? Utils.getTodayString() : new Date().toISOString().split('T')[0];
@@ -1412,6 +1418,14 @@ document.getElementById('sistemNonTunai').textContent =
               if (window.KasCore && typeof KasCore.syncShiftCache === 'function') {
                 KasCore.syncShiftCache(user.uid, today, 'closed', null);
               }
+              if (window.AuditLogger) {
+                await AuditLogger.log(
+                  'CLOSING_SHIFT',
+                  `Closing shift ${cashierName} (${today}) | Fisik: ${Utils.formatRupiah(fisikData.total)} | Selisih: ${Utils.formatRupiah(selisih)}`,
+                  'Closing Shift',
+                  `${today}_${user.uid}`
+                );
+              }
 
               Utils.hideLoading();
               const apprMsg = isTopApprover
@@ -1425,8 +1439,11 @@ document.getElementById('sistemNonTunai').textContent =
 
             } catch (error) {
               Utils.hideLoading();
+              if (btnSaveClosing && isShiftOpen) btnSaveClosing.disabled = false;
               console.error("Gagal simpan closing:", error);
               Utils.showToast('Gagal menyimpan closing: ' + error.message, 'error');
+            } finally {
+              window._isSavingClosing = false;
             }
           });
         });
