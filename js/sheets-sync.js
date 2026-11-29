@@ -622,7 +622,7 @@ var sisa = isPaid ? 0 : cleanNumber(d.remaining != null ? d.remaining : (d.remai
     });
 
     // 4. Normalisasi Kas & Shift
-    var kas = await getDocs('kas');
+    var kas = [];
     var shifts = await getDocs('shifts');
     var closing = await getDocs('closing');
     var combinedShifts = kas.concat(shifts, closing).map(function(s) {
@@ -665,9 +665,9 @@ var sisa = isPaid ? 0 : cleanNumber(d.remaining != null ? d.remaining : (d.remai
     // 6. Tab Data Pelanggan (MENGGABUNGKAN SEMUA KOLEKSI & AUTO-CALCULATE BELANJA + PIUTANG)
 var custDir = await getDocs('customer_directory_v2');
 var custApp = await getDocs('customers');
-var custPel = await getDocs('pelanggan');
-var custData = await getDocs('data_pelanggan');
-
+var custPel = [];
+var custData = [];
+    
 var allCustomersRaw = custDir.concat(custApp, custPel, custData);
 
 // Kalkulasi akumulasi belanja dari transaksi penjualan
@@ -799,9 +799,8 @@ var payrolls = rawPayrolls.map(function(g) {
     // 8. Tab Rekap Saldo Tools (Memisahkan Pengisian vs Sisa Saldo)
 var rawTopup = await getDocs('saldo_topup_history');
 var rawSisa = await getDocs('saldo_sisa_history');
-var rawSaldo = await getDocs('saldo');
-var rawTele = await getDocs('saldo_telegram');
-
+var rawSaldo = [];
+var rawTele = [];
 var saldoHistory = [];
 
 // Dari koleksi topup: nominal adalah Pengisian
