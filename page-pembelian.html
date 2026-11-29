@@ -1788,7 +1788,9 @@ const today = (function(){
           try {
             const txSnap = await db.collection("transactions").where("kategori", "==", "pembelian").get();
             txSnap.forEach(doc => {
-              const t = doc.data();
+              const t = doc.data() || {};
+              const st = String(t.status || '').toLowerCase();
+              if (st === 'void' || st === 'voided' || st === 'cancelled' || st === 'deleted') return;
               const key = t.relatedPurchaseId || doc.id;
               const cashierName = resolveCashierName(t);
               const txTime = t.waktu || t.timestamp || 0;
