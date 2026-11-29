@@ -1139,19 +1139,25 @@
       return name.includes(q);
     });
 
+    const escJs = (str) => String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    const escHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
     let html = "";
     if (matches.length > 0) {
-      html = matches.map(s => `
-        <div class="autocomplete-item" onclick="selectStaffItem('${s.id}', '${s.name}', '${(s.role || 'staf').toUpperCase()}')">
-          <span><strong>${s.name}</strong></span>
-          <span style="font-size:0.75rem; color:var(--text-muted);">${(s.role || 'staf').toUpperCase()}</span>
+      html = matches.map(s => {
+        const roleUpper = (s.role || 'staf').toUpperCase();
+        return `
+        <div class="autocomplete-item" onclick="selectStaffItem('${escJs(s.id)}', '${escJs(s.name)}', '${escJs(roleUpper)}')">
+          <span><strong>${escHtml(s.name)}</strong></span>
+          <span style="font-size:0.75rem; color:var(--text-muted);">${escHtml(roleUpper)}</span>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     html += `
-      <div class="autocomplete-item" style="background:var(--primary-light); color:var(--primary); font-weight:700;" onclick="selectStaffItem('manual_${Date.now()}', '${query}', 'STAF')">
-        <span><i class="fas fa-plus"></i> Gunakan & Simpan nama: "${query}"</span>
+      <div class="autocomplete-item" style="background:var(--primary-light); color:var(--primary); font-weight:700;" onclick="selectStaffItem('manual_${Date.now()}', '${escJs(query)}', 'STAF')">
+        <span><i class="fas fa-plus"></i> Gunakan & Simpan nama: "${escHtml(query)}"</span>
       </div>
     `;
 
