@@ -166,8 +166,8 @@
     ],
     "page-saldo-telegram.html": [
       { key: "tab_tele_topup", selector: '.tab-btn[data-tab="topup"]' },
-      { key: "tab_tele_sisa", selector: '.tab-btn[data-tab="sisa"]' }
-      { key: "tab_tele_hybrid", selector: '.tab-btn[data-tab="hybrid"]' } 
+      { key: "tab_tele_sisa", selector: '.tab-btn[data-tab="sisa"]' },
+      { key: "tab_tele_hybrid", selector: '.tab-btn[data-tab="hybrid"]' }
     ],
     "page-pengguna.html": [
       { key: "tab_pengguna_aktif", selector: '.tab-item[data-tab="active"]' },
