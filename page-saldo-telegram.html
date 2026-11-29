@@ -548,6 +548,95 @@
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--primary-light), var(--shadow-md);
 }
+
+    /* ===== SIMULASI HYBRID (TERPISAH) ===== */
+    #customHybridDateBox {
+      display: none;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+      width: 100%;
+    }
+    @media (min-width: 480px) {
+      #customHybridDateBox { grid-template-columns: 1fr 1fr; }
+    }
+    .hybrid-info-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.9rem 1rem;
+      border-radius: var(--radius-lg);
+      background: var(--primary-light);
+      border: 1.5px solid var(--primary);
+      color: var(--primary);
+      margin-bottom: 1.25rem;
+    }
+    .hybrid-info-banner i { font-size: 1.15rem; margin-top: 2px; flex-shrink: 0; }
+    .hybrid-badge {
+      padding: 0.25rem 0.65rem;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .hybrid-badge.primary { background: var(--primary-light); color: var(--primary); }
+    .hybrid-badge.warning { background: var(--warning-light); color: var(--warning); }
+    .hybrid-override-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.75rem;
+      padding: 0.85rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border);
+      margin-bottom: 1rem;
+    }
+    .hybrid-breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+    .hybrid-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .hybrid-row.total {
+      border-bottom: none;
+      border-top: 2px solid var(--border);
+      margin-top: 0.25rem;
+      padding-top: 0.85rem;
+    }
+    .hybrid-row-title { font-size: 0.84rem; font-weight: 700; color: var(--text-main); }
+    .hybrid-row-sub { font-size: 0.72rem; color: var(--text-muted); }
+    .hybrid-row-val { font-size: 0.9rem; font-weight: 800; white-space: nowrap; color: var(--text-main); }
+    .hybrid-bank-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.75rem;
+    }
+    .hybrid-bank-box {
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .hybrid-channel-tag {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 0.12rem 0.45rem;
+      border-radius: 99px;
+      font-size: 0.66rem;
+      font-weight: 700;
+    }
+    .hybrid-channel-tag.plus { background: var(--success-light); color: var(--success); }
+    .hybrid-channel-tag.minus { background: var(--danger-light); color: var(--danger); }
+    .hybrid-channel-tag.bank { background: var(--accent-light); color: var(--accent); }
+    @media (max-width: 480px) {
+      .tab-btn { font-size: 0.76rem; padding: 0.55rem 0.4rem; gap: 0.3rem; }
+    }
   </style>
 
   <!-- Firebase Compat -->
@@ -718,8 +807,9 @@
         <div class="tab-bar">
           <button type="button" class="tab-btn active" data-tab="topup" onclick="switchTab('topup')"><i class="fas fa-wallet"></i> Top Up</button>
           <button type="button" class="tab-btn" data-tab="sisa" onclick="switchTab('sisa')"><i class="fas fa-piggy-bank"></i> Sisa Saldo</button>
+          <button type="button" class="tab-btn" data-tab="hybrid" onclick="switchTab('hybrid')"><i class="fas fa-flask"></i> Simulasi Hybrid</button>
         </div>
-
+        
         <!-- TAB: TOP UP (konten lama) -->
         <div id="tab-pane-topup" class="tab-pane active">
         <!-- Stats Card -->
@@ -948,6 +1038,225 @@
           </div>
 
         </div><!-- /tab-pane-sisa -->
+
+        <!-- ================= TAB: SIMULASI HYBRID (TERPISAH) ================= -->
+        <div id="tab-pane-hybrid" class="tab-pane">
+          <div class="hybrid-info-banner">
+            <i class="fas fa-flask"></i>
+            <div>
+              <div style="font-weight:800; font-size:0.86rem;">Mode Simulasi Terpisah (Saldo Telegram Hybrid)</div>
+              <div style="font-size:0.76rem; opacity:0.9;">Hitungan ini berdiri sendiri untuk mencocokkan Pool Saldo Aplikasi Server (Order Kuota, DANA, Digipos, dll.) dengan Penjualan Digital, Top Up, Tarik Tunai &amp; Inject Voucher. Tidak mengubah angka Kas Laci, Closing, maupun Laporan saat ini.</div>
+            </div>
+          </div>
+
+          <!-- Filter Periode Hybrid -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title"><i class="fas fa-filter" style="color: var(--primary);"></i> Filter Simulasi Hybrid</h3>
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadHybridSimulation(true)"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </div>
+            <div class="card-body">
+              <div class="filter-section" style="margin-bottom:0;">
+                <div class="period-pills" id="periodPillsHybrid">
+                  <button type="button" class="period-pill active" data-period="today">Hari Ini</button>
+                  <button type="button" class="period-pill" data-period="yesterday">Kemarin</button>
+                  <button type="button" class="period-pill" data-period="week">Minggu Ini</button>
+                  <button type="button" class="period-pill" data-period="month">Bulan Ini</button>
+                  <button type="button" class="period-pill" data-period="custom"><i class="fas fa-calendar-alt"></i> Pilih Tanggal</button>
+                </div>
+                <div id="customHybridDateBox">
+                  <div class="form-group">
+                    <label class="form-label">Dari Tanggal</label>
+                    <input type="date" class="form-input" id="customStartHybrid" onchange="onHybridFilterChange()">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Sampai Tanggal</label>
+                    <input type="date" class="form-input" id="customEndHybrid" onchange="onHybridFilterChange()">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Kartu Utama Pool Saldo Konter -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon" style="background: linear-gradient(135deg, var(--primary), #8b5cf6);"><i class="fas fa-calculator"></i></div>
+              <div style="min-width:0; flex:1;">
+                <div class="stat-label">Saldo Seharusnya (Teori)</div>
+                <div class="stat-value" id="hybridSaldoSeharusnya">Rp 0</div>
+                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Hasil hitung mutasi pool digital</div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon" style="background: linear-gradient(135deg, var(--accent), #0ea5e9);"><i class="fas fa-mobile-alt"></i></div>
+              <div style="min-width:0; flex:1;">
+                <div class="stat-label">Sisa Saldo Aktual (Tercatat)</div>
+                <div class="stat-value" id="hybridSisaAktual">Rp 0</div>
+                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;" id="hybridSisaAktualSub">Dari Tab Sisa Saldo (non kasir/tas)</div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon" id="hybridSelisihIcon" style="background: linear-gradient(135deg, #64748b, #475569);"><i class="fas fa-balance-scale"></i></div>
+              <div style="min-width:0; flex:1;">
+                <div class="stat-label">Selisih Digital (Aktual - Teori)</div>
+                <div class="stat-value" id="hybridSelisihVal">-</div>
+                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;" id="hybridSelisihSub">Catat Sisa Saldo dulu</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rincian Arus Pool Saldo Konter -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title"><i class="fas fa-stream" style="color: var(--primary);"></i> Rincian Arus Pool Saldo Konter</h3>
+              <span class="hybrid-badge primary" id="hybridAwalModeBadge">Otomatis</span>
+            </div>
+            <div class="card-body">
+              <div class="hybrid-override-box">
+                <div style="flex:1; min-width:170px;">
+                  <label class="form-label" style="margin-bottom:0.2rem;">Override Saldo Awal Manual (Opsional - Lokal)</label>
+                  <input type="number" class="form-input" id="inputHybridManualAwal" placeholder="Kosongkan untuk otomatis..." min="0" style="padding:0.5rem 0.75rem; font-size:0.85rem;">
+                  <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;" id="hbSaldoAwalAutoHint">Auto dari Sisa Saldo sebelumnya: Rp 0</div>
+                </div>
+                <div style="display:flex; gap:0.4rem; align-items:center;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="applyHybridManualAwal()"><i class="fas fa-check"></i> Pakai</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="resetHybridManualAwal()"><i class="fas fa-undo"></i> Auto</button>
+                </div>
+              </div>
+
+              <div class="hybrid-breakdown-list">
+                <div class="hybrid-row">
+                  <div>
+                    <div class="hybrid-row-title">Saldo Awal Pool Digital</div>
+                    <div class="hybrid-row-sub">Total sisa saldo terakhir sebelum periode (tanpa Uang Kasir &amp; Tas)</div>
+                  </div>
+                  <div class="hybrid-row-val" id="hbSaldoAwal">Rp 0</div>
+                </div>
+                <div class="hybrid-row">
+                  <div>
+                    <div class="hybrid-row-title" style="color:var(--success);">(+) Isi Saldo Server / Top Up Aplikasi</div>
+                    <div class="hybrid-row-sub" id="hbIsiServerCount">0x isi</div>
+                  </div>
+                  <div class="hybrid-row-val" style="color:var(--success);" id="hbIsiServer">+Rp 0</div>
+                </div>
+                <div class="hybrid-row">
+                  <div>
+                    <div class="hybrid-row-title" style="color:var(--success);">(+) Tarik Tunai Masuk ke Saldo Konter</div>
+                    <div class="hybrid-row-sub" id="hbTarikKonterCount">0x transaksi</div>
+                  </div>
+                  <div class="hybrid-row-val" style="color:var(--success);" id="hbTarikKonter">+Rp 0</div>
+                </div>
+                <div class="hybrid-row">
+                  <div>
+                    <div class="hybrid-row-title" style="color:var(--danger);">(-) Modal Penjualan Produk Digital</div>
+                    <div class="hybrid-row-sub" id="hbModalDigitalCount">0 item</div>
+                  </div>
+                  <div class="hybrid-row-val" style="color:var(--danger);" id="hbModalDigital">-Rp 0</div>
+                </div>
+                <div class="hybrid-row">
+                  <div>
+                    <div class="hybrid-row-title" style="color:var(--danger);">(-) Top Up Pelanggan via Saldo Konter</div>
+                    <div class="hybrid-row-sub" id="hbTopupKonterCount">0x transaksi</div>
+                  </div>
+                  <div class="hybrid-row-val" style="color:var(--danger);" id="hbTopupKonter">-Rp 0</div>
+                </div>
+                <div class="hybrid-row">
+                  <div>
+                    <div class="hybrid-row-title" style="color:var(--danger);">(-) Inject Voucher / Pembelian via Saldo Konter</div>
+                    <div class="hybrid-row-sub" id="hbInjectKonterCount">0x inject</div>
+                  </div>
+                  <div class="hybrid-row-val" style="color:var(--danger);" id="hbInjectKonter">-Rp 0</div>
+                </div>
+                <div class="hybrid-row total">
+                  <div class="hybrid-row-title">Total Saldo Seharusnya</div>
+                  <div class="hybrid-row-val" style="color:var(--primary); font-size:1.05rem;" id="hbTotalSeharusnya">Rp 0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jalur Rekening Bank (Terpisah) -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title"><i class="fas fa-university" style="color: var(--accent);"></i> Jalur Rekening Bank (Terpisah dari Pool Konter)</h3>
+            </div>
+            <div class="card-body">
+              <div class="hybrid-bank-grid">
+                <div class="hybrid-bank-box">
+                  <div class="stat-label">Tarik Tunai ke Bank (<span id="hbTarikBankCount">0x</span>)</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:var(--success);" id="hbTarikBank">+Rp 0</div>
+                </div>
+                <div class="hybrid-bank-box">
+                  <div class="stat-label">Top Up dari Bank (<span id="hbTopupBankCount">0x</span>)</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:var(--danger);" id="hbTopupBank">-Rp 0</div>
+                </div>
+                <div class="hybrid-bank-box">
+                  <div class="stat-label">Net Mutasi Bank</div>
+                  <div style="font-size:1.05rem; font-weight:800;" id="hbNetBank">Rp 0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Posisi Per Aplikasi Digital -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title"><i class="fas fa-layer-group" style="color: var(--warning);"></i> Posisi Per Aplikasi Digital</h3>
+            </div>
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Aplikasi / Tools</th>
+                      <th style="text-align:right;">Saldo Awal</th>
+                      <th style="text-align:right;">Isi Server</th>
+                      <th style="text-align:right;">Sisa Aktual</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hybridToolTableBody">
+                    <tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Memuat data aplikasi...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rincian Mutasi Transaksi Hybrid -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title"><i class="fas fa-list-ul" style="color: var(--primary);"></i> Rincian Mutasi Hybrid</h3>
+            </div>
+            <div class="card-body">
+              <div class="period-pills" id="hybridTxFilterPills" style="margin-bottom:0.75rem;">
+                <button type="button" class="period-pill hybrid-mini-pill active" data-filter="all" onclick="setHybridTxFilter('all')">Semua</button>
+                <button type="button" class="period-pill hybrid-mini-pill" data-filter="jual_digital" onclick="setHybridTxFilter('jual_digital')">Jual Digital</button>
+                <button type="button" class="period-pill hybrid-mini-pill" data-filter="top_up" onclick="setHybridTxFilter('top_up')">Top Up</button>
+                <button type="button" class="period-pill hybrid-mini-pill" data-filter="tarik_tunai" onclick="setHybridTxFilter('tarik_tunai')">Tarik Tunai</button>
+                <button type="button" class="period-pill hybrid-mini-pill" data-filter="inject_voucher" onclick="setHybridTxFilter('inject_voucher')">Inject Voucher</button>
+                <button type="button" class="period-pill hybrid-mini-pill" data-filter="isi_server" onclick="setHybridTxFilter('isi_server')">Isi Server</button>
+              </div>
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Waktu</th>
+                      <th>Jenis / Jalur</th>
+                      <th>Keterangan</th>
+                      <th style="text-align:right;">Mutasi Pool</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hybridTxTableBody">
+                    <tr><td colspan="4" style="text-align:center; padding:2rem; color:var(--text-muted);">Memuat mutasi...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div><!-- /tab-pane-hybrid -->
       </div>
     </main>
 
@@ -1190,12 +1499,7 @@ window.onSisaFilterChange = function() {
   updateStaticBalance();
 };
 
-function updateStaticBalance() {
-  const elKasir = document.getElementById('statUangKasir');
-  const elTas = document.getElementById('statUangTas');
-  if (elKasir) elKasir.textContent = Utils.formatRupiah(getStaticLatest('UANG KASIR') || 0);
-  if (elTas) elTas.textContent = Utils.formatRupiah(getStaticLatest('UANG TAS') || 0);
-}
+// updateStaticBalance didefinisikan di bagian Tab Sisa Saldo (mendukung proteksi mode edit inline)
 
       function showCustomConfirm(title, message, iconType, confirmText, onConfirm) {
         document.getElementById("customConfirmTitle").textContent = title;
@@ -1357,6 +1661,7 @@ function updateStaticBalance() {
         document.getElementById('btnRefresh').onclick = () => loadTopupHistory(true);
                setupPeriodPills('periodPillsTopup', () => applyFilters(), 'customDateBox');
 setupPeriodPills('periodPillsSisa', () => onSisaFilterChange(), 'customSisaDateBox');
+        setupPeriodPills('periodPillsHybrid', () => onHybridFilterChange(), 'customHybridDateBox');
         updateStaticBalance();
       }
             let toolsListenerAttached = false;
@@ -1945,6 +2250,11 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
         document.getElementById('tab-pane-topup').classList.toggle('active', tab === 'topup');
         document.getElementById('tab-pane-sisa').classList.toggle('active', tab === 'sisa');
+        const hybridPane = document.getElementById('tab-pane-hybrid');
+        if (hybridPane) hybridPane.classList.toggle('active', tab === 'hybrid');
+        if (tab === 'hybrid') {
+          loadHybridSimulation(false);
+        }
       };
 
       function renderToolsGridSisa() {
@@ -2120,6 +2430,7 @@ window.saveStaticBalance = async function(toolName) {
           }
         }
       }
+      window.loadSisaHistory = loadSisaHistory;
 
                   window.renderSisaTable = function() {
         const activePill = document.querySelector('#periodPillsSisa .period-pill.active');
@@ -2333,7 +2644,12 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
           if (dy >= THRESHOLD) {
             indicator.classList.add('spin');
             indicator.querySelector('i').className = 'fas fa-sync-alt';
+            const activeTabBtn = document.querySelector('.tab-btn.active');
+            const activeTabName = activeTabBtn ? activeTabBtn.dataset.tab : 'topup';
             await Promise.all([loadTopupHistory(), loadSisaHistory()]);
+            if (activeTabName === 'hybrid') {
+              await loadHybridSimulation(false);
+            }
             Utils.showToast('Halaman diperbarui', 'success');
           }
 
@@ -2344,6 +2660,480 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
           }, 300);
         }, { passive: true });
       })();   // penutup initPullToRefresh
+
+      // ==========================================================
+      // ===== LOGIKA TAB SIMULASI HYBRID (HITUNGAN TERPISAH) =====
+      // ==========================================================
+      const HYBRID_OVERRIDE_KEY = 'webpos_hybrid_manual_awal';
+      let hybridTransactions = [];
+      let hybridRangeKey = '';
+      let hybridTxFilter = 'all';
+      let hybridLastRows = [];
+
+      function isStaticCashTool(toolName) {
+        const t = String(toolName || '').trim().toUpperCase();
+        return t === 'UANG KASIR' || t === 'UANG TAS';
+      }
+
+      function getHybridTxTimestamp(tx) {
+        if (!tx) return 0;
+        if (typeof tx.waktu === 'number' && tx.waktu > 0) return tx.waktu;
+        if (tx.waktu && typeof tx.waktu.toMillis === 'function') return tx.waktu.toMillis();
+        if (typeof tx.timestamp === 'number' && tx.timestamp > 0) return tx.timestamp;
+        if (tx.timestamp && typeof tx.timestamp.toMillis === 'function') return tx.timestamp.toMillis();
+        if (typeof tx.created_at === 'number' && tx.created_at > 0) return tx.created_at;
+        if (tx.date_key || tx.date) {
+          const d = new Date(String(tx.date_key || tx.date) + 'T12:00:00');
+          if (!isNaN(d.getTime())) return d.getTime();
+        }
+        return 0;
+      }
+
+      function getHybridPeriodRange() {
+        const activePill = document.querySelector('#periodPillsHybrid .period-pill.active');
+        const period = activePill ? activePill.dataset.period : 'today';
+        const isCustom = period === 'custom';
+        return {
+          period: period,
+          range: getPeriodRange(
+            period,
+            isCustom ? document.getElementById('customStartHybrid').value : null,
+            isCustom ? document.getElementById('customEndHybrid').value : null
+          )
+        };
+      }
+
+      function getManualAwalOverride() {
+        try {
+          const raw = localStorage.getItem(HYBRID_OVERRIDE_KEY);
+          if (raw === null || raw === '') return null;
+          const n = parseInt(raw, 10);
+          return isNaN(n) || n < 0 ? null : n;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function escapeHybridHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatSignedRupiah(val) {
+        const n = Number(val) || 0;
+        if (n > 0) return '+' + Utils.formatRupiah(n);
+        if (n < 0) return '-' + Utils.formatRupiah(Math.abs(n));
+        return 'Rp 0';
+      }
+
+      window.applyHybridManualAwal = function() {
+        const inp = document.getElementById('inputHybridManualAwal');
+        if (!inp) return;
+        const valStr = String(inp.value || '').trim();
+        if (valStr === '') {
+          localStorage.removeItem(HYBRID_OVERRIDE_KEY);
+          Utils.showToast('Saldo awal kembali ke mode otomatis', 'info');
+        } else {
+          const num = parseInt(valStr, 10);
+          if (isNaN(num) || num < 0) {
+            Utils.showToast('Nominal saldo awal tidak valid', 'warning');
+            return;
+          }
+          localStorage.setItem(HYBRID_OVERRIDE_KEY, String(num));
+          Utils.showToast('Saldo awal simulasi diset ke ' + Utils.formatRupiah(num), 'success');
+        }
+        renderHybridSimulation();
+      };
+
+      window.resetHybridManualAwal = function() {
+        localStorage.removeItem(HYBRID_OVERRIDE_KEY);
+        const inp = document.getElementById('inputHybridManualAwal');
+        if (inp) inp.value = '';
+        Utils.showToast('Saldo awal kembali ke mode otomatis', 'success');
+        renderHybridSimulation();
+      };
+
+      window.setHybridTxFilter = function(filterKey) {
+        hybridTxFilter = filterKey || 'all';
+        document.querySelectorAll('#hybridTxFilterPills .hybrid-mini-pill').forEach(function(btn) {
+          btn.classList.toggle('active', btn.dataset.filter === hybridTxFilter);
+        });
+        renderHybridTxTable();
+      };
+
+      window.onHybridFilterChange = function() {
+        loadHybridSimulation(false);
+      };
+
+      async function loadHybridSimulation(showSpinner) {
+        const info = getHybridPeriodRange();
+        const startMs = info.range.start;
+        const endMs = info.range.end;
+        const reqKey = startMs + '_' + endMs;
+
+        if (showSpinner) Utils.showLoading('Memuat simulasi hybrid...');
+        try {
+          if (showSpinner) {
+            await Promise.all([loadTopupHistory(false), loadSisaHistory(false)]);
+          }
+          if (showSpinner || hybridRangeKey !== reqKey) {
+            const snap = await db.collection('transactions')
+              .where('waktu', '>=', startMs)
+              .where('waktu', '<=', endMs)
+              .get();
+            const list = [];
+            snap.forEach(function(doc) {
+              const data = doc.data() || {};
+              const st = String(data.status || '').toLowerCase();
+              if (st === 'void' || st === 'cancelled' || st === 'deleted') return;
+              list.push(Object.assign({}, data, { id: doc.id }));
+            });
+            hybridTransactions = list;
+            hybridRangeKey = reqKey;
+          }
+          renderHybridSimulation();
+          if (showSpinner) {
+            Utils.hideLoading();
+            Utils.showToast('Simulasi Hybrid diperbarui', 'success');
+          }
+        } catch (err) {
+          console.error('Hybrid simulation error:', err);
+          if (showSpinner) {
+            Utils.hideLoading();
+            Utils.showToast('Gagal memuat simulasi: ' + err.message, 'error');
+          }
+        }
+      }
+      window.loadHybridSimulation = loadHybridSimulation;
+
+      function renderHybridSimulation() {
+        const info = getHybridPeriodRange();
+        const startMs = info.range.start;
+        const endMs = info.range.end;
+
+        const digitalToolSet = new Set();
+        activeTools.forEach(function(t) {
+          if (!isStaticCashTool(t)) digitalToolSet.add(t);
+        });
+        allSisa.forEach(function(h) {
+          if (h.toolName && !isStaticCashTool(h.toolName)) digitalToolSet.add(h.toolName);
+        });
+        allHistory.forEach(function(h) {
+          if (h.toolName && !isStaticCashTool(h.toolName)) digitalToolSet.add(h.toolName);
+        });
+        const digitalTools = Array.from(digitalToolSet);
+
+        const latestBeforeByTool = {};
+        const latestInPeriodByTool = {};
+        allSisa.forEach(function(h) {
+          if (!h.toolName || isStaticCashTool(h.toolName)) return;
+          const t = h.timestamp || 0;
+          if (t < startMs) {
+            if (!latestBeforeByTool[h.toolName] || t > (latestBeforeByTool[h.toolName].timestamp || 0)) {
+              latestBeforeByTool[h.toolName] = h;
+            }
+          } else if (t >= startMs && t <= endMs) {
+            if (!latestInPeriodByTool[h.toolName] || t > (latestInPeriodByTool[h.toolName].timestamp || 0)) {
+              latestInPeriodByTool[h.toolName] = h;
+            }
+          }
+        });
+
+        let autoSaldoAwal = 0;
+        let totalSisaAktual = 0;
+        let countToolRecorded = 0;
+        digitalTools.forEach(function(tool) {
+          if (latestBeforeByTool[tool]) autoSaldoAwal += Number(latestBeforeByTool[tool].nominal) || 0;
+          if (latestInPeriodByTool[tool]) {
+            totalSisaAktual += Number(latestInPeriodByTool[tool].nominal) || 0;
+            countToolRecorded++;
+          }
+        });
+
+        const manualAwal = getManualAwalOverride();
+        const saldoAwalDipakai = manualAwal !== null ? manualAwal : autoSaldoAwal;
+
+        const inpManual = document.getElementById('inputHybridManualAwal');
+        if (inpManual && document.activeElement !== inpManual) {
+          inpManual.value = manualAwal !== null ? String(manualAwal) : '';
+        }
+        const badgeAwalMode = document.getElementById('hybridAwalModeBadge');
+        if (badgeAwalMode) {
+          badgeAwalMode.textContent = manualAwal !== null ? 'Manual (Lokal)' : 'Otomatis';
+          badgeAwalMode.className = 'hybrid-badge ' + (manualAwal !== null ? 'warning' : 'primary');
+        }
+
+        let totalIsiServer = 0;
+        let countIsiServer = 0;
+        const isiServerByTool = {};
+        const rows = [];
+
+        allHistory.forEach(function(h) {
+          if (!h.toolName || isStaticCashTool(h.toolName)) return;
+          const t = h.timestamp || 0;
+          if (t >= startMs && t <= endMs) {
+            const nom = Number(h.nominal) || 0;
+            totalIsiServer += nom;
+            countIsiServer++;
+            isiServerByTool[h.toolName] = (isiServerByTool[h.toolName] || 0) + nom;
+            rows.push({
+              time: t,
+              type: 'isi_server',
+              label: 'Isi Saldo Server',
+              channel: 'saldo_konter',
+              note: h.toolName + (h.date ? ' (' + h.date + ')' : ''),
+              deltaPool: nom
+            });
+          }
+        });
+
+        let totalModalDigital = 0;
+        let totalOmzetDigital = 0;
+        let countItemDigital = 0;
+        let totalTopupKonter = 0;
+        let countTopupKonter = 0;
+        let totalTopupBank = 0;
+        let countTopupBank = 0;
+        let totalTarikKonter = 0;
+        let countTarikKonter = 0;
+        let totalTarikBank = 0;
+        let countTarikBank = 0;
+        let totalInjectKonter = 0;
+        let countInjectKonter = 0;
+
+        hybridTransactions.forEach(function(tx) {
+          const t = getHybridTxTimestamp(tx);
+          const kat = String(tx.kategori || tx.type || '').toLowerCase();
+
+          if (kat === 'penjualan' || kat === 'sale' || (!kat && Array.isArray(tx.items))) {
+            const items = Array.isArray(tx.items) ? tx.items : [];
+            let txModal = 0;
+            let txOmzet = 0;
+            const digitalNames = [];
+            items.forEach(function(it) {
+              if (!it) return;
+              const isDig = it.isUnlimited === true || it.isUnlimited === 'true';
+              if (!isDig) return;
+              const qty = Number(it.quantity || it.qty || 1) || 1;
+              const cost = Number(it.cost !== undefined ? it.cost : (it.costPrice !== undefined ? it.costPrice : (it.hargaBeli || 0))) || 0;
+              const price = Number(it.price || it.sellingPrice || 0) || 0;
+              txModal += cost * qty;
+              txOmzet += Number(it.total || (price * qty)) || 0;
+              countItemDigital += qty;
+              digitalNames.push((it.name || 'Produk Digital') + (qty > 1 ? ' x' + qty : ''));
+            });
+            if (digitalNames.length > 0) {
+              totalModalDigital += txModal;
+              totalOmzetDigital += txOmzet;
+              rows.push({
+                time: t,
+                type: 'jual_digital',
+                label: 'Jual Digital',
+                channel: 'saldo_konter',
+                note: digitalNames.join(', ') + ' (Jual ' + Utils.formatRupiah(txOmzet) + ')',
+                deltaPool: -txModal
+              });
+            }
+            return;
+          }
+
+          if (kat === 'top_up' || kat === 'topup') {
+            const pokok = Number(tx.nominal !== undefined ? tx.nominal : (tx.amount || 0)) || 0;
+            const src = tx.saldoSource === 'rekening_bank' ? 'rekening_bank' : 'saldo_konter';
+            if (src === 'rekening_bank') {
+              totalTopupBank += pokok;
+              countTopupBank++;
+            } else {
+              totalTopupKonter += pokok;
+              countTopupKonter++;
+            }
+            rows.push({
+              time: t,
+              type: 'top_up',
+              label: 'Top Up Pelanggan',
+              channel: src,
+              note: tx.catatan || tx.note || 'Top Up Saldo',
+              deltaPool: src === 'rekening_bank' ? 0 : -pokok,
+              bankAmount: src === 'rekening_bank' ? -pokok : 0
+            });
+            return;
+          }
+
+          if (kat === 'tarik_tunai' || kat === 'tarik') {
+            const pokok = Number(tx.nominal !== undefined ? tx.nominal : (tx.amount || 0)) || 0;
+            const src = tx.saldoSource === 'rekening_bank' ? 'rekening_bank' : 'saldo_konter';
+            if (src === 'rekening_bank') {
+              totalTarikBank += pokok;
+              countTarikBank++;
+            } else {
+              totalTarikKonter += pokok;
+              countTarikKonter++;
+            }
+            rows.push({
+              time: t,
+              type: 'tarik_tunai',
+              label: 'Tarik Tunai',
+              channel: src,
+              note: tx.catatan || tx.note || 'Tarik Tunai',
+              deltaPool: src === 'rekening_bank' ? 0 : pokok,
+              bankAmount: src === 'rekening_bank' ? pokok : 0
+            });
+            return;
+          }
+
+          if ((kat === 'pembelian' || kat === 'purchase') && (tx.potongSaldoKonter === true || tx.saldoSource === 'saldo_konter')) {
+            const nom = Number(tx.nominal !== undefined ? tx.nominal : (tx.amount !== undefined ? tx.amount : (tx.grandTotal || 0))) || 0;
+            totalInjectKonter += nom;
+            countInjectKonter++;
+            rows.push({
+              time: t,
+              type: 'inject_voucher',
+              label: 'Inject Voucher',
+              channel: 'saldo_konter',
+              note: tx.catatan || tx.note || 'Pembelian via Saldo Konter',
+              deltaPool: -nom
+            });
+          }
+        });
+
+        rows.sort(function(a, b) { return (b.time || 0) - (a.time || 0); });
+        hybridLastRows = rows;
+
+        const saldoSeharusnya = saldoAwalDipakai + totalIsiServer + totalTarikKonter - totalModalDigital - totalTopupKonter - totalInjectKonter;
+        const selisih = totalSisaAktual - saldoSeharusnya;
+        const netBank = totalTarikBank - totalTopupBank;
+
+        const elSeharusnya = document.getElementById('hybridSaldoSeharusnya');
+        const elAktual = document.getElementById('hybridSisaAktual');
+        const elAktualSub = document.getElementById('hybridSisaAktualSub');
+        const elSelisih = document.getElementById('hybridSelisihVal');
+        const elSelisihSub = document.getElementById('hybridSelisihSub');
+        const elSelisihIcon = document.getElementById('hybridSelisihIcon');
+
+        if (elSeharusnya) elSeharusnya.textContent = Utils.formatRupiah(saldoSeharusnya);
+        if (elAktual) elAktual.textContent = Utils.formatRupiah(totalSisaAktual);
+        if (elAktualSub) {
+          elAktualSub.textContent = countToolRecorded > 0
+            ? (countToolRecorded + ' dari ' + digitalTools.length + ' aplikasi tercatat')
+            : 'Belum ada input Sisa Saldo di periode ini';
+        }
+
+        if (elSelisih && elSelisihSub && elSelisihIcon) {
+          if (countToolRecorded === 0) {
+            elSelisih.textContent = '-';
+            elSelisih.style.color = 'var(--text-muted)';
+            elSelisihSub.textContent = 'Catat Sisa Saldo dulu untuk cek selisih';
+            elSelisihIcon.style.background = 'linear-gradient(135deg, #64748b, #475569)';
+          } else if (selisih === 0) {
+            elSelisih.textContent = 'KLOP (Rp 0)';
+            elSelisih.style.color = 'var(--success)';
+            elSelisihSub.textContent = 'Saldo digital cocok 100%';
+            elSelisihIcon.style.background = 'linear-gradient(135deg, var(--success), #10b981)';
+          } else if (selisih > 0) {
+            elSelisih.textContent = '+' + Utils.formatRupiah(selisih);
+            elSelisih.style.color = 'var(--accent)';
+            elSelisihSub.textContent = 'Aktual lebih besar dari hitungan teori';
+            elSelisihIcon.style.background = 'linear-gradient(135deg, var(--accent), var(--primary))';
+          } else {
+            elSelisih.textContent = '-' + Utils.formatRupiah(Math.abs(selisih));
+            elSelisih.style.color = 'var(--danger)';
+            elSelisihSub.textContent = 'Aktual lebih kecil dari hitungan teori';
+            elSelisihIcon.style.background = 'linear-gradient(135deg, var(--danger), #ef4444)';
+          }
+        }
+
+        const setTxt = function(id, text) {
+          const el = document.getElementById(id);
+          if (el) el.textContent = text;
+        };
+        setTxt('hbSaldoAwal', Utils.formatRupiah(saldoAwalDipakai));
+        setTxt('hbSaldoAwalAutoHint', 'Auto dari Sisa Saldo sebelumnya: ' + Utils.formatRupiah(autoSaldoAwal));
+        setTxt('hbIsiServer', '+' + Utils.formatRupiah(totalIsiServer));
+        setTxt('hbIsiServerCount', countIsiServer + 'x isi');
+        setTxt('hbTarikKonter', '+' + Utils.formatRupiah(totalTarikKonter));
+        setTxt('hbTarikKonterCount', countTarikKonter + 'x transaksi');
+        setTxt('hbModalDigital', '-' + Utils.formatRupiah(totalModalDigital));
+        setTxt('hbModalDigitalCount', countItemDigital + ' item (Omzet ' + Utils.formatRupiah(totalOmzetDigital) + ')');
+        setTxt('hbTopupKonter', '-' + Utils.formatRupiah(totalTopupKonter));
+        setTxt('hbTopupKonterCount', countTopupKonter + 'x transaksi');
+        setTxt('hbInjectKonter', '-' + Utils.formatRupiah(totalInjectKonter));
+        setTxt('hbInjectKonterCount', countInjectKonter + 'x inject');
+        setTxt('hbTotalSeharusnya', Utils.formatRupiah(saldoSeharusnya));
+
+        setTxt('hbTarikBank', '+' + Utils.formatRupiah(totalTarikBank));
+        setTxt('hbTarikBankCount', countTarikBank + 'x');
+        setTxt('hbTopupBank', '-' + Utils.formatRupiah(totalTopupBank));
+        setTxt('hbTopupBankCount', countTopupBank + 'x');
+        const elNetBank = document.getElementById('hbNetBank');
+        if (elNetBank) {
+          elNetBank.textContent = formatSignedRupiah(netBank);
+          elNetBank.style.color = netBank > 0 ? 'var(--success)' : (netBank < 0 ? 'var(--danger)' : 'var(--text-main)');
+        }
+
+        const toolTbody = document.getElementById('hybridToolTableBody');
+        if (toolTbody) {
+          if (digitalTools.length === 0) {
+            toolTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Belum ada tools digital terdaftar</td></tr>';
+          } else {
+            toolTbody.innerHTML = digitalTools.map(function(tool) {
+              const prevRec = latestBeforeByTool[tool];
+              const curRec = latestInPeriodByTool[tool];
+              const prevNom = prevRec ? (Number(prevRec.nominal) || 0) : 0;
+              const isiNom = isiServerByTool[tool] || 0;
+              const curHtml = curRec
+                ? '<span style="font-weight:700; color:var(--primary);">' + Utils.formatRupiah(curRec.nominal || 0) + '</span>'
+                : '<span style="font-size:0.75rem; color:var(--text-muted); font-style:italic;">Belum dicatat</span>';
+              return '<tr>' +
+                '<td><span style="font-weight:700;">' + escapeHybridHtml(tool) + '</span></td>' +
+                '<td style="text-align:right;">' + (prevRec ? Utils.formatRupiah(prevNom) : '<span style="color:var(--text-muted);">-</span>') + '</td>' +
+                '<td style="text-align:right; color:var(--success); font-weight:600;">' + (isiNom > 0 ? '+' + Utils.formatRupiah(isiNom) : '-') + '</td>' +
+                '<td style="text-align:right;">' + curHtml + '</td>' +
+              '</tr>';
+            }).join('');
+          }
+        }
+
+        renderHybridTxTable();
+      }
+
+      function renderHybridTxTable() {
+        const tbody = document.getElementById('hybridTxTableBody');
+        if (!tbody) return;
+        const filtered = hybridTxFilter === 'all'
+          ? hybridLastRows
+          : hybridLastRows.filter(function(r) { return r.type === hybridTxFilter; });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:2rem; color:var(--text-muted);"><i class="fas fa-inbox" style="font-size:1.6rem; display:block; margin-bottom:0.4rem; opacity:0.4;"></i>Tidak ada mutasi digital pada filter ini</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.slice(0, 150).map(function(r) {
+          const dt = r.time ? new Date(r.time) : null;
+          const timeStr = dt && !isNaN(dt.getTime())
+            ? dt.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit' }) + ' ' + dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            : '-';
+          const isBank = r.channel === 'rekening_bank';
+          const badgeClass = isBank ? 'bank' : (r.deltaPool > 0 ? 'plus' : 'minus');
+          const channelTag = isBank ? 'Rek. Bank' : 'Saldo Konter';
+          let amountHtml = '';
+          if (isBank) {
+            amountHtml = '<span style="color:var(--text-muted); font-weight:700;">' + formatSignedRupiah(r.bankAmount || 0) + '</span><div style="font-size:0.68rem; color:var(--text-muted);">Jalur Bank</div>';
+          } else {
+            const clr = r.deltaPool > 0 ? 'var(--success)' : (r.deltaPool < 0 ? 'var(--danger)' : 'var(--text-muted)');
+            amountHtml = '<span style="color:' + clr + '; font-weight:700;">' + formatSignedRupiah(r.deltaPool) + '</span>';
+          }
+          return '<tr>' +
+            '<td style="white-space:nowrap; font-size:0.78rem; color:var(--text-muted);">' + timeStr + '</td>' +
+            '<td><div style="font-weight:700; font-size:0.8rem;">' + escapeHybridHtml(r.label) + '</div><span class="hybrid-channel-tag ' + badgeClass + '">' + channelTag + '</span></td>' +
+            '<td style="font-size:0.8rem;">' + escapeHybridHtml(r.note) + '</td>' +
+            '<td style="text-align:right; white-space:nowrap;">' + amountHtml + '</td>' +
+          '</tr>';
+        }).join('');
+      }
     })();     // penutup IIFE utama
   </script>
 </body>
