@@ -1687,7 +1687,8 @@ if (category === 'kas_keluar') {
 ['kategori', 'metode_pembayaran', 'nominal', 'admin', 'modal_produk',
  'shiftId', 'customerName', 'catatan', 'status', 'pengaruhi_kas_global',
  'resellerMode', 'isReseller', 'priceMode', 'tipe_penjualan', 'nama_konter', 'resellerName',
- 'items', 'userName', 'note', 'diskon', 'discount', 'subtotal', 'rounding', 'pembulatan'
+ 'items', 'userName', 'note', 'diskon', 'discount', 'subtotal', 'rounding', 'pembulatan',
+ 'saldoSource', 'potongSaldoKonter'
 ].forEach(function (field) {
   if (payload[field] !== undefined) doc[field] = payload[field];
 });
@@ -2211,16 +2212,18 @@ async function savePayroll(options) {
       syncShiftCache(uid, today, 'open', shiftDocId);
 
       try {
-        if (window.Utils && typeof window.Utils.saveLog === 'function') {
-          window.Utils.saveLog(
-            wasClosed ? 'Buka Ulang Shift' : 'Buka Shift',
+        if (window.AuditLogger && typeof window.AuditLogger.log === 'function') {
+          window.AuditLogger.log(
+            wasClosed ? 'BUKA_ULANG_SHIFT' : 'BUKA_SHIFT',
             wasClosed
               ? ('Membuka ulang shift setelah closing (ke-' + reopenCount + ') di ' + (getCurrentPageName() || 'WebPOS'))
-              : ('Membuka shift kerja harian di ' + (getCurrentPageName() || 'WebPOS'))
+              : ('Membuka shift kerja harian di ' + (getCurrentPageName() || 'WebPOS')),
+            'Shift',
+            shiftDocId
           );
         }
       } catch (e) {}
-
+      
       return { shiftId: shiftDocId, reopened: wasClosed, reopenCount: reopenCount, modalAwal: modalAmount };
     }
 
