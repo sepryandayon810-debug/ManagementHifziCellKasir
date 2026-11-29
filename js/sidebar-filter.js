@@ -538,6 +538,14 @@ function hideMenuItem(selector) {
     document.head.appendChild(styleEl);
   }
   styleEl.textContent = css;
+  // Pastikan global 3D style selalu berada paling akhir di <head> agar tidak tertimpa <style> lokal halaman
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      if (styleEl && styleEl.parentNode) document.head.appendChild(styleEl);
+    });
+  } else if (styleEl && styleEl.parentNode) {
+    document.head.appendChild(styleEl);
+  }
 })();
 
 // ==============================================================
