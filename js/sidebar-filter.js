@@ -249,54 +249,189 @@ function hideMenuItem(selector) {
       background-color: #1e293b !important; background-size: 16px 16px !important;
     }
    
-   /* ===== GLOBAL 3D DEPTH PROFESIONAL (DEFAULT & SEMUA HALAMAN) ===== */
-    .card, .stat-card, .summary-card, .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .reset-card, .arsip-kpi-box, .summary-box-card, .kas-stat, .okh-card {
-      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -1px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+   /* ===== GLOBAL 3D TACTILE ENGINE (MENYELURUH 27 HALAMAN) ===== */
+    /* 1. Semua Kartu, Panel, Kotak KPI & Modal */
+    body :is(
+      .card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
+      .kas-card, .kas-card-box, .topup-card, .tarik-card, .history-card, .data-card,
+      .status-card, .result-card, .warning-card, .reset-card, .clickable-card,
+      .summary-box-card, .summary-produk-card, .summary-stok-card, .summary-modal-card,
+      .modal-summary-card, .reseller-group-card, .hybrid-kpi-card, .hybrid-bank-box,
+      .hybrid-override-box, .static-balance-card, .arsip-kpi-box, .arsip-approval-panel,
+      .kas-stat, .stat-item, .denom-item, .nt-summary-box, .nt-logic-card, .selisih-box,
+      .kas-total-box, .beli-total-box, .token-box-preview, .detail-panel, .info-box,
+      .alert-box, .okh-card, .custom-dialog-card, .modal-content, .struk-modal,
+      .barcode-modal, .theme-style-card, .theme-color-card, .theme-font-card,
+      .base-theme-card, .lang-card, .kas-item, .system-data-item
+    ) {
+      border-bottom: 3px solid color-mix(in srgb, var(--border) 78%, #64748b);
+      box-shadow:
+        0 8px 18px -5px rgba(15, 23, 42, 0.11),
+        0 3px 6px -2px rgba(15, 23, 42, 0.06),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
       transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    [data-theme="dark"] .card, [data-theme="dark"] .stat-card, [data-theme="dark"] .summary-card, [data-theme="dark"] .hybrid-kpi-card, [data-theme="dark"] .hybrid-bank-box, [data-theme="dark"] .static-balance-card, [data-theme="dark"] .reset-card, [data-theme="dark"] .arsip-kpi-box, [data-theme="dark"] .summary-box-card, [data-theme="dark"] .kas-stat, [data-theme="dark"] .okh-card {
-      box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    }
-    .stat-card:hover, .summary-card:hover, .hybrid-kpi-card:hover, .static-balance-card:hover, .reset-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-    }
-    .stat-icon, .hybrid-kpi-icon, .static-balance-icon, .reset-icon, .logo-icon {
-      box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.22), inset 0 1.5px 1px rgba(255, 255, 255, 0.38), inset 0 -2px 4px rgba(0, 0, 0, 0.18);
-    }
-    .btn-primary, .btn-success, .btn-danger, .btn-warning, .btn-theme-primary, .tab-btn.active {
-      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
-      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
-    }
-    .btn:active, .tab-btn:active, .period-pill:active {
-      transform: translateY(1.5px) scale(0.99);
+    [data-theme="dark"] body :is(
+      .card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
+      .kas-card, .kas-card-box, .topup-card, .tarik-card, .history-card, .data-card,
+      .status-card, .result-card, .warning-card, .reset-card, .clickable-card,
+      .summary-box-card, .summary-produk-card, .summary-stok-card, .summary-modal-card,
+      .modal-summary-card, .reseller-group-card, .hybrid-kpi-card, .hybrid-bank-box,
+      .hybrid-override-box, .static-balance-card, .arsip-kpi-box, .arsip-approval-panel,
+      .kas-stat, .stat-item, .denom-item, .nt-summary-box, .nt-logic-card, .selisih-box,
+      .kas-total-box, .beli-total-box, .token-box-preview, .detail-panel, .info-box,
+      .alert-box, .okh-card, .custom-dialog-card, .modal-content, .struk-modal,
+      .barcode-modal, .theme-style-card, .theme-color-card, .theme-font-card,
+      .base-theme-card, .lang-card, .kas-item, .system-data-item
+    ) {
+      border-bottom: 3px solid rgba(0, 0, 0, 0.52);
+      box-shadow:
+        0 10px 22px -6px rgba(0, 0, 0, 0.55),
+        0 3px 8px -2px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
     }
 
-    /* ===== 5 GAYA GRAFIS 3D & MODERN PREMIUM ===== */
+    /* 2. Efek Hover Timbul pada Kartu Interaktif & KPI */
+    body :is(
+      .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
+      .kas-card, .topup-card, .tarik-card, .clickable-card, .hybrid-kpi-card,
+      .static-balance-card, .reset-card, .arsip-kpi-box, .summary-box-card,
+      .summary-produk-card, .summary-stok-card, .kas-stat, .theme-style-card,
+      .theme-color-card, .theme-font-card, .base-theme-card, .lang-card
+    ):hover {
+      transform: translateY(-2.5px);
+      box-shadow:
+        0 14px 26px -6px rgba(15, 23, 42, 0.16),
+        0 6px 12px -3px rgba(15, 23, 42, 0.08),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+    }
+    [data-theme="dark"] body :is(
+      .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
+      .kas-card, .topup-card, .tarik-card, .clickable-card, .hybrid-kpi-card,
+      .static-balance-card, .reset-card, .arsip-kpi-box, .summary-box-card,
+      .summary-produk-card, .summary-stok-card, .kas-stat, .theme-style-card,
+      .theme-color-card, .theme-font-card, .base-theme-card, .lang-card
+    ):hover {
+      box-shadow:
+        0 14px 28px -6px rgba(0, 0, 0, 0.68),
+        0 6px 12px -3px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    /* 3. Semua Ikon Tile 3D Glossy */
+    body :is(
+      .stat-icon, .hybrid-kpi-icon, .static-balance-icon, .reset-icon, .logo-icon,
+      .kas-stat-icon, .summary-card-icon, .csb-icon, .warning-icon, .action-icon,
+      .qa-icon, .kas-item-icon, .kategori-icon, .cat-grid-icon, .dialog-icon-wrap,
+      .tool-btn-icon-wrap, .closing-banner-icon, .shift-toggle-icon
+    ) {
+      box-shadow:
+        0 7px 14px -3px rgba(15, 23, 42, 0.28),
+        inset 0 2px 1.5px rgba(255, 255, 255, 0.42),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.22);
+    }
+
+    /* 4. Semua Tombol Utama, Tab Aktif & Menu Sidebar Aktif (3D Taktil) */
+    body :is(
+      .btn-primary, .btn-success, .btn-danger, .btn-warning, .btn-theme-primary,
+      .btn-submit, .btn-pay, .btn-sheet, .btn-transfer, .btn-restore, .btn-approve,
+      .btn-reject, .btn-create-debt, .btn-manage-cust, .dialog-btn-primary,
+      .tab-btn.active, .report-tab.active, .category-tab.active, .filter-tab.active,
+      .tab-item.active, .receipt-type-tab.active, .viewer-tab-btn.active,
+      .mode-tab-btn.active, .mode-btn.active, .period-pill.active, .category-pill.active,
+      .quick-filter-btn.active, .filter-btn.active, .nt-filter-btn.active,
+      .payment-type-btn.active, .saldo-src-btn.active, .shift-scope-btn.active,
+      .reseller-mode-btn.active, .sidebar .nav-link.active
+    ) {
+      border-bottom: 3px solid rgba(0, 0, 0, 0.26);
+      box-shadow:
+        0 6px 14px -3px rgba(15, 23, 42, 0.24),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    /* 5. Semua Tombol Sekunder, Outline, Tab Non-Aktif, Numpad & Quick Action */
+    body :is(
+      .btn-secondary, .btn-outline, .btn-icon-box, .btn-action, .dialog-btn-secondary,
+      .tab-btn:not(.active), .report-tab:not(.active), .category-tab:not(.active),
+      .filter-tab:not(.active), .tab-item:not(.active), .receipt-type-tab:not(.active),
+      .viewer-tab-btn:not(.active), .mode-tab-btn:not(.active), .period-pill:not(.active),
+      .category-pill:not(.active), .quick-filter-btn:not(.active), .filter-btn:not(.active),
+      .nt-filter-btn:not(.active), .payment-type-btn:not(.active), .saldo-src-btn:not(.active),
+      .tool-btn, .bank-card-btn, .quick-action-btn, .kas-action-btn, .shift-ctrl-btn,
+      .csb-action-btn, .cat-grid-btn, .kas-date-btn, .kas-btn, .struk-btn, .share-btn,
+      .numpad-btn, .qty-btn, .page-btn
+    ) {
+      border-bottom: 2.5px solid color-mix(in srgb, var(--border) 75%, #94a3b8);
+      box-shadow:
+        0 3px 8px -2px rgba(15, 23, 42, 0.09),
+        inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    [data-theme="dark"] body :is(
+      .btn-secondary, .btn-outline, .btn-icon-box, .btn-action, .dialog-btn-secondary,
+      .tab-btn:not(.active), .report-tab:not(.active), .category-tab:not(.active),
+      .filter-tab:not(.active), .tab-item:not(.active), .receipt-type-tab:not(.active),
+      .viewer-tab-btn:not(.active), .mode-tab-btn:not(.active), .period-pill:not(.active),
+      .category-pill:not(.active), .quick-filter-btn:not(.active), .filter-btn:not(.active),
+      .nt-filter-btn:not(.active), .payment-type-btn:not(.active), .saldo-src-btn:not(.active),
+      .tool-btn, .bank-card-btn, .quick-action-btn, .kas-action-btn, .shift-ctrl-btn,
+      .csb-action-btn, .cat-grid-btn, .kas-date-btn, .kas-btn, .struk-btn, .share-btn,
+      .numpad-btn, .qty-btn, .page-btn
+    ) {
+      border-bottom: 2.5px solid rgba(0, 0, 0, 0.5);
+      box-shadow:
+        0 4px 10px -2px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* 6. Animasi Tekan Taktil 3D (Push-Down) */
+    body :is(
+      .btn, .dialog-btn, .tab-btn, .report-tab, .category-tab, .filter-tab, .tab-item,
+      .receipt-type-tab, .viewer-tab-btn, .mode-tab-btn, .period-pill, .category-pill,
+      .quick-filter-btn, .filter-btn, .nt-filter-btn, .payment-type-btn, .saldo-src-btn,
+      .tool-btn, .bank-card-btn, .quick-action-btn, .kas-action-btn, .shift-ctrl-btn,
+      .csb-action-btn, .cat-grid-btn, .numpad-btn, .qty-btn, .produk-card, .product-card,
+      .kategori-card
+    ):active {
+      transform: translateY(2px) scale(0.985);
+      box-shadow: 0 2px 4px -1px rgba(15, 23, 42, 0.16);
+    }
+
+    /* 7. Header & Sidebar 3D Elevation */
+    body .main-header {
+      box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.09);
+    }
+    body .sidebar {
+      box-shadow: 4px 0 20px -6px rgba(15, 23, 42, 0.1);
+    }
+
+    /* ===== 5 GAYA GRAFIS 3D & MODERN PREMIUM (UNIVERSAL) ===== */
     /* 1. Clay 3D Soft */
-    [data-theme-style="clay3d"] .card, [data-theme-style="clay3d"] .stat-card, [data-theme-style="clay3d"] .summary-card, [data-theme-style="clay3d"] .produk-card, [data-theme-style="clay3d"] .kategori-card, [data-theme-style="clay3d"] .hybrid-kpi-card, [data-theme-style="clay3d"] .hybrid-bank-box, [data-theme-style="clay3d"] .static-balance-card, [data-theme-style="clay3d"] .reset-card, [data-theme-style="clay3d"] .arsip-kpi-box, [data-theme-style="clay3d"] .okh-card {
+    [data-theme-style="clay3d"] :is(.card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card, .kas-card, .kas-card-box, .topup-card, .tarik-card, .history-card, .data-card, .status-card, .result-card, .warning-card, .reset-card, .clickable-card, .summary-box-card, .summary-produk-card, .summary-stok-card, .reseller-group-card, .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .arsip-kpi-box, .kas-stat, .okh-card, .modal-content, .custom-dialog-card) {
       border-radius: 20px !important;
       border: 1px solid rgba(255,255,255,0.45) !important;
-      box-shadow: 0 12px 26px -6px rgba(15,23,42,0.14), inset 0 2px 2px rgba(255,255,255,0.55), inset 0 -4px 8px rgba(15,23,42,0.06) !important;
+      box-shadow: 0 12px 26px -6px rgba(15,23,42,0.16), inset 0 2px 2px rgba(255,255,255,0.58), inset 0 -4px 8px rgba(15,23,42,0.08) !important;
     }
-    [data-theme-style="clay3d"] .btn-primary, [data-theme-style="clay3d"] .tab-btn.active {
+    [data-theme-style="clay3d"] :is(.btn-primary, .btn-success, .btn-theme-primary, .tab-btn.active, .report-tab.active, .category-tab.active, .filter-tab.active, .tab-item.active) {
       border-radius: 14px !important;
       box-shadow: 0 8px 18px -4px color-mix(in srgb, var(--primary) 48%, transparent), inset 0 2px 3px rgba(255,255,255,0.4), inset 0 -3px 6px rgba(0,0,0,0.18) !important;
     }
 
     /* 2. 3D Emboss Timbul (Taktil saat ditekan) */
-    [data-theme-style="neo3d"] .card, [data-theme-style="neo3d"] .stat-card, [data-theme-style="neo3d"] .summary-card, [data-theme-style="neo3d"] .produk-card, [data-theme-style="neo3d"] .kategori-card, [data-theme-style="neo3d"] .hybrid-kpi-card, [data-theme-style="neo3d"] .hybrid-bank-box, [data-theme-style="neo3d"] .static-balance-card, [data-theme-style="neo3d"] .reset-card, [data-theme-style="neo3d"] .arsip-kpi-box, [data-theme-style="neo3d"] .okh-card {
+    [data-theme-style="neo3d"] :is(.card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card, .kas-card, .kas-card-box, .topup-card, .tarik-card, .history-card, .data-card, .status-card, .result-card, .warning-card, .reset-card, .clickable-card, .summary-box-card, .summary-produk-card, .summary-stok-card, .reseller-group-card, .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .arsip-kpi-box, .kas-stat, .okh-card, .modal-content, .custom-dialog-card) {
       border: 1.5px solid var(--border) !important;
-      border-bottom: 4px solid color-mix(in srgb, var(--primary) 35%, var(--border)) !important;
-      box-shadow: 0 8px 18px rgba(15,23,42,0.09) !important;
+      border-bottom: 4.5px solid color-mix(in srgb, var(--primary) 42%, var(--border)) !important;
+      box-shadow: 0 10px 20px rgba(15,23,42,0.11) !important;
       transition: transform 0.16s ease, box-shadow 0.16s ease !important;
     }
-    [data-theme-style="neo3d"] .btn, [data-theme-style="neo3d"] .tab-btn {
-      border-bottom: 3.5px solid rgba(0,0,0,0.22) !important;
+    [data-theme-style="neo3d"] :is(.btn, .tab-btn, .report-tab, .category-tab, .filter-tab, .tab-item, .quick-action-btn, .tool-btn, .bank-card-btn) {
+      border-bottom: 4px solid rgba(0,0,0,0.26) !important;
       transition: transform 0.12s ease !important;
     }
-    [data-theme-style="neo3d"] .btn:active, [data-theme-style="neo3d"] .kategori-card:active, [data-theme-style="neo3d"] .produk-card:active {
-      transform: translateY(2px) !important;
+    [data-theme-style="neo3d"] :is(.btn, .tab-btn, .kategori-card, .produk-card, .product-card):active {
+      transform: translateY(2.5px) !important;
     }
 
     /* 3. Aurora Glow 3D */
@@ -307,27 +442,29 @@ function hideMenuItem(selector) {
         radial-gradient(at 50% 95%, rgba(139, 92, 246, 0.2) 0px, transparent 52%) !important;
       background-attachment: fixed !important;
     }
-    [data-theme-style="aurora3d"] .card, [data-theme-style="aurora3d"] .stat-card, [data-theme-style="aurora3d"] .summary-card, [data-theme-style="aurora3d"] .hybrid-kpi-card, [data-theme-style="aurora3d"] .hybrid-bank-box, [data-theme-style="aurora3d"] .static-balance-card, [data-theme-style="aurora3d"] .reset-card, [data-theme-style="aurora3d"] .arsip-kpi-box, [data-theme-style="aurora3d"] .okh-card {
+    [data-theme-style="aurora3d"] :is(.card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card, .kas-card, .topup-card, .tarik-card, .history-card, .data-card, .status-card, .result-card, .reset-card, .summary-box-card, .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .arsip-kpi-box, .kas-stat, .okh-card) {
       background: color-mix(in srgb, var(--bg-surface) 88%, transparent) !important;
-      box-shadow: 0 10px 28px -8px color-mix(in srgb, var(--primary) 22%, rgba(15,23,42,0.12)) !important;
-      border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border)) !important;
+      box-shadow: 0 10px 28px -8px color-mix(in srgb, var(--primary) 24%, rgba(15,23,42,0.14)) !important;
+      border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border)) !important;
+      border-bottom: 3px solid color-mix(in srgb, var(--primary) 38%, var(--border)) !important;
     }
 
     /* 4. Neon Cyber */
-    [data-theme-style="cyber3d"] .card, [data-theme-style="cyber3d"] .stat-card, [data-theme-style="cyber3d"] .summary-card, [data-theme-style="cyber3d"] .hybrid-kpi-card, [data-theme-style="cyber3d"] .hybrid-bank-box, [data-theme-style="cyber3d"] .static-balance-card, [data-theme-style="cyber3d"] .reset-card, [data-theme-style="cyber3d"] .sidebar, [data-theme-style="cyber3d"] .main-header {
+    [data-theme-style="cyber3d"] :is(.card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card, .kas-card, .topup-card, .tarik-card, .history-card, .data-card, .status-card, .result-card, .reset-card, .summary-box-card, .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .arsip-kpi-box, .kas-stat, .sidebar, .main-header) {
       border: 1px solid color-mix(in srgb, var(--primary) 55%, transparent) !important;
-      box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 24%, transparent) !important;
+      box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 26%, transparent) !important;
     }
-    [data-theme-style="cyber3d"] .btn-primary, [data-theme-style="cyber3d"] .tab-btn.active {
-      box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 60%, transparent) !important;
+    [data-theme-style="cyber3d"] :is(.btn-primary, .btn-theme-primary, .tab-btn.active, .report-tab.active, .category-tab.active, .filter-tab.active, .tab-item.active) {
+      box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 62%, transparent) !important;
     }
 
     /* 5. Gold Executive */
-    [data-theme-style="luxury"] .card, [data-theme-style="luxury"] .stat-card, [data-theme-style="luxury"] .summary-card, [data-theme-style="luxury"] .hybrid-kpi-card, [data-theme-style="luxury"] .hybrid-bank-box, [data-theme-style="luxury"] .static-balance-card, [data-theme-style="luxury"] .reset-card, [data-theme-style="luxury"] .main-header {
+    [data-theme-style="luxury"] :is(.card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card, .kas-card, .topup-card, .tarik-card, .history-card, .data-card, .status-card, .result-card, .reset-card, .summary-box-card, .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .arsip-kpi-box, .kas-stat, .main-header) {
       border: 1px solid rgba(217, 169, 66, 0.45) !important;
-      box-shadow: 0 10px 24px -8px rgba(180, 130, 35, 0.18), inset 0 1px 0 rgba(253, 224, 71, 0.25) !important;
+      border-bottom: 3px solid rgba(180, 130, 35, 0.55) !important;
+      box-shadow: 0 10px 24px -8px rgba(180, 130, 35, 0.22), inset 0 1px 0 rgba(253, 224, 71, 0.28) !important;
     }
-    [data-theme-style="luxury"] .btn-primary, [data-theme-style="luxury"] .tab-btn.active {
+    [data-theme-style="luxury"] :is(.btn-primary, .btn-theme-primary, .tab-btn.active, .report-tab.active, .category-tab.active, .filter-tab.active, .tab-item.active) {
       background: linear-gradient(135deg, #d97706, #eab308, #b45309) !important;
       color: #ffffff !important;
       border-color: #facc15 !important;
