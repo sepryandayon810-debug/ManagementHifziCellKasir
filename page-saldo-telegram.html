@@ -1515,6 +1515,7 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
       }
 
       async function submitTopup() {
+        if (window._isSavingTopup) return;
         const nominal = parseInt(document.getElementById('inputNominal').value) || 0;
         const dateVal = document.getElementById('inputDate').value;
 
@@ -1534,6 +1535,7 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
         const timestamp = new Date(dateVal).getTime();
         const formattedDate = new Date(dateVal).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
+        window._isSavingTopup = true;
         Utils.showLoading('Menyimpan rekap top up...');
         try {
           await db.collection(COLLECTION_TOPUP).add({
@@ -1555,6 +1557,8 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
         } catch(e) {
           Utils.hideLoading();
           Utils.showToast('Gagal menyimpan rekap', 'error');
+        } finally {
+          window._isSavingTopup = false;
         }
       }
 
@@ -2168,6 +2172,7 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
       };
 
       async function submitSisa() {
+        if (window._isSavingSisa) return;
         const nominal = parseInt(document.getElementById('inputSisaNominal').value) || 0;
         const dateVal = document.getElementById('inputSisaDate').value;
 
@@ -2187,6 +2192,7 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
         const timestamp = new Date(dateVal).getTime();
         const formattedDate = new Date(dateVal).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
+        window._isSavingSisa = true;
         Utils.showLoading('Menyimpan sisa saldo...');
         try {
           await db.collection(COLLECTION_SISA).add({
@@ -2202,13 +2208,15 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
           document.getElementById('inputSisaNominal').value = '';
           document.getElementById('sisaFormGroup').style.display = 'none';
           selectedToolSisa = "";
-renderToolsGridSisa();
-document.getElementById('cardUangKasir').classList.remove('active');
-document.getElementById('cardUangTas').classList.remove('active');
+          renderToolsGridSisa();
+          document.getElementById('cardUangKasir').classList.remove('active');
+          document.getElementById('cardUangTas').classList.remove('active');
           await loadSisaHistory();
         } catch(e) {
           Utils.hideLoading();
           Utils.showToast('Gagal menyimpan sisa saldo', 'error');
+        } finally {
+          window._isSavingSisa = false;
         }
       }
 
