@@ -354,6 +354,38 @@
     .kas-info-label { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.2rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em; }
     .kas-info-value { font-size: 1.25rem; font-weight: 800; color: var(--text-main); }
 
+    .saldo-src-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+    .saldo-src-btn {
+      padding: 0.65rem 0.75rem;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .saldo-src-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .saldo-src-btn.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-light);
+    }
+
     .receipt-toggle-box {
       background: var(--bg-subtle);
       border: 1.5px solid var(--border);
@@ -703,6 +735,22 @@
                 </p>
               </div>
 
+              <!-- Pilihan Tujuan Transfer Masuk (Simulasi Hybrid) -->
+              <div class="form-group">
+                <label class="form-label">Transfer Masuk Ke <span style="color: var(--text-muted); font-size: 0.72rem;">(Simulasi Hybrid)</span></label>
+                <div class="saldo-src-toggle">
+                  <button type="button" class="saldo-src-btn active" id="btnTarikSrcKonter" onclick="setTarikSaldoSource('saldo_konter')">
+                    <i class="fas fa-wallet"></i> Saldo Konter
+                  </button>
+                  <button type="button" class="saldo-src-btn" id="btnTarikSrcBank" onclick="setTarikSaldoSource('rekening_bank')">
+                    <i class="fas fa-university"></i> Rekening Bank
+                  </button>
+                </div>
+                <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem;">
+                  <i class="fas fa-info-circle"></i> Pilih Saldo Konter jika transfer pelanggan masuk ke DANA/Aplikasi Server.
+                </p>
+              </div>
+
               <!-- Rangkuman Tagihan & Uang Keluar Fisik -->
               <div class="card" style="background: var(--bg-subtle); margin-bottom: 1.15rem; box-shadow: none; border: 1.5px dashed var(--border);">
                 <div class="card-body" style="padding: 0.85rem 1rem;">
@@ -815,6 +863,15 @@
 
       let lastTransactionData = null;
       let storeSettings = {};
+      let tarikSaldoSource = 'saldo_konter';
+
+      window.setTarikSaldoSource = function(src) {
+        tarikSaldoSource = src === 'rekening_bank' ? 'rekening_bank' : 'saldo_konter';
+        const btnKonter = document.getElementById('btnTarikSrcKonter');
+        const btnBank = document.getElementById('btnTarikSrcBank');
+        if (btnKonter) btnKonter.classList.toggle('active', tarikSaldoSource === 'saldo_konter');
+        if (btnBank) btnBank.classList.toggle('active', tarikSaldoSource === 'rekening_bank');
+      };
 
       const INITIAL_BANKS = [];
       let bankList = [];
@@ -1207,8 +1264,10 @@ const result = await KasCore.saveTransaction({
   date_key: today,
   waktu: timestamp,
   status: 'completed',
-  pengaruhi_kas_global: true
+  pengaruhi_kas_global: true,
+  saldoSource: tarikSaldoSource
 });
+              
 const transactionData = Object.assign({
   id: result.id,
   type: 'tarik',
@@ -1259,6 +1318,7 @@ const transactionData = Object.assign({
           amount = 0;
           document.getElementById('adminFee').value = '';
           document.getElementById('tarikNote').value = '';
+          setTarikSaldoSource('saldo_konter');
           document.querySelectorAll('.bank-card-btn').forEach(el => el.classList.remove('active'));
           updateDisplay();
           loadKasirSaldoLaci();
