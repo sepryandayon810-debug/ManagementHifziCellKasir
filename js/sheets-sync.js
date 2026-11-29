@@ -1338,7 +1338,7 @@ rawSaldo.concat(rawTele).forEach(function (sl) {
     });
     window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(slRows), '8_Saldo_Tools');
 
-    var fileName = 'WebPOS_Semua_Database_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    var fileName = 'WebPOS_Semua_Database_' + (window.Utils && Utils.getTodayString ? Utils.getTodayString() : new Date().toISOString().slice(0, 10)) + '.xlsx';
     window.XLSX.writeFile(wb, fileName);
     notifyToast('File Excel 8 Tab berhasil didownload!', 'success');
   };
