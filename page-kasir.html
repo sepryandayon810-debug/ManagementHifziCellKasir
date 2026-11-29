@@ -7885,6 +7885,9 @@ if (kurangiSaldo) {
     waktu: timestamp
   });
 }
+   if (window.AuditLogger) {
+      await AuditLogger.log("INPUT_PEMBELIAN", `Pembelian cepat ${beliItems.length} item senilai ${formatRupiah(grandTotal)}${kurangiSaldo ? " (Potong Kas Laci)" : " (Tanpa Potong Kas)"}`, "Kasir", purchaseId);
+    }
    // Hapus cache produk lama lalu paksa ambil stok terbaru dari server
     try { localStorage.removeItem('webpos_cache_timestamp'); } catch(e) {}
     await Promise.all([loadProducts(true), loadHeaderStats(), loadUangGlobal()]);
@@ -8727,7 +8730,11 @@ function deleteCustomerFromKasir(id, name) {
   showCustomConfirm(`Yakin ingin menghapus "${name}" dari direktori?`, async () => {
     try {
       await firebase.firestore().collection("customer_directory_v2").doc(id).delete();
+      if (window.AuditLogger) {
+        await AuditLogger.log("HAPUS_PELANGGAN", `Menghapus data pelanggan dari Kasir: ${name}`, "Kasir", id);
+      }
       showToast(`Data "${name}" berhasil dihapus`, 'success');
+      
       await loadCustomerKasirData();
     } catch (err) {
       showToast('Gagal menghapus: ' + err.message, 'error');
