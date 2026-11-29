@@ -1652,8 +1652,10 @@ async function loadShiftHistory(filterType = 'today', from = null, to = null) {
       } else if (shiftApprStatus === 'rejected') {
         const approverTxt = shift.approvedBy ? `<span class="shift-appr-meta">Oleh: ${escHtmlSafe(shift.approvedBy)}</span>` : '';
         shiftApprHtml = `<span class="arsip-badge appr-rejected">Ditolak</span>${approverTxt}`;
+      } else if (shiftApprStatus === 'reopened') {
+        shiftApprHtml = '<span class="arsip-badge appr-pending">Perlu Closing Ulang</span>';
       }
-
+      
       const shiftRoleText = shift.userRole ? `<span class="arsip-role-chip">${escHtmlSafe(String(shift.userRole).toUpperCase())}</span>` : '';
       const ctrlHtml = canManageShifts ? `
         <div class="shift-ctrl-row">
@@ -2201,7 +2203,7 @@ async function loadShiftHistory(filterType = 'today', from = null, to = null) {
             infoEl.textContent = `Approval Dibutuhkan — Closing oleh ${c.userName || '-'} (${String(c.userRole || 'kasir').toUpperCase()})`;
             infoEl.style.color = '#b45309';
             ctrlEl.style.display = 'flex';
-          } else if (st === 'pending' || st === 'approved' || st === 'rejected') {
+          } else if (st === 'pending' || st === 'approved' || st === 'rejected' || st === 'reopened') {
             panel.classList.add('show');
             ctrlEl.style.display = 'none';
             if (st === 'pending') {
@@ -2213,6 +2215,9 @@ async function loadShiftHistory(filterType = 'today', from = null, to = null) {
             } else if (st === 'approved') {
               infoEl.textContent = `Disetujui oleh ${c.approvedBy || '-'} (${String(c.approvedByRole || '').toUpperCase()})${c.approvalNote ? ' · ' + c.approvalNote : ''}`;
               infoEl.style.color = 'var(--success)';
+            } else if (st === 'reopened') {
+              infoEl.textContent = 'Status: Shift Dibuka Ulang — Perlu Closing Ulang';
+              infoEl.style.color = '#b45309';
             } else {
               infoEl.textContent = `Ditolak oleh ${c.approvedBy || '-'} (${String(c.approvedByRole || '').toUpperCase()})${c.approvalNote ? ' · Alasan: ' + c.approvalNote : ''}`;
               infoEl.style.color = 'var(--danger)';
