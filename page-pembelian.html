@@ -681,10 +681,16 @@
               
               <!-- OPSI PENGARUH KE KAS (KAS KELUAR) -->
               <div class="kas-toggle-box" style="margin-top: 0.85rem;">
-                <input type="checkbox" id="toggleKurangiSaldo">
+                <input type="checkbox" id="toggleKurangiSaldo" onchange="if(this.checked){var el=document.getElementById('togglePotongSaldoKonter');if(el)el.checked=false;}">
                 <label for="toggleKurangiSaldo">Kurangi Saldo Kasir (Catat Kas Keluar)</label>
               </div>
 
+              <!-- OPSI INJECT VOUCHER / POTONG SALDO KONTER (SIMULASI HYBRID) -->
+              <div class="kas-toggle-box" style="margin-top: 0.5rem;">
+                <input type="checkbox" id="togglePotongSaldoKonter" onchange="if(this.checked){var el=document.getElementById('toggleKurangiSaldo');if(el)el.checked=false;}">
+                <label for="togglePotongSaldoKonter">Potong Saldo Konter (Inject Voucher - Simulasi Hybrid)</label>
+              </div>
+              
               <button type="button" class="btn btn-success btn-block" id="btnSimpanPembelian" disabled>
                 <i class="fas fa-save"></i> Simpan Pembelian & Update Stok
               </button>
@@ -1349,7 +1355,8 @@
           const supplier = document.getElementById('supplierName').value.trim() || 'Supplier Umum';
           const catatan = document.getElementById('catatan').value.trim();
           const kurangiSaldo = document.getElementById('toggleKurangiSaldo').checked;
-
+          const potongSaldoKonter = !kurangiSaldo && Boolean(document.getElementById('togglePotongSaldoKonter')?.checked);
+          
           const rounding = getPembulatan();
           const grandTotal = rounding.total; // Menggunakan total setelah pembulatan
           const totalItem = pembelianList.reduce((sum, i) => sum + i.qty, 0);
@@ -1394,6 +1401,8 @@
             type: 'pembelian',
             supplier,
             kurangiSaldo: kurangiSaldo, // <-- Tambahkan ini
+            potongSaldoKonter: Boolean(potongSaldoKonter),
+            saldoSource: potongSaldoKonter ? 'saldo_konter' : '',
             pengaruhi_kas_global: Boolean(kurangiSaldo),
             items: pembelianList.map(i => ({
               productId: i.productId,
@@ -1436,6 +1445,8 @@ const kasTransaction = await KasCore.saveTransaction({
         .join(', '),
   status: 'completed',
   pengaruhi_kas_global: Boolean(kurangiSaldo),
+  potongSaldoKonter: Boolean(potongSaldoKonter),
+  saldoSource: potongSaldoKonter ? 'saldo_konter' : '',
   waktu: timestamp
 });
 
@@ -1467,15 +1478,23 @@ await db
           
 
           if (window.AuditLogger) {
-            await AuditLogger.log("INPUT_PEMBELIAN", `Pembelian ${pembelianList.length} item senilai ${Utils.formatRupiah(grandTotal)}${kurangiSaldo ? " (Potong Kas Laci)" : " (Tanpa Potong Kas)"}`, "Pembelian", purchaseId);
+            const sumberLabel = kurangiSaldo ? " (Potong Kas Laci)" : (potongSaldoKonter ? " (Potong Saldo Konter - Simulasi)" : " (Tanpa Potong Kas)");
+            await AuditLogger.log("INPUT_PEMBELIAN", `Pembelian ${pembelianList.length} item senilai ${Utils.formatRupiah(grandTotal)}${sumberLabel}`, "Pembelian", purchaseId);
           }
           Utils.hideLoading();
-          Utils.showToast(kurangiSaldo ? 'Pembelian tersimpan & saldo kasir berkurang!' : 'Pembelian tersimpan & stok bertambah!', 'success');
+          Utils.showToast(
+            kurangiSaldo
+              ? 'Pembelian tersimpan & saldo kasir berkurang!'
+              : (potongSaldoKonter ? 'Pembelian tersimpan & tercatat di Simulasi Saldo Konter!' : 'Pembelian tersimpan & stok bertambah!'),
+            'success'
+          );
 
           pembelianList = [];
           document.getElementById('supplierName').value = '';
           document.getElementById('catatan').value = '';
           document.getElementById('toggleKurangiSaldo').checked = false;
+          const elKonterReset = document.getElementById('togglePotongSaldoKonter');
+          if (elKonterReset) elKonterReset.checked = false;
           try { localStorage.removeItem('webpos_cache_timestamp'); } catch(e) {}
           renderPembelianList();
           loadProducts();
