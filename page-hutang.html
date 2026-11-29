@@ -1735,8 +1735,8 @@ document.getElementById('btnDownloadDebtTemplate')
         };
 
         async function processTransferHutang() {
-          if (!currentTransferData) return;
-
+          if (!currentTransferData || window._isTransferringHutang) return;
+          
           const targetName = document.getElementById('transferTargetName').value.trim();
           const transferNominal = parseInt(document.getElementById('transferAmount').value.replace(/\./g, ''), 10) || 0;
           const transferNote = document.getElementById('transferNote').value.trim();
@@ -1757,8 +1757,9 @@ document.getElementById('btnDownloadDebtTemplate')
             return;
           }
 
+          window._isTransferringHutang = true;
           Utils.showLoading();
-
+          
           try {
             const now = Date.now();
             const today = Utils.getTodayString ? Utils.getTodayString() : new Date().toISOString().split('T')[0];
@@ -1869,6 +1870,7 @@ document.getElementById('btnDownloadDebtTemplate')
             console.error('Error transfer hutang:', error);
             Utils.showToast('Gagal mentransfer hutang: ' + error.message, 'error');
           } finally {
+            window._isTransferringHutang = false;
             Utils.hideLoading();
           }
         }
@@ -2399,6 +2401,7 @@ function getDisplayDebtName(data) {
         }
         
         async function saveHutang() {
+          if (window._isSavingHutang) return;
           const id = document.getElementById('hutangId').value;
           const type = document.getElementById('hutangType').value;
           const name = document.getElementById('hutangName').value.trim();
@@ -2412,8 +2415,9 @@ function getDisplayDebtName(data) {
             return;
           }
 
+          window._isSavingHutang = true;
           Utils.showLoading();
-
+          
           try {
             const user = Auth.getCurrentUser();
             if (!user) throw new Error('User belum login');
@@ -2531,14 +2535,15 @@ try {
   );
 
 } finally {
+    window._isSavingHutang = false;
     Utils.hideLoading();
   }
   } catch (error) {
+    window._isSavingHutang = false;
     console.error("Error saving hutang:", error);
     Utils.showToast("Gagal menyimpan data: " + error.message, "error");
   }
 }
-
         async function saveCustomer() {
           const id = document.getElementById('customerId').value;
           const name = document.getElementById('customerNameInput').value.trim();
@@ -2736,7 +2741,8 @@ try {
           document.getElementById('hutangType').value = item.type;
           document.getElementById('hutangName').value = item.name || '';
           document.getElementById('hutangAmount').value = Utils.formatNumberInput(item.amount.toString());
-          const dueDateVal = item.dueDate ? new Date(item.dueDate).toISOString().split('T')[0] : '';
+          const dueObj = item.dueDate ? new Date(item.dueDate) : null;
+          const dueDateVal = (dueObj && !isNaN(dueObj.getTime())) ? (dueObj.getFullYear() + '-' + String(dueObj.getMonth()+1).padStart(2,'0') + '-' + String(dueObj.getDate()).padStart(2,'0')) : '';
           document.getElementById('hutangDueDate').value = dueDateVal;
           document.getElementById('hutangNote').value = item.note || '';
           document.getElementById('hutangAffectKas').checked = item.affectKas !== false;
@@ -2752,10 +2758,14 @@ try {
           Utils.confirm('Apakah Anda yakin ingin menghapus data ini?', async () => {
             Utils.showLoading();
             try {
+              const delItem = hutangData[id] || {};
               await firestoreDb.ref('debts/' + id).update({
                 status: 'deleted',
                 deletedAt: Date.now()
               });
+              if (window.AuditLogger) {
+                await AuditLogger.log('HAPUS_HUTANG', `Menghapus ${delItem.type || 'hutang'} atas nama ${delItem.name || id} (${Utils.formatRupiah(delItem.remaining ?? delItem.amount ?? 0)})`, 'Hutang & Piutang', id);
+              }
               Utils.showToast('Data berhasil dihapus', 'success');
               loadAllData();
             } catch (error) {
