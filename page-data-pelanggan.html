@@ -1122,51 +1122,7 @@ window.processCustomerFileImport = async function() {
   }
 };
 
-      window.processBulkImport = async function() {
-        const ta = document.getElementById('importTextarea');
-        const text = ta ? ta.value.trim() : '';
-        if (!text) {
-          Utils.showToast('Kotak teks masih kosong', 'warning');
-          return;
-        }
-
-        const lines = text.split('\n');
-        let count = 0;
-
-        Utils.showLoading('Mengimpor data...');
-        try {
-          for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (!line) continue;
-
-            const parts = line.split(/\t|,/);
-            if (parts.length >= 2) {
-              let name = parts[0].replace(/^"|"$/g, '').trim();
-              let phone = parts[1].replace(/^"|"$/g, '').trim();
-
-              if (i === 0 && (name.toLowerCase() === 'nama' || name.toLowerCase() === 'nomor')) continue;
-
-              if (name && phone) {
-                await db.collection(COLLECTION_NAME).add({
-                  name,
-                  phone,
-                  createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
-                count++;
-              }
-            }
-          }
-
-          Utils.hideLoading();
-          closeImportModal();
-          Utils.showToast(`Berhasil mengimpor ${count} data!`, 'success');
-          await initDirectory();
-        } catch (e) {
-          Utils.hideLoading();
-          Utils.showToast('Gagal mengimpor data', 'error');
-        }
-      };
-
+      // Bulk import menggunakan fitur import file Excel/CSV di atas
       async function saveCustomer() {
         const id = document.getElementById('editCustomerId').value;
         const name = document.getElementById('inputName').value.trim();
