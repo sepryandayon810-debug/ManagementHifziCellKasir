@@ -442,10 +442,12 @@ window.OwnerKasHistory = (function() {
       const docs = [];
       snap.forEach(doc => {
         const d = doc.data() || {};
+        const st = String(d.status || '').toLowerCase();
+        if (st === 'void' || st === 'voided' || st === 'cancelled' || st === 'deleted') return;
         const kat = String(d.kategori || d.type || '').toLowerCase();
         if (!allowedCats.includes(kat)) return;
         if (!isPrivilegedViewer() && _user && d.userId && d.userId !== _user.uid) return;
-        docs.push(Object.assign({ id: doc.id }, d));
+        docs.push(Object.assign({}, d, { id: doc.id }));
       });
 
       docs.sort((a, b) => parseTxTime(b) - parseTxTime(a));
