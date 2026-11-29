@@ -21,6 +21,10 @@ const Utils = {
       String(d.getDate()).padStart(2, "0");
   },
 
+  getLocalDateString: function() {
+    return this.getTodayString();
+  },
+
   showToast: function(msg, type = "info") {
     let box = document.getElementById("toastContainer");
     if (!box) {
@@ -29,8 +33,10 @@ const Utils = {
       box.style.cssText = "position:fixed;top:1rem;right:1rem;z-index:9999;display:flex;flex-direction:column;gap:0.5rem;max-width:350px;";
       document.body.appendChild(box);
     }
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const accent = type === 'success' ? '#059669' : type === 'error' ? '#dc2626' : '#4f46e5';
     const t = document.createElement("div");
-    t.style.cssText = `padding:0.85rem 1.25rem;background:#fff;border-radius:10px;box-shadow:0 10px 20px rgba(0,0,0,0.1);border-left:4px solid ${type === 'success' ? '#059669' : type === 'error' ? '#dc2626' : '#4f46e5'};font-size:0.85rem;font-weight:600;color:#0f172a;animation:fadeIn 0.2s ease;`;
+    t.style.cssText = `padding:0.85rem 1.25rem;background:${isDark ? '#1e293b' : '#ffffff'};border-radius:12px;border:1px solid ${isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0'};border-left:4px solid ${accent};border-bottom:3px solid ${isDark ? 'rgba(0,0,0,0.55)' : '#cbd5e1'};box-shadow:${isDark ? '0 12px 24px -4px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.08)' : '0 10px 22px -4px rgba(15,23,42,0.16),inset 0 1.5px 0 rgba(255,255,255,0.9)'};font-size:0.85rem;font-weight:700;color:${isDark ? '#f8fafc' : '#0f172a'};animation:fadeIn 0.2s ease;`;
     t.textContent = msg;
     box.appendChild(t);
     setTimeout(() => t.remove(), 3500);
