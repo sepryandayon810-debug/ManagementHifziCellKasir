@@ -4015,10 +4015,19 @@ html,body{overflow-x:hidden;max-width:100vw}
   <!-- Toggle Kurangi Saldo Kasir -->
   <div class="toggle-group">
     <label class="toggle-switch">
-      <input type="checkbox" id="toggleKurangiSaldo" onchange="updateBeliTotalPreview()">
+      <input type="checkbox" id="toggleKurangiSaldo" onchange="if(this.checked){var el=document.getElementById('togglePotongSaldoKonter');if(el)el.checked=false;}updateBeliTotalPreview()">
       <span class="toggle-slider"></span>
     </label>
     <span class="toggle-label">Kurangi Saldo Kasir (Kas Keluar)</span>
+  </div>
+
+  <!-- Toggle Potong Saldo Konter (Inject Voucher - Simulasi Hybrid) -->
+  <div class="toggle-group" style="margin-top:0.5rem;">
+    <label class="toggle-switch">
+      <input type="checkbox" id="togglePotongSaldoKonter" onchange="if(this.checked){var el=document.getElementById('toggleKurangiSaldo');if(el)el.checked=false;}updateBeliTotalPreview()">
+      <span class="toggle-slider"></span>
+    </label>
+    <span class="toggle-label">Potong Saldo Konter (Inject Voucher - Simulasi)</span>
   </div>
 
   <!-- ===== FORM INPUT SATUAN ===== -->
@@ -7582,6 +7591,8 @@ function resetBeliBarang() {
   beliItems = [];
   setBeliMode('existing');
   document.getElementById('toggleKurangiSaldo').checked = false;
+  const elBeliKonter = document.getElementById('togglePotongSaldoKonter');
+  if (elBeliKonter) elBeliKonter.checked = false;
   document.getElementById('beliItemsList').style.display = 'none';
   document.getElementById('beliItemsList').innerHTML = '';
   updateBeliTotalPreview();
@@ -7801,6 +7812,7 @@ async function saveBeliBarang() {
     const todayStr = nowLocal.getFullYear() + '-' + String(nowLocal.getMonth() + 1).padStart(2, '0') + '-' + String(nowLocal.getDate()).padStart(2, '0');
     const purchaseId = 'PUR' + timestamp;
     const kurangiSaldo = document.getElementById('toggleKurangiSaldo').checked;
+    const potongSaldoKonter = !kurangiSaldo && Boolean(document.getElementById('togglePotongSaldoKonter')?.checked);
     const rounding = getBeliRounding();
     const grandTotal = rounding.total;
     if (grandTotal < rounding.base) {
@@ -7858,6 +7870,9 @@ async function saveBeliBarang() {
     const purchaseData = {
       id: purchaseId,
       type: 'pembelian',
+      kurangiSaldo: Boolean(kurangiSaldo),
+      potongSaldoKonter: Boolean(potongSaldoKonter),
+      saldoSource: potongSaldoKonter ? 'saldo_konter' : '',
       supplier: beliItems[0].supplier,
       items: savedItems,
       subtotal: rounding.base,
@@ -7873,20 +7888,23 @@ async function saveBeliBarang() {
     };
     await db.ref('purchases/' + todayStr + '/' + purchaseId).set(purchaseData);
 
-    // 2. Jika dicentang, simpan juga ke Kas Keluar (mutasi baku via KasCore)
-if (kurangiSaldo) {
+    // 2. Jika dicentang (Kas Laci atau Saldo Konter Simulasi), catat via KasCore
+if (kurangiSaldo || potongSaldoKonter) {
   await KasCore.saveTransaction({
     kategori: 'pembelian',
     metode_pembayaran: 'tunai',
     nominal: grandTotal,
     userId: user ? user.uid : 'unknown',
     catatan: 'Pembelian: ' + savedItems.map(i => i.productName + ' (' + i.qty + ' pcs)').join(', '),
-    pengaruhi_kas_global: true,
+    pengaruhi_kas_global: Boolean(kurangiSaldo),
+    potongSaldoKonter: Boolean(potongSaldoKonter),
+    saldoSource: potongSaldoKonter ? 'saldo_konter' : '',
     waktu: timestamp
   });
 }
    if (window.AuditLogger) {
-      await AuditLogger.log("INPUT_PEMBELIAN", `Pembelian cepat ${beliItems.length} item senilai ${formatRupiah(grandTotal)}${kurangiSaldo ? " (Potong Kas Laci)" : " (Tanpa Potong Kas)"}`, "Kasir", purchaseId);
+      const sumberLabel = kurangiSaldo ? " (Potong Kas Laci)" : (potongSaldoKonter ? " (Potong Saldo Konter - Simulasi)" : " (Tanpa Potong Kas)");
+      await AuditLogger.log("INPUT_PEMBELIAN", `Pembelian cepat ${beliItems.length} item senilai ${formatRupiah(grandTotal)}${sumberLabel}`, "Kasir", purchaseId);
     }
    // Hapus cache produk lama lalu paksa ambil stok terbaru dari server
     try { localStorage.removeItem('webpos_cache_timestamp'); } catch(e) {}
@@ -7897,7 +7915,9 @@ if (kurangiSaldo) {
     
     const msg = kurangiSaldo 
       ? `${beliItems.length} item berhasil! Saldo kasir berkurang ${formatRupiah(grandTotal)}`
-      : `${beliItems.length} item berhasil! (Tidak mengurangi saldo)`;
+      : (potongSaldoKonter
+          ? `${beliItems.length} item berhasil! Tercatat di Simulasi Saldo Konter`
+          : `${beliItems.length} item berhasil! (Tidak mengurangi saldo)`);
     showToast(msg, 'success');
 
  } catch (err) {
