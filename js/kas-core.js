@@ -1232,6 +1232,11 @@ if (category === 'kas_keluar') {
           .reduce(function (sum, tx) {
             return sum + normalizeNumber(tx.cash_in != null ? tx.cash_in : getNominal(tx));
           }, 0);
+        if (modalAwal > 0) {
+          list = list.filter(function (tx) {
+            return getCategory(tx) !== 'modal_awal';
+          });
+        }
       }
 
       return { transactions: list, modalAwal: modalAwal };
