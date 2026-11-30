@@ -102,6 +102,7 @@
 
   var KASIR_DEFAULT_DENIED_TABS = {
     "tab_produk_excel": true,
+    "tab_riwayat_operasional": true,
     "tab_riwayat_semua": true,
     "tab_beli_ada": true,
     "tab_beli_baru": true,
