@@ -602,7 +602,8 @@
             const doc = await db.collection("users").doc(user.uid).get();
             if (doc.exists) {
               userData = doc.data();
-              currentUserRole = (userData.role || "kasir").toLowerCase();
+              const realRole = (userData.role || "kasir").toLowerCase();
+              currentUserRole = (typeof window.getEffectiveUserRole === 'function') ? window.getEffectiveUserRole(realRole) : realRole;
               if (typeof RoleGuard !== 'undefined') {
                 RoleGuard.apply(currentUserRole);
               }
@@ -617,7 +618,7 @@
 
           const dName = userData.name || userData.username || user.email.split('@')[0];
           document.getElementById('userName').textContent = dName;
-          document.getElementById('userRole').textContent = (userData.role || 'Kasir').toUpperCase();
+          document.getElementById('userRole').textContent = currentUserRole.toUpperCase();
           const avatar = document.getElementById('userAvatar');
           if (avatar) avatar.textContent = dName.slice(0, 2).toUpperCase();
 
