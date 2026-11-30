@@ -655,7 +655,7 @@
               <div class="ocr-upload-area" id="ocrUploadArea">
                 <i class="fas fa-cloud-upload-alt fa-2x" style="color: var(--primary); margin-bottom: 0.45rem;"></i>
                 <div style="font-weight: 700; color: var(--text-main); font-size: 0.86rem;">Pilih / Drop Screenshot Transaksi</div>
-                <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">Otomatis deteksi Token Listrik PLN (DANA/Order Kuota), Transfer Bank &amp; E-Wallet</div>
+                <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">Deteksi otomatis Token PLN, Transfer Bank &amp; E-Wallet.</div>
                 <input type="file" id="ocrFileInput" accept="image/*" style="display: none;">
               </div>
 
@@ -689,9 +689,9 @@
             </div>
             <div class="card-body">
               <div class="receipt-type-tabs">
-                <button type="button" class="receipt-type-tab active" onclick="setReceiptType('token_pln')" data-type="token_pln">⚡ Token PLN</button>
-                <button type="button" class="receipt-type-tab" onclick="setReceiptType('transfer')" data-type="transfer">🏦 Transfer</button>
-                <button type="button" class="receipt-type-tab" onclick="setReceiptType('top_up')" data-type="top_up">📱 E-Wallet</button>
+                <button type="button" class="receipt-type-tab active" onclick="setReceiptType('token_pln')" data-type="token_pln"><i class="fas fa-bolt"></i> Token PLN</button>
+                <button type="button" class="receipt-type-tab" onclick="setReceiptType('transfer')" data-type="transfer"><i class="fas fa-university"></i> Transfer</button>
+                <button type="button" class="receipt-type-tab" onclick="setReceiptType('top_up')" data-type="top_up"><i class="fas fa-mobile-alt"></i> E-Wallet</button>
               </div>
               <div id="manualFormContainer"></div>
             </div>
@@ -735,7 +735,7 @@
                 <div class="info-title"><i class="fas fa-info-circle"></i> <span id="printerStatusTitle">Memeriksa printer...</span></div>
                 <div id="printerStatusDesc">Konfigurasi dan pemilihan printer thermal diatur melalui menu <strong>Pengaturan</strong>.</div>
               </div>
-              <button type="button" class="btn btn-outline btn-block" onclick="window.location.href='page-setting.html'">
+              <button type="button" class="btn btn-outline btn-block" id="btnOpenSettingPrinter" onclick="if(typeof RoleGuard!=='undefined'&&typeof RoleGuard.hasPerm==='function'&&!RoleGuard.hasPerm('setting',false,false))return; window.location.href='page-setting.html'">
                 <i class="fas fa-cog"></i> Buka Menu Pengaturan Printer
               </button>
             </div>
@@ -1120,12 +1120,37 @@
             if (typeof RoleGuard !== "undefined") {
               RoleGuard.apply((u.role || "kasir").toLowerCase());
             }
+            applyPrinterPermsUI();
           }
         } catch (e) {}
       });
     }
   }
 
+  function canEditPrinterStoreHeader() {
+    if (typeof RoleGuard !== "undefined" && typeof RoleGuard.hasPerm === "function") {
+      return RoleGuard.hasPerm("tab_setting_toko", false, false);
+    }
+    const r = String(window.currentUserRole || localStorage.getItem("webpos_user_role") || "kasir").toLowerCase();
+    return r === "owner" || r === "developer";
+  }
+
+  function applyPrinterPermsUI() {
+    const canEditHdr = canEditPrinterStoreHeader();
+    ["receiptStoreName", "receiptAddress", "receiptPhone", "receiptNote"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.readOnly = !canEditHdr;
+    });
+    const btnSaveHdr = document.getElementById("btnSaveHeader");
+    if (btnSaveHdr) btnSaveHdr.style.display = canEditHdr ? "" : "none";
+
+    const canOpenSetting = (typeof RoleGuard !== "undefined" && typeof RoleGuard.hasPerm === "function")
+      ? RoleGuard.hasPerm("setting", false, false)
+      : canEditHdr;
+    const btnSet = document.getElementById("btnOpenSettingPrinter");
+    if (btnSet) btnSet.style.display = canOpenSetting ? "" : "none";
+  }
+  window.__onRolePermsSynced = applyPrinterPermsUI;
   // =========================================================================
   // OCR ENGINE: AI VISION (GEMINI) + OFFLINE TESSERACT (PLN, TRANSFER, E-WALLET)
   // =========================================================================
@@ -2268,6 +2293,10 @@ Kembalikan HANYA JSON murni tanpa markdown, tanpa backtick, persis dengan strukt
   }
 
   async function saveHeader() {
+    if (!canEditPrinterStoreHeader()) {
+      showToast('Anda tidak memiliki izin mengubah Header & Profil Toko', 'error');
+      return;
+    }
     const h = {
       storeName: document.getElementById('receiptStoreName').value.trim(),
       address: document.getElementById('receiptAddress').value.trim(),
