@@ -889,7 +889,9 @@ const TYPE_ICONS = {
       }
 
       function isRiwayatAdminRole() {
-        return ['admin', 'owner', 'developer'].includes(String(window.__riwayatUserRole || localStorage.getItem('webpos_user_role') || 'kasir').toLowerCase());
+        const raw = String(window.__riwayatUserRole || localStorage.getItem('webpos_user_role') || 'kasir').toLowerCase();
+        const eff = (typeof window.getEffectiveUserRole === 'function') ? window.getEffectiveUserRole(raw) : raw;
+        return ['admin', 'owner', 'developer'].includes(eff);
       }
 
       function canViewRiwayatProfit() {
@@ -997,8 +999,9 @@ const TYPE_ICONS = {
           }
 
           const fallbackName = localStorage.getItem('webpos_user_name') || user.email.split('@')[0];
-          const fallbackRole = localStorage.getItem('webpos_user_role') || 'kasir';
-          window.__riwayatUserRole = String(fallbackRole).toLowerCase();
+          const rawFallbackRole = String(localStorage.getItem('webpos_user_role') || 'kasir').toLowerCase();
+          const fallbackRole = (typeof window.getEffectiveUserRole === 'function') ? window.getEffectiveUserRole(rawFallbackRole) : rawFallbackRole;
+          window.__riwayatUserRole = rawFallbackRole;
           document.getElementById('userName').textContent = fallbackName;
           document.getElementById('userRole').textContent = fallbackRole.toUpperCase();
           const avatar = document.getElementById('userAvatar');
@@ -1014,14 +1017,15 @@ const TYPE_ICONS = {
             if (!doc.exists) return;
             const userData = doc.data();
             const dName = userData.name || userData.username || user.email.split('@')[0];
-            const dRole = userData.role || 'kasir';
+            const rawRole = String(userData.role || 'kasir').toLowerCase();
+            const effRole = (typeof window.getEffectiveUserRole === 'function') ? window.getEffectiveUserRole(rawRole) : rawRole;
             localStorage.setItem('webpos_user_name', dName);
-            localStorage.setItem('webpos_user_role', dRole);
-            window.__riwayatUserRole = String(dRole).toLowerCase();
+            localStorage.setItem('webpos_user_role', rawRole);
+            window.__riwayatUserRole = rawRole;
             document.getElementById('userName').textContent = dName;
-            document.getElementById('userRole').textContent = dRole.toUpperCase();
+            document.getElementById('userRole').textContent = effRole.toUpperCase();
             if (avatar) avatar.textContent = dName.slice(0, 2).toUpperCase();
-            if (typeof RoleGuard !== 'undefined') RoleGuard.apply(dRole);
+            if (typeof RoleGuard !== 'undefined') RoleGuard.apply(effRole);
             applyRiwayatRoleUI();
 
             if (typeof filterAndRender === 'function' && allTransactions.length > 0) filterAndRender();
