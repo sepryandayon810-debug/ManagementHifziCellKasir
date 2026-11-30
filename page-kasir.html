@@ -7470,46 +7470,30 @@ function cancelLongPress() {
   if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
 }
 
-function openProductQuickModal(productId) {
+function canQuickEditProduct() {
   if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
-  if (!RoleGuard.hasPerm('aksi_produk_edit', true, false)) {
-    showToast('Akses edit cepat produk khusus Admin / Owner', 'error');
-    return;
+    return RoleGuard.hasPerm('aksi_produk_edit', true, false);
   }
-} else if (String(window.currentUserRole || 'kasir').toLowerCase() === 'kasir') {
-  showToast('Akses edit cepat produk khusus Admin / Owner', 'error');
-  return;
-}
-  const p = products.find(x => x.id === productId);
-  if (!p) return;
-  currentQuickEditId = productId;
-  
-  document.getElementById('quickEditName').value = p.name || '';
-  document.getElementById('quickEditCost').value = p.costPrice || 0;
-  document.getElementById('quickEditPrice').value = p.sellingPrice || 0;
-  document.getElementById('quickEditResellerPrice').value = getResellerPrice(p) || '';
-  
-  const isUnlimited = p.isUnlimited === true;
-  const stockInput = document.getElementById('quickEditStock');
-  const unlimitedLabel = document.getElementById('quickEditUnlimitedLabel');
-  
-  if (isUnlimited) {
-    stockInput.value = 999999; stockInput.disabled = true;
-    unlimitedLabel.style.display = 'block';
-  } else {
-    stockInput.value = p.stock || 0; stockInput.disabled = false;
-    unlimitedLabel.style.display = 'none';
-  }
-  
-  document.getElementById('productQuickModal').classList.add('active');
+  return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
 }
 
+function openProductQuickModal(productId) {
+  if (!canQuickEditProduct()) {
+    showToast('Anda tidak memiliki izin edit cepat produk', 'error');
+    return;
+  }
+  const p = products.find(x => x.id === productId);
+  if (!p) return;
 function closeProductQuickModal() {
   document.getElementById('productQuickModal').classList.remove('active');
   currentQuickEditId = null;
 }
 
 async function saveProductQuickEdit() {
+  if (!canQuickEditProduct()) {
+    showToast('Anda tidak memiliki izin mengubah produk', 'error');
+    return;
+  }
   if (!currentQuickEditId) return;
   const cost = parseInt(document.getElementById('quickEditCost').value) || 0;
   const price = parseInt(document.getElementById('quickEditPrice').value) || 0;
