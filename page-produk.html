@@ -3548,25 +3548,31 @@ document.getElementById("filterKategori").onchange = function() {
   };
 
   window.exportProductsExcel = function() {
+    if (typeof RoleGuard !== "undefined" && typeof RoleGuard.hasPerm === "function" && !RoleGuard.hasPerm("tab_produk_excel", true, false)) {
+      toast("Anda tidak memiliki izin export data produk Excel", "error");
+      return;
+    }
     if (productsList.length === 0) {
       toast("Tidak ada data produk untuk diexport", "error");
       return;
     }
 
+    const allowCostCol = canSeeModalProduk();
     const exportData = productsList.map(p => {
       const cat = categoriesList.find(c => c.id === p.categoryId);
-      return {
+      const row = {
         "ID Produk": p.id || "",
         "Kode SKU": p.code || "",
         "Nama Produk": p.name || "",
-        "Kategori": cat ? cat.name : "Umum",
-        "Harga Modal": p.costPrice || 0,
-        "Harga Jual": p.sellingPrice || 0,
-        "Harga Reseller": p.resellerPrice || 0,
-        "Stok": p.isUnlimited ? 0 : (p.stock || 0),
-        "Unlimited (Ya/Tidak)": p.isUnlimited ? "Ya" : "Tidak",
-        "Status": p.status === "active" ? "Aktif" : "Nonaktif"
+        "Kategori": cat ? cat.name : "Umum"
       };
+      if (allowCostCol) row["Harga Modal"] = p.costPrice || 0;
+      row["Harga Jual"] = p.sellingPrice || 0;
+      row["Harga Reseller"] = p.resellerPrice || 0;
+      row["Stok"] = p.isUnlimited ? 0 : (p.stock || 0);
+      row["Unlimited (Ya/Tidak)"] = p.isUnlimited ? "Ya" : "Tidak";
+      row["Status"] = p.status === "active" ? "Aktif" : "Nonaktif";
+      return row;
     });
 
     const worksheet = XLSX.utils.json_to_sheet(exportData);
