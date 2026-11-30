@@ -269,12 +269,11 @@ function hideMenuItem(selector) {
       .manual-modal, .edit-cart-modal, .qa-modal, .cancel-opt-box, .receipt-toggle-box,
       .kas-toggle-box, .undo-banner
     ) {
-      border-bottom: 3px solid color-mix(in srgb, var(--border, var(--border-color, #e2e8f0)) 78%, #64748b) !important;
+      border-bottom: 3px solid rgba(100, 116, 139, 0.34) !important;
       box-shadow:
-        0 8px 18px -5px rgba(15, 23, 42, 0.11),
-        0 3px 6px -2px rgba(15, 23, 42, 0.06),
+        0 6px 14px -4px rgba(15, 23, 42, 0.11),
         inset 0 1.5px 0 rgba(255, 255, 255, 0.85) !important;
-      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     :where([data-theme="dark"]) body :is(
       .card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
@@ -400,11 +399,11 @@ function hideMenuItem(selector) {
     ),
     body .header-actions .btn-icon-box,
     body .kas-action-bar .kas-btn {
-      border-bottom: 2.5px solid color-mix(in srgb, var(--border, var(--border-color, #e2e8f0)) 72%, #94a3b8) !important;
+      border-bottom: 2.5px solid rgba(148, 163, 184, 0.42) !important;
       box-shadow:
-        0 4px 10px -2px rgba(15, 23, 42, 0.11),
+        0 4px 9px -2px rgba(15, 23, 42, 0.1),
         inset 0 1.5px 0 rgba(255, 255, 255, 0.85) !important;
-      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      transition: transform 0.12s ease, box-shadow 0.14s ease, background-color 0.14s ease;
     }
     :where([data-theme="dark"]) body :is(
       .btn-secondary, .btn-outline, .btn-icon-box, .btn-action, .dialog-btn-secondary,
@@ -453,6 +452,14 @@ function hideMenuItem(selector) {
     }
     body .sidebar {
       box-shadow: 4px 0 20px -6px rgba(15, 23, 42, 0.1);
+    }
+    /* 9. Optimasi GPU HP/Android: matikan backdrop-filter blur berat agar scroll & modal 60fps */
+    @media (max-width: 1024px) {
+      .modal-overlay, .custom-modal-backdrop, .loading-overlay, #webposGlobalLoader,
+      .main-header, .top-header, .mobile-bar, .mobile-nav, .toast-box {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
     }
     body :is(.mobile-nav, .mobile-bar) {
       box-shadow: 0 -6px 20px -4px rgba(15, 23, 42, 0.14);
