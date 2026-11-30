@@ -733,7 +733,7 @@
         <div class="form-group" id="editAmountGroup">
           <label class="form-label" for="editAmount">Nominal</label>
           <input type="number" class="form-input" id="editAmount" min="0" step="1">
-          <div class="modal-hint">Nominal transaksi kas dapat diubah di sini. Item penjualan diubah melalui halaman Kasir agar stok tetap akurat.</div>
+          <div class="modal-hint">Ubah nominal kas di sini. Item penjualan diubah dari Kasir agar stok akurat.</div>
         </div>
       </div>
       <div class="modal-footer">
@@ -754,7 +754,7 @@
         <div class="form-group">
           <label class="form-label">Pilih File (JSON / Excel / CSV)</label>
           <input type="file" class="form-input" id="importFile" accept=".json,.csv,.xls,.xlsx" style="padding:0.5rem;">
-          <div class="modal-hint">Format didukung: File ekspor riwayat .CSV, .JSON, atau spreadsheet Excel .XLSX sesuai format template.</div>
+         <div class="modal-hint">Format didukung: .CSV, .JSON, atau Excel .XLSX sesuai template.</div>
         </div>
       </div>
       <div class="modal-footer">
@@ -1284,10 +1284,19 @@ const TYPE_ICONS = {
         document.getElementById('btnExport').onclick = exportData;
 
         document.getElementById('btnOpenImportModal').onclick = () => {
+          if (!canImportRiwayat()) {
+            Utils.showToast('Anda tidak memiliki izin import riwayat', 'error');
+            return;
+          }
           document.getElementById('importModal').classList.add('active');
         };
-        document.getElementById('btnConfirmImport').onclick = processImport;
-
+        document.getElementById('btnConfirmImport').onclick = () => {
+          if (!canImportRiwayat()) {
+            Utils.showToast('Anda tidak memiliki izin import riwayat', 'error');
+            return;
+          }
+          processImport();
+        };
         setDateRange('today');
         loadTransactions(false);
       }
