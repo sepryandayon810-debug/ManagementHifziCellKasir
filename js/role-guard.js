@@ -226,7 +226,7 @@
       document.querySelectorAll('.mobile-bar a[href*="' + hrefFile + '"], .mobile-nav-item[href*="' + hrefFile + '"]').forEach(function(m) {
         m.style.display = disp;
       });
-      document.querySelectorAll('.quick-actions a[href*="' + hrefFile + '"], #lowStockModal a[href*="' + hrefFile + '"]').forEach(function(q) {
+      document.querySelectorAll('.quick-actions a[href*="' + hrefFile + '"], #lowStockModal a[href*="' + hrefFile + '"], .kas-actions a[href*="' + hrefFile + '"], .kas-actions button[onclick*="' + hrefFile + '"]').forEach(function(q) {
         q.style.display = disp;
       });
     }
@@ -240,6 +240,8 @@
     if (menuKey === "modal_awal") {
       var modal = document.getElementById("modalAwal");
       if (modal && modal.closest(".stat-card")) modal.closest(".stat-card").style.display = disp;
+      var kasModal = document.getElementById("kasModalAwal");
+      if (kasModal && kasModal.closest(".kas-item")) kasModal.closest(".kas-item").style.display = disp;
     }
     if (menuKey === "transfer_shift") {
       var btnT = document.getElementById("btnTransferShift");
