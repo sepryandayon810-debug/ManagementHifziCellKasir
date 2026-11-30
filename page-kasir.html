@@ -7471,6 +7471,15 @@ function cancelLongPress() {
 }
 
 function openProductQuickModal(productId) {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+  if (!RoleGuard.hasPerm('aksi_produk_edit', true, false)) {
+    showToast('Akses edit cepat produk khusus Admin / Owner', 'error');
+    return;
+  }
+} else if (String(window.currentUserRole || 'kasir').toLowerCase() === 'kasir') {
+  showToast('Akses edit cepat produk khusus Admin / Owner', 'error');
+  return;
+}
   const p = products.find(x => x.id === productId);
   if (!p) return;
   currentQuickEditId = productId;
