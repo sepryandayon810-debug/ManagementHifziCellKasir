@@ -66,13 +66,20 @@ if (!window.firebaseConfigInitialized) {
           var self = this;
           var col = getColName(self);
 
-          // 1. Data master (produk, kategori, user, setting, pelanggan) -> Cache instan (< 0.03 dtk) + refresh diam-diam di background
+          // 1. Data master (produk, kategori, user, setting, pelanggan) -> Cache instan + refresh ter-throttle (hemat CPU/RAM/kuota HP)
           if (FAST_CACHE_COLS[col]) {
             return origGet.call(self, { source: 'cache' }).then(function(cacheSnap) {
               var hasData = isDoc ? (cacheSnap && cacheSnap.exists) : (cacheSnap && !cacheSnap.empty);
               if (hasData) {
                 if (navigator.onLine) {
-                  setTimeout(function() { origGet.call(self, { source: 'server' }).catch(function() {}); }, 250);
+                  var refreshKey = 'wpos_bgref_' + col + '_' + (self.path || 'q');
+                  var ttlMs = (col === 'products' || col === 'categories' || col === 'customer_directory_v2') ? 60000 : 30000;
+                  var lastSync = 0;
+                  try { lastSync = Number(sessionStorage.getItem(refreshKey) || 0); } catch (e) {}
+                  if (!lastSync || (Date.now() - lastSync) > ttlMs) {
+                    try { sessionStorage.setItem(refreshKey, String(Date.now())); } catch (e) {}
+                    setTimeout(function() { origGet.call(self, { source: 'server' }).catch(function() {}); }, 400);
+                  }
                 }
                 return cacheSnap;
               }
@@ -81,7 +88,7 @@ if (!window.firebaseConfigInitialized) {
               return origGet.call(self);
             });
           }
-
+          
           // 2. Data live (transaksi, modal, hutang, kas) -> Coba server maks 1.8 detik, jika sinyal HP pelan langsung tampilkan cache lokal!
           if (!navigator.onLine) {
             return origGet.call(self, { source: 'cache' }).catch(function() { return origGet.call(self); });
@@ -177,6 +184,50 @@ if (!window.firebaseConfigInitialized) {
       wrapGet(Object.getPrototypeOf(sampleQuery), false);
       if (Object.getPrototypeOf(sampleCol) !== Object.getPrototypeOf(sampleQuery)) {
         wrapGet(Object.getPrototypeOf(sampleCol), false);
+      }
+
+      // Lacak metadata .where / .orderBy / .limit agar Supabase failover memfilter data akurat per tanggal & user
+      function wrapQueryMeta(proto) {
+        if (!proto || proto.__wposQueryMeta) return;
+        proto.__wposQueryMeta = true;
+        function copyMeta(src, dst) {
+          if (!dst || typeof dst !== 'object') return dst;
+          dst.__wposFilters = Array.isArray(src && src.__wposFilters) ? src.__wposFilters.slice() : [];
+          dst.__wposOrderBy = Array.isArray(src && src.__wposOrderBy) ? src.__wposOrderBy.slice() : [];
+          if (src && src.__wposLimit != null) dst.__wposLimit = src.__wposLimit;
+          return dst;
+        }
+        if (typeof proto.where === 'function') {
+          var _origWhere = proto.where;
+          proto.where = function(field, op, val) {
+            var q = _origWhere.apply(this, arguments);
+            copyMeta(this, q);
+            q.__wposFilters.push({ field: String(field), op: String(op), val: val });
+            return q;
+          };
+        }
+        if (typeof proto.orderBy === 'function') {
+          var _origOrderBy = proto.orderBy;
+          proto.orderBy = function(field, dir) {
+            var q = _origOrderBy.apply(this, arguments);
+            copyMeta(this, q);
+            q.__wposOrderBy.push({ field: String(field), dir: String(dir || 'asc').toLowerCase() });
+            return q;
+          };
+        }
+        if (typeof proto.limit === 'function') {
+          var _origLimit = proto.limit;
+          proto.limit = function(n) {
+            var q = _origLimit.apply(this, arguments);
+            copyMeta(this, q);
+            q.__wposLimit = Number(n) || 0;
+            return q;
+          };
+        }
+      }
+      wrapQueryMeta(Object.getPrototypeOf(sampleQuery));
+      if (Object.getPrototypeOf(sampleCol) !== Object.getPrototypeOf(sampleQuery)) {
+        wrapQueryMeta(Object.getPrototypeOf(sampleCol));
       }
 
       if (!window.WebPOSSupabase && !document.querySelector('script[src*="supabase-failover.js"]')) {
@@ -349,10 +400,16 @@ if (!window.firebaseConfigInitialized) {
           if (window.WebPOSSupabase && !window.__wposSbBootSynced) {
             window.__wposSbBootSynced = true;
             setTimeout(function() {
-              window.WebPOSSupabase.syncFromFirestoreSettings();
-              window.WebPOSSupabase.flushPendingToFirebase();
-            }, 1200);
+              var cachedRole = String(localStorage.getItem('webpos_user_role') || '').toLowerCase();
+              if (cachedRole === 'owner' || cachedRole === 'developer') {
+                window.WebPOSSupabase.syncFromFirestoreSettings();
+                window.WebPOSSupabase.flushPendingToFirebase();
+              } else if (cachedRole === 'kasir' || cachedRole === 'admin') {
+                try { localStorage.removeItem('webpos_supabase_config'); } catch (e) {}
+              }
+            }, 1500);
           }
+          
           // Jika halaman sudah jalan via Fast-Boot dengan UID yang sama, jangan render ulang 2x
           if (fastUid && fastUid === user.uid) return;
           cb(user);
@@ -1150,7 +1207,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (c.indexOf('fa-tag') !== -1 || c.indexOf('fa-percent') !== -1) return 'tag';
     if (c.indexOf('fa-mobile') !== -1 || c.indexOf('fa-laptop') !== -1 || c.indexOf('fa-desktop') !== -1) return 'mobile';
     if (c.indexOf('fa-calculator') !== -1) return 'calc';
-    if (c.indexOf('fa-link') !== -1 || c.indexOf('fa-unlink') !== -1 || c.indexOf('fa-external-link') !== -1) return 'link';
+    if (c.indexOf('fa-link') !== -1 || c.indexOf('fa-unlink') !== -1 || c.indexOf('fa-external-link') !== -1 || c.indexOf('fa-plug') !== -1) return 'link';
     if (c.indexOf('fa-cog') !== -1 || c.indexOf('fa-tools') !== -1 || c.indexOf('fa-language') !== -1 || c.indexOf('fa-keyboard') !== -1 || c.indexOf('fa-shield') !== -1) return 'settings';
     if (c.indexOf('fa-list') !== -1 || c.indexOf('fa-filter') !== -1 || c.indexOf('fa-clipboard') !== -1 || c.indexOf('fa-search-minus') !== -1) return 'list';
     if (c.indexOf('fa-edit') !== -1 || c.indexOf('fa-pen') !== -1) return 'edit';
@@ -1347,8 +1404,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         st.id = 'webpos3dGlobalUiStyle';
         st.textContent = [
           'i[data-upgraded3d="1"]{display:none !important;}',
-          '.ui-3d-svg{width:1.2em;height:1.2em;max-width:100%;max-height:100%;display:inline-block;flex-shrink:0;vertical-align:-0.18em;filter:drop-shadow(0 2px 3px rgba(15,23,42,0.18));transition:transform .2s ease;}',
-          '@media(max-width:768px){.ui-3d-svg{filter:none;}}',
+          '.ui-3d-svg{width:1.2em;height:1.2em;max-width:100%;max-height:100%;display:inline-block;flex-shrink:0;vertical-align:-0.18em;transition:transform .18s ease;}',
           '.ui-3d-abs,.input-wrap > .ui-3d-svg,.barcode-input-wrap > .ui-3d-svg,.riwayat-search-box > .ui-3d-svg{position:absolute !important;left:0.9rem !important;top:50% !important;transform:translateY(-50%) !important;width:18px !important;height:18px !important;margin:0 !important;pointer-events:none !important;z-index:2;}',
           '.stat-icon:has(> .ui-3d-svg),.summary-icon:has(> .ui-3d-svg),.action-icon:has(> .ui-3d-svg),.dialog-icon-wrap:has(> .ui-3d-svg),.kas-item-icon:has(> .ui-3d-svg){background:transparent !important;box-shadow:none !important;}',
           '.logo-badge > .ui-3d-svg{width:30px;height:30px;margin:0;}',
@@ -1474,42 +1530,36 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       setTimeout(function() { cleanupDuplicate3dSvgs(); }, 100);
 
       var debounceTimer = null;
-      var changedIcons = [];
+      var pendingRoots = [];
       new MutationObserver(function(mutations) {
-        var hasNewDom = false;
         for (var i = 0; i < mutations.length; i++) {
           var m = mutations[i];
           if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
             for (var k = 0; k < m.addedNodes.length; k++) {
               var n = m.addedNodes[k];
-              if (n.nodeType === 1 && !n.classList.contains('ui-3d-svg') && !n.classList.contains('wpl-card')) {
-                hasNewDom = true;
-                break;
+              if (n.nodeType === 1 && !n.classList.contains('ui-3d-svg') && !n.classList.contains('wpl-card') && !n.classList.contains('wpl-inline-box')) {
+                pendingRoots.push(n);
               }
-            }
-          } else if (m.type === 'attributes' && m.target && m.target.tagName === 'I') {
-            if (m.attributeName === 'style') {
-              if (m.target.dataset.upgraded3d === '1') {
-                var sibSvg = m.target.nextElementSibling;
-                if (sibSvg && sibSvg.dataset && sibSvg.dataset.u3dFor === '1' && !sibSvg.classList.contains('ui-3d-abs') && !sibSvg.classList.contains('u3d-dd-arrow')) {
-                  sibSvg.style.transform = m.target.style.transform || '';
-                }
-              }
-            } else {
-              changedIcons.push(m.target);
             }
           }
         }
-        if (!hasNewDom && !changedIcons.length) return;
-        if (debounceTimer) return;
+        if (!pendingRoots.length || debounceTimer) return;
         debounceTimer = setTimeout(function() {
           debounceTimer = null;
-          while (changedIcons.length) {
-            upgradeSingleIcon(changedIcons.shift());
+          var roots = pendingRoots.splice(0, pendingRoots.length);
+          for (var r = 0; r < roots.length; r++) {
+            var el = roots[r];
+            if (!el || !el.isConnected) continue;
+            if (el.tagName === 'I' && el.className && el.className.indexOf('fa-') !== -1) {
+              upgradeSingleIcon(el);
+            } else if (el.querySelectorAll) {
+              var icons = el.querySelectorAll('i[class*="fa-"]:not([data-upgraded3d="1"])');
+              for (var j = 0; j < icons.length; j++) batchQueue.push(icons[j]);
+            }
           }
-          if (hasNewDom) upgradeNodesInDom(true);
-        }, 160);
-      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+          if (batchQueue.length && !batchRaf) batchRaf = requestAnimationFrame(flushIconBatch);
+        }, 180);
+      }).observe(document.body, { childList: true, subtree: true });
     } catch (e) {}
   }
 
@@ -1867,10 +1917,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       if (existingVeil) enhanceOverlay(existingVeil);
       upgradeInlineLoaders(document);
 
-      // 4. Pantau otomatis #loadingVeil baru dan loader "Memuat..." yang dirender dinamis oleh JS halaman
+      // 4. Pantau otomatis #loadingVeil baru dan loader "Memuat..." hanya pada node baru (hemat CPU HP)
       var inlineScanTimer = null;
+      var pendingLoaderRoots = [];
       new MutationObserver(function(muts) {
-        var needInlineScan = false;
         for (var i = 0; i < muts.length; i++) {
           var nodes = muts[i].addedNodes;
           for (var j = 0; j < nodes.length; j++) {
@@ -1878,16 +1928,22 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
             if (!n || n.nodeType !== 1) continue;
             if (n.id === 'loadingVeil' || n.id === 'loadingOverlay') {
               enhanceOverlay(n);
-            } else if (!n.classList.contains('wpl-inline-box') && !n.classList.contains('wpl-card')) {
-              needInlineScan = true;
+            } else if (!n.classList.contains('wpl-inline-box') && !n.classList.contains('wpl-card') && !n.classList.contains('ui-3d-svg')) {
+              var txt = (n.textContent || '');
+              if (txt.length <= 140 && /(memuat|memproses|mengambil|sinkron)/i.test(txt)) {
+                pendingLoaderRoots.push(n.parentNode && n.parentNode.nodeType === 1 ? n.parentNode : n);
+              }
             }
           }
         }
-        if (needInlineScan && !inlineScanTimer) {
+        if (pendingLoaderRoots.length && !inlineScanTimer) {
           inlineScanTimer = setTimeout(function() {
             inlineScanTimer = null;
-            upgradeInlineLoaders(document);
-          }, 60);
+            var targets = pendingLoaderRoots.splice(0, pendingLoaderRoots.length);
+            for (var t = 0; t < targets.length; t++) {
+              if (targets[t] && targets[t].isConnected) upgradeInlineLoaders(targets[t]);
+            }
+          }, 140);
         }
       }).observe(document.body, { childList: true, subtree: true });
     } catch (e) {}
