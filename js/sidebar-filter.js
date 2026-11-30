@@ -307,33 +307,33 @@ function hideMenuItem(selector) {
       box-shadow: none !important;
     }
 
-    /* 2. Efek Hover Timbul pada Kartu Interaktif & KPI */
-    body :is(
-      .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
-      .kas-card, .topup-card, .tarik-card, .clickable-card, .hybrid-kpi-card,
-      .static-balance-card, .reset-card, .arsip-kpi-box, .summary-box-card,
-      .summary-produk-card, .summary-stok-card, .kas-stat, .theme-style-card,
-      .theme-color-card, .theme-font-card, .base-theme-card, .lang-card
-    ):hover {
-      transform: translateY(-2.5px);
-      box-shadow:
-        0 14px 26px -6px rgba(15, 23, 42, 0.16),
-        0 6px 12px -3px rgba(15, 23, 42, 0.08),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.92) !important;
+    /* 2. Efek Hover Timbul pada Kartu Interaktif & KPI (khusus perangkat mouse/hover) */
+    @media (hover: hover) {
+      body :is(
+        .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
+        .kas-card, .topup-card, .tarik-card, .clickable-card, .hybrid-kpi-card,
+        .static-balance-card, .reset-card, .arsip-kpi-box, .summary-box-card,
+        .summary-produk-card, .summary-stok-card, .kas-stat, .theme-style-card,
+        .theme-color-card, .theme-font-card, .base-theme-card, .lang-card
+      ):hover {
+        transform: translateY(-2px);
+        box-shadow:
+          0 12px 22px -6px rgba(15, 23, 42, 0.15),
+          inset 0 1.5px 0 rgba(255, 255, 255, 0.92) !important;
+      }
+      :where([data-theme="dark"]) body :is(
+        .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
+        .kas-card, .topup-card, .tarik-card, .clickable-card, .hybrid-kpi-card,
+        .static-balance-card, .reset-card, .arsip-kpi-box, .summary-box-card,
+        .summary-produk-card, .summary-stok-card, .kas-stat, .theme-style-card,
+        .theme-color-card, .theme-font-card, .base-theme-card, .lang-card
+      ):hover {
+        box-shadow:
+          0 12px 24px -6px rgba(0, 0, 0, 0.64),
+          inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+      }
     }
-    :where([data-theme="dark"]) body :is(
-      .stat-card, .summary-card, .produk-card, .product-card, .kategori-card,
-      .kas-card, .topup-card, .tarik-card, .clickable-card, .hybrid-kpi-card,
-      .static-balance-card, .reset-card, .arsip-kpi-box, .summary-box-card,
-      .summary-produk-card, .summary-stok-card, .kas-stat, .theme-style-card,
-      .theme-color-card, .theme-font-card, .base-theme-card, .lang-card
-    ):hover {
-      box-shadow:
-        0 14px 28px -6px rgba(0, 0, 0, 0.68),
-        0 6px 12px -3px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
-    }
-
+    
     /* 3. Semua Ikon Tile 3D Glossy (tidak bentrok dengan kontainer transparan .ui-3d-svg) */
     body :is(
       .stat-icon, .hybrid-kpi-icon, .static-balance-icon, .reset-icon, .logo-icon,
@@ -453,14 +453,20 @@ function hideMenuItem(selector) {
     body .sidebar {
       box-shadow: 4px 0 20px -6px rgba(15, 23, 42, 0.1);
     }
-    /* 9. Optimasi GPU HP/Android: matikan backdrop-filter blur berat agar scroll & modal 60fps */
+    /* 9. Optimasi GPU HP/Android: matikan backdrop-filter blur & drop-shadow SVG produk agar scroll 60fps */
     @media (max-width: 1024px) {
-      .modal-overlay, .custom-modal-backdrop, .loading-overlay, #webposGlobalLoader,
-      .main-header, .top-header, .mobile-bar, .mobile-nav, .toast-box {
+      .modal-overlay, .custom-modal-backdrop, .sidebar-backdrop, .loading-overlay,
+      #webposGlobalLoader, #webposGlobalDialogBackdrop, #webposHealthGuardModal,
+      .wp-pop-backdrop, #webposUserProfileModal, .main-header, .top-header,
+      .mobile-bar, .mobile-nav, .toast-box {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
       }
+      .prod-3d-icon, .qa-icon svg, .kas-btn svg, .btn-stat-shortcut svg, .cart-item-img svg {
+        filter: none !important;
+      }
     }
+    
     body :is(.mobile-nav, .mobile-bar) {
       box-shadow: 0 -6px 20px -4px rgba(15, 23, 42, 0.14);
     }
