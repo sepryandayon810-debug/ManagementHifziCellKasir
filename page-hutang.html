@@ -1423,12 +1423,16 @@ window.kembaliKeKasir = function() {
         });
 
         document.getElementById('btnOpenNewCustomer').addEventListener('click', () => {
+          if (!window.__canEditHutang()) {
+            Utils.showToast('Anda tidak memiliki izin menambah pelanggan', 'error');
+            return;
+          }
           document.getElementById('customerModalTitle').textContent = 'Tambah Pelanggan Baru';
           document.getElementById('customerForm').reset();
           document.getElementById('customerId').value = '';
           document.getElementById('customerModal').classList.add('active');
         });
-
+        
         document.getElementById('statusToggle').addEventListener('change', (e) => {
           currentStatus = e.target.checked ? 'inactive' : 'active';
           document.getElementById('labelAktif').classList.toggle('active', !e.target.checked);
@@ -1450,14 +1454,18 @@ window.kembaliKeKasir = function() {
           renderHutangList();
         });
 
-        document.getElementById('btnAddHutang').addEventListener('click', () => {
+       document.getElementById('btnAddHutang').addEventListener('click', () => {
+          if (!window.__canEditHutang()) {
+            Utils.showToast('Anda tidak memiliki izin menambah hutang/piutang manual', 'error');
+            return;
+          }
           document.getElementById('modalTitle').innerHTML = '<i class="fas fa-file-invoice-dollar" style="color:var(--primary);"></i> Tambah Hutang/Piutang';
           document.getElementById('hutangForm').reset();
           document.getElementById('hutangId').value = '';
           updateKasOptionHutang();
           document.getElementById('hutangModal').classList.add('active');
         });
-
+        
         document.getElementById('hutangType').addEventListener('change', updateKasOptionHutang);
 
         function updateKasOptionHutang() {
@@ -1671,7 +1679,11 @@ document.getElementById('btnDownloadDebtTemplate')
           document.getElementById('transferCustomerAutocomplete').style.display = 'none';
         };
 
-        window.openTransferSingle = (id) => {
+       window.openTransferSingle = (id) => {
+          if (!window.__canEditHutang()) {
+            Utils.showToast('Anda tidak memiliki izin mengalihkan hutang/piutang', 'error');
+            return;
+          }
           const item = hutangData[id];
           if (!item) return;
 
@@ -1697,7 +1709,11 @@ document.getElementById('btnDownloadDebtTemplate')
           document.getElementById('transferModal').classList.add('active');
         };
 
-        window.openTransferGroup = (groupName, groupType) => {
+       window.openTransferGroup = (groupName, groupType) => {
+          if (!window.__canEditHutang()) {
+            Utils.showToast('Anda tidak memiliki izin mengalihkan hutang/piutang', 'error');
+            return;
+          }
           const normalizedName = normalizeDebtName(groupName);
           const items = Object.values(hutangData).filter(d =>
             normalizeDebtName(d.name || d.customerName || d.pelanggan || d.customer) === normalizedName &&
@@ -1730,6 +1746,10 @@ document.getElementById('btnDownloadDebtTemplate')
         };
 
         async function processTransferHutang() {
+          if (!window.__canEditHutang()) {
+            Utils.showToast('Anda tidak memiliki izin mengalihkan hutang/piutang', 'error');
+            return;
+          }
           if (!currentTransferData || window._isTransferringHutang) return;
           
           const targetName = document.getElementById('transferTargetName').value.trim();
@@ -2287,14 +2307,15 @@ function getDisplayDebtName(data) {
                             <button class="btn-icon-sm btn-pay" onclick="window.openPayment('${item.id}')" title="Bayar" style="width:28px; height:28px; min-width:28px;">
                               <i class="fas fa-money-bill-wave" style="font-size:0.74rem;"></i>
                             </button>
+                            ${window.__canEditHutang() ? `
                             <button class="btn-icon-sm btn-transfer" onclick="window.openTransferSingle('${item.id}')" title="Transfer / Alihkan Hutang" style="width:28px; height:28px; min-width:28px;">
                               <i class="fas fa-exchange-alt" style="font-size:0.72rem;"></i>
-                            </button>
-                          ` : `
+                            </button>` : ''}
+                          ` : (window.__canEditHutang() ? `
                             <button class="btn-icon-sm btn-restore" onclick="window.restoreHutang('${item.id}')" title="Restore" style="width:28px; height:28px; min-width:28px;">
                               <i class="fas fa-undo" style="font-size:0.74rem;"></i>
                             </button>
-                          `}
+                          ` : '')}
                           ${window.__canEditHutang() ? `
                           <button class="btn-icon-sm btn-edit" onclick="window.editHutang('${item.id}')" title="Edit" style="width:28px; height:28px; min-width:28px;">
                             <i class="fas fa-edit" style="font-size:0.74rem;"></i>
@@ -2379,7 +2400,7 @@ function getDisplayDebtName(data) {
                       <div style="font-weight: 700; color: var(--text-muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.3px;">
                         Detail Transaksi per Tanggal
                       </div>
-                      ${!isPaid ? `
+                      ${(!isPaid && window.__canEditHutang()) ? `
                         <button class="btn btn-transfer-outline btn-sm" onclick="window.openTransferGroup('${safeGroupName}', '${group.type}')" style="padding: 2px 8px; font-size: 0.72rem;">
                           <i class="fas fa-exchange-alt"></i> Alihkan Semua
                         </button>
@@ -2395,7 +2416,11 @@ function getDisplayDebtName(data) {
           list.innerHTML = html;
         }
         
-        async function saveHutang() {
+       async function saveHutang() {
+          if (!window.__canEditHutang()) {
+            Utils.showToast('Anda tidak memiliki izin menambah/mengedit hutang/piutang', 'error');
+            return;
+          }
           if (window._isSavingHutang) return;
           const id = document.getElementById('hutangId').value;
           const type = document.getElementById('hutangType').value;
@@ -2566,6 +2591,10 @@ try {
   }
 }
         async function saveCustomer() {
+          if (!window.__canEditHutang()) {
+            Utils.showToast('Anda tidak memiliki izin menambah/mengedit pelanggan', 'error');
+            return;
+          }
           const id = document.getElementById('customerId').value;
           const name = document.getElementById('customerNameInput').value.trim();
           const phone = document.getElementById('customerPhoneInput').value.trim();
@@ -2597,15 +2626,23 @@ try {
 
        window.__refreshHutangPermsUI = () => {
           try {
+            const canEdit = window.__canEditHutang();
+            const canImp = window.__canImportHutang();
+            const btnAddH = document.getElementById('btnAddHutang');
+            if (btnAddH) btnAddH.style.display = canEdit ? '' : 'none';
+            const btnAddC = document.getElementById('btnOpenNewCustomer');
+            if (btnAddC) btnAddC.style.display = canEdit ? '' : 'none';
             const btnImp = document.getElementById('btnImport');
-            if (btnImp) btnImp.style.display = window.__canImportHutang() ? '' : 'none';
+            if (btnImp) btnImp.style.display = canImp ? '' : 'none';
+            const btnTpl = document.getElementById('btnDownloadDebtTemplate');
+            if (btnTpl) btnTpl.style.display = canImp ? '' : 'none';
             const btnExp = document.getElementById('btnExportDebt');
             if (btnExp) btnExp.style.display = window.__canExportHutang() ? '' : 'none';
             renderHutangList();
             renderCustomerManageList();
           } catch (e) {}
         };
-
+        
         window.editCustomer = (id) => {
           if (!window.__canEditHutang()) {
             Utils.showToast('Anda tidak memiliki izin mengedit data pelanggan', 'error');
@@ -2800,6 +2837,10 @@ try {
         };
 
         window.restoreHutang = (id) => {
+          if (!window.__canEditHutang()) {
+            Utils.showToast('Anda tidak memiliki izin mengembalikan status hutang', 'error');
+            return;
+          }
           const item = hutangData[id];
           const isTransfer = item && item.transferredDebtId;
 
@@ -3270,6 +3311,10 @@ function formatDebtDate(value) {
 }
 
 window.downloadDebtTemplate = function() {
+  if (!window.__canImportHutang()) {
+    Utils.showToast('Anda tidak memiliki izin mengunduh template import', 'error');
+    return;
+  }
   const rows = [
     {
       name: 'Budi Santoso',
@@ -3429,6 +3474,10 @@ function exportDebtData() {
 }
 
 function downloadDebtTemplate() {
+  if (!window.__canImportHutang()) {
+    Utils.showToast('Anda tidak memiliki izin mengunduh template import', 'error');
+    return;
+  }
   const rows = [
     {
       id: '',
