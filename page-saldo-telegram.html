@@ -1916,7 +1916,7 @@ setupPeriodPills('periodPillsSisa', () => onSisaFilterChange(), 'customSisaDateB
       async function loadTopupHistory(showSpinner = false) {
         if (showSpinner) Utils.showLoading('Memuat ulang...');
         try {
-          const snap = await db.collection(COLLECTION_TOPUP).get();
+          const snap = await db.collection(COLLECTION_TOPUP).orderBy("timestamp", "desc").limit(200).get().catch(() => db.collection(COLLECTION_TOPUP).limit(200).get());
           allHistory = [];
 
           snap.forEach(doc => {
@@ -2590,7 +2590,7 @@ window.saveStaticBalance = async function(toolName) {
       async function loadSisaHistory(showSpinner = false) {
         if (showSpinner) Utils.showLoading('Memuat sisa saldo...');
         try {
-          const snap = await db.collection(COLLECTION_SISA).get();
+          const snap = await db.collection(COLLECTION_SISA).orderBy("timestamp", "desc").limit(200).get().catch(() => db.collection(COLLECTION_SISA).limit(200).get());
           allSisa = [];
           snap.forEach(doc => {
             const data = doc.data();
