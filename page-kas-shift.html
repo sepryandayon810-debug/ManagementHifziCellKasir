@@ -1507,9 +1507,8 @@ async function loadShiftHistory(filterType = 'today', from = null, to = null) {
     const canManageShifts = (currentUserRole === 'owner' || currentUserRole === 'developer');
     const fetchAllStaff = canManageShifts && shiftHistoryScope === 'all';
     const snapshot = fetchAllStaff
-      ? await db.collection('shifts').get()
-      : await db.collection('shifts').where('userId', '==', user.uid).get();
-
+      ? await db.collection('shifts').orderBy('date', 'desc').limit(200).get().catch(() => db.collection('shifts').limit(200).get())
+      : await db.collection('shifts').where('userId', '==', user.uid).orderBy('date', 'desc').limit(200).get().catch(() => db.collection('shifts').where('userId', '==', user.uid).limit(200).get());
     let shifts = [];
     window._shiftHistoryMap = {};
 
@@ -1894,9 +1893,9 @@ async function loadShiftHistory(filterType = 'today', from = null, to = null) {
         const role = String(currentUserRole || 'kasir').toLowerCase();
         let snapshot;
         if (role === 'owner' || role === 'developer' || role === 'admin') {
-          snapshot = await db.collection('closing').get();
+          snapshot = await db.collection('closing').orderBy('timestamp', 'desc').limit(200).get().catch(() => db.collection('closing').limit(200).get());
         } else {
-          snapshot = await db.collection('closing').where('userId', '==', user.uid).get();
+          snapshot = await db.collection('closing').where('userId', '==', user.uid).orderBy('timestamp', 'desc').limit(200).get().catch(() => db.collection('closing').where('userId', '==', user.uid).limit(200).get());
         }
         let items = [];
         snapshot.forEach(doc => {
