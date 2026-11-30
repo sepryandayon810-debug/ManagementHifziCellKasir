@@ -1536,8 +1536,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
           var m = mutations[i];
           if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
             for (var k = 0; k < m.addedNodes.length; k++) {
-              var n = m.addedNodes[k];
-              if (n.nodeType === 1 && !n.classList.contains('ui-3d-svg') && !n.classList.contains('wpl-card') && !n.classList.contains('wpl-inline-box')) {
+             var n = m.addedNodes[k];
+              if (n.nodeType === 1 && !n.classList.contains('ui-3d-svg') && !n.classList.contains('wpl-card') && !n.classList.contains('wpl-inline-box') && !(n.closest && n.closest('[data-wpos-clock="1"]'))) {
                 pendingRoots.push(n);
               }
             }
@@ -1928,7 +1928,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
             if (!n || n.nodeType !== 1) continue;
             if (n.id === 'loadingVeil' || n.id === 'loadingOverlay') {
               enhanceOverlay(n);
-            } else if (!n.classList.contains('wpl-inline-box') && !n.classList.contains('wpl-card') && !n.classList.contains('ui-3d-svg')) {
+            } else if (!n.classList.contains('wpl-inline-box') && !n.classList.contains('wpl-card') && !n.classList.contains('ui-3d-svg') && !(n.closest && n.closest('[data-wpos-clock="1"]'))) {
               var txt = (n.textContent || '');
               if (txt.length <= 140 && /(memuat|memproses|mengambil|sinkron)/i.test(txt)) {
                 pendingLoaderRoots.push(n.parentNode && n.parentNode.nodeType === 1 ? n.parentNode : n);
@@ -1998,6 +1998,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
           '.sidebar.collapsed .webpos-clock-hm{font-size:0.76rem;}',
           '.webpos-mobile-clock{display:none;align-items:center;gap:5px;padding:0 9px;height:34px;border-radius:10px;background:var(--bg-subtle,var(--bg-secondary,#f1f5f9));border:1px solid var(--border,var(--border-color,#e2e8f0));color:var(--text-main,var(--text-primary,#0f172a));font-size:0.74rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0;}',
           '.webpos-mobile-clock-dot{width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 6px rgba(16,185,129,0.55);animation:wposDotPulse 2s ease-in-out infinite;flex-shrink:0;}',
+          '@media(max-width:1024px){.webpos-clock-live-dot,.webpos-mobile-clock-dot{animation:none !important;}}',
           '@media(max-width:768px){.webpos-mobile-clock{display:inline-flex;}}',
           '@media(max-width:400px){.webpos-mobile-clock{padding:0 7px;font-size:0.69rem;height:32px;}}'
         ].join('\n');
@@ -2010,6 +2011,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         var box = document.createElement('div');
         box.id = 'webposSidebarClock';
         box.className = 'webpos-sidebar-clock';
+        box.setAttribute('data-wpos-clock', '1');
         box.innerHTML =
           '<div class="webpos-clock-top">' +
             '<div class="webpos-clock-left">' +
@@ -2028,34 +2030,54 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         var chip = document.createElement('div');
         chip.id = 'webposMobileClock';
         chip.className = 'webpos-mobile-clock';
+        chip.setAttribute('data-wpos-clock', '1');
         chip.innerHTML = '<span class="webpos-mobile-clock-dot"></span><span id="wposMobClockTime">--:--:--</span>';
         actions.insertBefore(chip, actions.firstChild);
       }
 
+      var lastHm = '', lastSec = '', lastDate = '', lastTz = null, lastMob = '';
       function tickClock() {
+        if (document.hidden) return;
         var now = new Date();
         var hh = pad2(now.getHours());
         var mm = pad2(now.getMinutes());
         var ss = pad2(now.getSeconds());
         var hmStr = hh + ':' + mm;
-        var timeStr = hmStr + ':' + ss;
+        var secStr = ':' + ss;
+        var timeStr = hmStr + secStr;
         var dateStr = HARI[now.getDay()] + ', ' + now.getDate() + ' ' + BULAN[now.getMonth()] + ' ' + now.getFullYear();
         var tzStr = getZoneLabel(now);
 
-        var elHm = document.getElementById('wposClockHm');
-        var elSec = document.getElementById('wposClockSec');
-        var elD = document.getElementById('wposClockDate');
-        var elZ = document.getElementById('wposClockTz');
-        var elM = document.getElementById('wposMobClockTime');
-        if (elHm) elHm.textContent = hmStr;
-        if (elSec) elSec.textContent = ':' + ss;
-        if (elD) elD.textContent = dateStr;
-        if (elZ) { elZ.textContent = tzStr; elZ.style.display = tzStr ? 'inline-block' : 'none'; }
-        if (elM) { elM.textContent = timeStr; elM.parentNode.title = dateStr + (tzStr ? ' • ' + tzStr : ''); }
+        if (hmStr !== lastHm) {
+          lastHm = hmStr;
+          var elHm = document.getElementById('wposClockHm');
+          if (elHm) elHm.textContent = hmStr;
+        }
+        if (secStr !== lastSec) {
+          lastSec = secStr;
+          var elSec = document.getElementById('wposClockSec');
+          if (elSec) elSec.textContent = secStr;
+        }
+        if (dateStr !== lastDate) {
+          lastDate = dateStr;
+          var elD = document.getElementById('wposClockDate');
+          if (elD) elD.textContent = dateStr;
+        }
+        if (tzStr !== lastTz) {
+          lastTz = tzStr;
+          var elZ = document.getElementById('wposClockTz');
+          if (elZ) { elZ.textContent = tzStr; elZ.style.display = tzStr ? 'inline-block' : 'none'; }
+        }
+        if (timeStr !== lastMob) {
+          lastMob = timeStr;
+          var elM = document.getElementById('wposMobClockTime');
+          if (elM) { elM.textContent = timeStr; elM.parentNode.title = dateStr + (tzStr ? ' • ' + tzStr : ''); }
+        }
       }
 
       tickClock();
       setInterval(tickClock, 1000);
+      document.addEventListener('visibilitychange', function() { if (!document.hidden) tickClock(); });
     } catch (e) {}
   }
 
