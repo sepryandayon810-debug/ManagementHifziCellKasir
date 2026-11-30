@@ -149,9 +149,85 @@ if (!window.firebaseConfigInitialized) {
       if (Object.getPrototypeOf(sampleCol) !== Object.getPrototypeOf(sampleQuery)) {
         wrapGet(Object.getPrototypeOf(sampleCol), false);
       }
+
+      if (!window.WebPOSSupabase && !document.querySelector('script[src*="supabase-failover.js"]')) {
+        var sbScript = document.createElement('script');
+        sbScript.src = 'js/supabase-failover.js';
+        sbScript.async = false;
+        (document.head || document.documentElement).appendChild(sbScript);
+      }
+
+      var docProto = Object.getPrototypeOf(sampleDoc);
+      var colProto = Object.getPrototypeOf(sampleCol);
+
+      if (docProto && typeof docProto.set === 'function' && !docProto.__wposSbWrite) {
+        docProto.__wposSbWrite = true;
+        var origSet = docProto.set;
+        var origUpdate = docProto.update;
+        var origDelete = docProto.delete;
+
+        docProto.set = function(data, opts) {
+          var ref = this;
+          var p = (ref.path || '').split('/');
+          return origSet.call(ref, data, opts).then(function(res) {
+            if (window.WebPOSSupabase) setTimeout(function() { window.WebPOSSupabase.mirrorUpsert(p[0], p[1], data, ref).catch(function() {}); }, 30);
+            return res;
+          }).catch(function(err) {
+            if (window.WebPOSSupabase) window.WebPOSSupabase.pushFailoverWrite('set', p[0], p[1], data);
+            if (err && err.code === 'resource-exhausted') return undefined;
+            throw err;
+          });
+        };
+
+        docProto.update = function(data) {
+          var ref = this;
+          var p = (ref.path || '').split('/');
+          return origUpdate.call(ref, data).then(function(res) {
+            if (window.WebPOSSupabase) setTimeout(function() { window.WebPOSSupabase.mirrorUpsert(p[0], p[1], data, ref).catch(function() {}); }, 30);
+            return res;
+          }).catch(function(err) {
+            if (window.WebPOSSupabase) window.WebPOSSupabase.pushFailoverWrite('update', p[0], p[1], data);
+            if (err && err.code === 'resource-exhausted') return undefined;
+            throw err;
+          });
+        };
+
+        docProto.delete = function() {
+          var ref = this;
+          var p = (ref.path || '').split('/');
+          return origDelete.call(ref).then(function(res) {
+            if (window.WebPOSSupabase) setTimeout(function() { window.WebPOSSupabase.mirrorDelete(p[0], p[1]).catch(function() {}); }, 30);
+            return res;
+          }).catch(function(err) {
+            if (window.WebPOSSupabase) window.WebPOSSupabase.pushFailoverWrite('delete', p[0], p[1], {});
+            if (err && err.code === 'resource-exhausted') return undefined;
+            throw err;
+          });
+        };
+      }
+
+      if (colProto && typeof colProto.add === 'function' && !colProto.__wposSbAdd) {
+        colProto.__wposSbAdd = true;
+        var origAdd = colProto.add;
+        colProto.add = function(data) {
+          var colRef = this;
+          var colName = getColName(colRef);
+          return origAdd.call(colRef, data).then(function(docRef) {
+            if (window.WebPOSSupabase && docRef && docRef.id) {
+              setTimeout(function() { window.WebPOSSupabase.mirrorUpsert(colName, docRef.id, data, docRef).catch(function() {}); }, 30);
+            }
+            return docRef;
+          }).catch(function(err) {
+            var tempId = 'sb_' + Date.now();
+            if (window.WebPOSSupabase) window.WebPOSSupabase.pushFailoverWrite('add', colName, tempId, data);
+            if (err && err.code === 'resource-exhausted') return { id: tempId };
+            throw err;
+          });
+        };
+      }
     } catch (e) {}
   }
-
+  
   // 1b. PENJAGA SESI LOGIN SAAT OFFLINE (Untuk semua 29 halaman agar pindah menu offline tidak ke-logout)
   function _getCachedOfflineUser() {
     try {
@@ -225,6 +301,13 @@ if (!window.firebaseConfigInitialized) {
             localStorage.setItem('webpos_last_uid', user.uid);
             if (user.displayName) localStorage.setItem('webpos_last_username', user.displayName);
           } catch (e) {}
+          if (window.WebPOSSupabase && !window.__wposSbBootSynced) {
+            window.__wposSbBootSynced = true;
+            setTimeout(function() {
+              window.WebPOSSupabase.syncFromFirestoreSettings();
+              window.WebPOSSupabase.flushPendingToFirebase();
+            }, 1200);
+          }
           // Jika halaman sudah jalan via Fast-Boot dengan UID yang sama, jangan render ulang 2x
           if (fastUid && fastUid === user.uid) return;
           cb(user);
