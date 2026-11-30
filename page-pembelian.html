@@ -1769,7 +1769,7 @@ const today = (function(){
 
           // 1. Ambil dari collection purchases
           try {
-            const snap = await db.collection("purchases").get();
+            const snap = await db.collection("purchases").orderBy("timestamp", "desc").limit(200).get().catch(() => db.collection("purchases").limit(200).get());
             snap.forEach(doc => {
               const d = doc.data();
               if (d) {
@@ -1786,7 +1786,7 @@ const today = (function(){
 
           // 2. Ambil dari transactions (pembelian dari kasir)
           try {
-            const txSnap = await db.collection("transactions").where("kategori", "==", "pembelian").get();
+            const txSnap = await db.collection("transactions").where("kategori", "==", "pembelian").orderBy("timestamp", "desc").limit(200).get().catch(() => db.collection("transactions").where("kategori", "==", "pembelian").limit(200).get());
             txSnap.forEach(doc => {
               const t = doc.data() || {};
               const st = String(t.status || '').toLowerCase();
