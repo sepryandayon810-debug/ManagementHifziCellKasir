@@ -229,8 +229,8 @@ function hideMenuItem(selector) {
     [data-theme-style="aura"], [data-theme-style="aura"] body, [data-theme-style="aura"] .main-content, [data-theme-style="aura"] .sidebar {
       background-image: radial-gradient(at 0% 0%, color-mix(in srgb, var(--primary) 18%, transparent) 0px, transparent 55%),
                         radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.18) 0px, transparent 55%) !important;
-      background-attachment: fixed !important;
     }
+    
     [data-theme-style="glass"] .sidebar, [data-theme-style="glass"] .main-header, [data-theme-style="glass"] .card {
       background: color-mix(in srgb, var(--bg-surface) 80%, transparent) !important;
       backdrop-filter: blur(12px) !important;
@@ -453,16 +453,19 @@ function hideMenuItem(selector) {
     body .sidebar {
       box-shadow: 4px 0 20px -6px rgba(15, 23, 42, 0.1);
     }
-    /* 9. Optimasi GPU HP/Android: matikan backdrop-filter blur & drop-shadow SVG produk agar scroll 60fps */
+    
+    /* 9. Optimasi GPU HP/Android: matikan backdrop-filter blur & drop-shadow SVG agar scroll 60fps */
     @media (max-width: 1024px) {
       .modal-overlay, .custom-modal-backdrop, .sidebar-backdrop, .loading-overlay,
       #webposGlobalLoader, #webposGlobalDialogBackdrop, #webposHealthGuardModal,
-      .wp-pop-backdrop, #webposUserProfileModal, .main-header, .top-header,
-      .mobile-bar, .mobile-nav, .toast-box {
+      .wp-pop-backdrop, #webposUserProfileModal, #wposShiftGuardModal, #loadingVeil,
+      .okh-modal-backdrop, .main-header, .top-header, .mobile-bar, .mobile-nav, .toast-box,
+      [data-theme-style="glass"] .sidebar, [data-theme-style="glass"] .main-header, [data-theme-style="glass"] .card {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
       }
-      .prod-3d-icon, .qa-icon svg, .kas-btn svg, .btn-stat-shortcut svg, .cart-item-img svg {
+      .prod-3d-icon, .dash-3d-svg, .qa-icon svg, .kas-btn svg, .btn-stat-shortcut svg,
+      .cart-item-img svg, .shift-toggle-icon svg {
         filter: none !important;
       }
     }
@@ -504,8 +507,8 @@ function hideMenuItem(selector) {
         radial-gradient(at 10% 10%, color-mix(in srgb, var(--primary) 24%, transparent) 0px, transparent 50%),
         radial-gradient(at 90% 15%, rgba(16, 185, 129, 0.2) 0px, transparent 48%),
         radial-gradient(at 50% 95%, rgba(139, 92, 246, 0.2) 0px, transparent 52%) !important;
-      background-attachment: fixed !important;
     }
+    
     [data-theme-style="aurora3d"] :is(.card, .stat-card, .summary-card, .produk-card, .product-card, .kategori-card, .kas-card, .topup-card, .tarik-card, .history-card, .data-card, .status-card, .result-card, .reset-card, .summary-box-card, .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .arsip-kpi-box, .kas-stat, .okh-card) {
       background: color-mix(in srgb, var(--bg-surface) 88%, transparent) !important;
       box-shadow: 0 10px 28px -8px color-mix(in srgb, var(--primary) 24%, rgba(15,23,42,0.14)) !important;
@@ -601,10 +604,9 @@ function hideMenuItem(selector) {
       align-items: center;
       justify-content: center;
       transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-                  color 0.2s ease,
-                  filter 0.2s ease !important;
-      will-change: transform;
+                  color 0.2s ease !important;
     }
+    
     .sidebar .nav-link:hover i:not(.fa-chevron-down):not(.fa-angle-down),
     .sidebar .nav-dropdown-toggle:hover i:not(.fa-chevron-down):not(.fa-angle-down) {
       transform: scale(1.15) !important;
