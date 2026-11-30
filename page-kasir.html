@@ -5089,8 +5089,19 @@ function getCartProfit() { return Math.round(cart.reduce(function(s,i){return s+
       closeModalKelolaReseller();
     };
 
+    function canManageResellerKasir() {
+      if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+        return RoleGuard.hasPerm('aksi_kasir_kelola_reseller', true, false) && RoleGuard.hasPerm('tab_kasir_reseller', true, true);
+      }
+      return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
+    }
+
     // ===== MODAL POPUP KHUSUS KELOLA & HAPUS KONTER RESELLER =====
     window.openModalKelolaReseller = function() {
+      if (!canManageResellerKasir()) {
+        showToast('Anda tidak memiliki izin mengelola daftar konter reseller', 'error');
+        return;
+      }
       closeResellerDropdown();
       const modal = document.getElementById('modalKelolaResellerKasir');
       if (!modal) return;
@@ -5805,6 +5816,20 @@ function renderCart() {
       return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
     }
 
+    function canInputManualKasir() {
+      if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+        return RoleGuard.hasPerm('aksi_kasir_item_manual', true, false);
+      }
+      return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
+    }
+
+    function canViewProfitKasir() {
+      if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+        return RoleGuard.hasPerm('total_laba', true, false);
+      }
+      return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
+    }
+
     function applyKasirActionGuards() {
       const role = String(window.currentUserRole || 'kasir').toLowerCase();
       const perms = window.currentUserPerms || {};
@@ -5813,6 +5838,21 @@ function renderCart() {
         : (role !== 'kasir' || perms.pembelian === true);
       document.querySelectorAll('.kas-beli').forEach(b => { b.style.display = allowBeli ? '' : 'none'; });
 
+      const btnManualEl = document.getElementById('btnManual');
+      if (btnManualEl) btnManualEl.style.display = canInputManualKasir() ? '' : 'none';
+
+      const profitDisp = document.getElementById('profitDisplay');
+      if (profitDisp) profitDisp.style.display = canViewProfitKasir() ? '' : 'none';
+
+      document.querySelectorAll('.reseller-manage-btn').forEach(b => {
+        b.style.display = canManageResellerKasir() ? '' : 'none';
+      });
+
+      const allowTele = (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function')
+        ? RoleGuard.hasPerm('telegram', true, false)
+        : (role !== 'kasir' || perms.telegram === true);
+      const linkTele = document.getElementById('linkSaldoTelegramKasir');
+      if (linkTele) linkTele.style.display = allowTele ? 'flex' : 'none';
       const btnDisc = document.getElementById('btnOpenDiscount');
       if (btnDisc) btnDisc.style.display = canApplyDiscountKasir() ? 'inline-flex' : 'none';
 
@@ -6752,11 +6792,17 @@ const transaction = {
     const manualModal = document.getElementById('manualModal');
 
 function openManualModal() {
+  if (!canInputManualKasir()) {
+    showToast('Anda tidak memiliki izin input item manual', 'error');
+    return;
+  }
   manualModal.classList.add('active');
   document.getElementById('manualName').value = '';
   document.getElementById('manualCost').value = '';
   document.getElementById('manualPrice').value = '';
   document.getElementById('manualUnlimited').checked = true;
+  const profitEl = document.getElementById('profitDisplay');
+  if (profitEl) profitEl.style.display = canViewProfitKasir() ? '' : 'none';
   calculateProfit();
   setTimeout(() => document.getElementById('manualName').focus(), 100);
 }
@@ -9847,7 +9893,7 @@ function renderRekapFromCurrentState() {
 
     <!-- Footer Modal -->
     <div class="modal-footer" style="padding: 0.65rem 1rem; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-      <a href="page-saldo-telegram.html" onclick="localStorage.setItem('fromKasir','true');" style="font-size:0.75rem; color:var(--primary); font-weight:700; text-decoration:none; display:flex; align-items:center; gap:0.3rem;">
+      <a id="linkSaldoTelegramKasir" href="page-saldo-telegram.html" onclick="localStorage.setItem('fromKasir','true');" style="font-size:0.75rem; color:var(--primary); font-weight:700; text-decoration:none; display:flex; align-items:center; gap:0.3rem;">
         <i class="fas fa-external-link-alt"></i> Buka Halaman Penuh
       </a>
      <button type="button" class="btn btn-secondary btn-sm" onclick="closeModalSaldoKasir()"><i class="fas fa-times"></i> Tutup</button>
