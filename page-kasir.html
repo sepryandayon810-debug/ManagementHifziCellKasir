@@ -5143,13 +5143,17 @@ function getCartProfit() { return Math.round(cart.reduce(function(s,i){return s+
           '</div>' +
           '<div style="display:flex;align-items:center;gap:0.35rem;flex-shrink:0;">' +
             '<button type="button" class="btn btn-sm btn-outline" style="padding:0.3rem 0.55rem;font-size:0.72rem;" onclick="selectResellerCounterName(\'' + safeJs + '\')">Pilih</button>' +
-            '<button type="button" class="btn btn-sm btn-outline" style="padding:0.3rem 0.55rem;font-size:0.72rem;color:var(--danger);border-color:rgba(239,68,68,.3);" onclick="deleteResellerCounterName(event, \'' + safeJs + '\')" title="Hapus"><i class="fas fa-trash-alt"></i></button>' +
+            (canManageResellerKasir() ? '<button type="button" class="btn btn-sm btn-outline" style="padding:0.3rem 0.55rem;font-size:0.72rem;color:var(--danger);border-color:rgba(239,68,68,.3);" onclick="deleteResellerCounterName(event, \'' + safeJs + '\')" title="Hapus"><i class="fas fa-trash-alt"></i></button>' : '') +
           '</div>' +
         '</div>';
       }).join('');
     };
 
     window.addResellerFromModal = function() {
+      if (!canManageResellerKasir()) {
+        showToast('Anda tidak memiliki izin menambah konter reseller', 'error');
+        return;
+      }
       const inp = document.getElementById('newResellerModalInput');
       if (!inp) return;
       const clean = normalizeCounterName(inp.value);
@@ -5166,6 +5170,10 @@ function getCartProfit() { return Math.round(cart.reduce(function(s,i){return s+
 
     window.deleteResellerCounterName = function(e, name) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
+      if (!canManageResellerKasir()) {
+        showToast('Anda tidak memiliki izin menghapus konter reseller', 'error');
+        return;
+      }
       const targetLower = normalizeCounterName(name).toLowerCase();
       const next = getSavedResellerCounters().filter(x => x.toLowerCase() !== targetLower);
       try { localStorage.setItem('webpos_reseller_counters', JSON.stringify(next)); } catch (err) {}
@@ -6820,15 +6828,22 @@ function calculateProfit() {
   const profit = price - cost;
   
   const profitEl = document.getElementById('profitDisplay');
-  profitEl.textContent = `Laba: ${formatRupiah(profit)}`;
-  profitEl.style.color = profit >= 0 ? 'var(--success)' : 'var(--danger)';
-  profitEl.style.borderColor = profit >= 0 ? 'var(--success)' : 'var(--danger)';
-  profitEl.style.background = profit >= 0 ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)';
+  if (profitEl) {
+    profitEl.style.display = canViewProfitKasir() ? '' : 'none';
+    profitEl.textContent = `Laba: ${formatRupiah(profit)}`;
+    profitEl.style.color = profit >= 0 ? 'var(--success)' : 'var(--danger)';
+    profitEl.style.borderColor = profit >= 0 ? 'var(--success)' : 'var(--danger)';
+    profitEl.style.background = profit >= 0 ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)';
+  }
   
   document.getElementById('sellPriceDisplay').textContent = formatRupiah(price);
 }
 
 function confirmManualInput() {
+  if (!canInputManualKasir()) {
+    showToast('Anda tidak memiliki izin input item manual', 'error');
+    return;
+  }
   const name = document.getElementById('manualName').value.trim();
   const cost = parseInt(document.getElementById('manualCost').value) || 0;
   const price = parseInt(document.getElementById('manualPrice').value) || 0;
@@ -6876,20 +6891,32 @@ function goToTarik() {
 
 // ⭐ TAMBAHKAN INI (setelah goToTarik)
 function openKasMasuk() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('kas_masuk', true, true)) {
+    showToast('Anda tidak memiliki izin akses Kas Masuk', 'error');
+    return;
+  }
   localStorage.setItem('fromKasir', 'true');
   window.location.href = 'page-kas-masuk.html';
 }
 function openKasKeluar() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('kas_keluar', true, true)) {
+    showToast('Anda tidak memiliki izin akses Kas Keluar', 'error');
+    return;
+  }
   localStorage.setItem('fromKasir', 'true');
   window.location.href = 'page-kas-keluar.html';
 }
     
 function openBayarHutang() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('hutang', true, true)) {
+    showToast('Anda tidak memiliki izin akses Hutang / Piutang', 'error');
+    return;
+  }
   // Tandai asal navigasi agar setelah pembayaran selesai kembali ke Kasir.
   localStorage.setItem('fromKasir', 'true');
   window.location.href = 'page-hutang.html';
 }
-
+  
 // Tutup modal saat klik overlay
 manualModal.addEventListener('click', (e) => {
   if (e.target === manualModal) closeManualModal();
@@ -7059,7 +7086,12 @@ function openEditCartModal(productId) {
   currentEditProductId = productId;
   
   document.getElementById('editCartName').value = item.name;
-  document.getElementById('editCartCost').value = item.cost || 0;
+  const costInputEl = document.getElementById('editCartCost');
+  if (costInputEl) {
+    costInputEl.value = item.cost || 0;
+    const costGroup = costInputEl.closest('.form-group');
+    if (costGroup) costGroup.style.display = canViewProfitKasir() ? '' : 'none';
+  }
   document.getElementById('editCartPrice').value = item.price;
   document.getElementById('editCartQty').value = item.quantity;
   
@@ -7086,8 +7118,9 @@ function calculateEditProfit() {
   const totalProfit = profitPerItem * qty;
   const totalPrice = price * qty;
   
-  const profitEl = document.getElementById('editProfitDisplay');
+ const profitEl = document.getElementById('editProfitDisplay');
   if (profitEl) {
+    profitEl.style.display = canViewProfitKasir() ? '' : 'none';
     profitEl.textContent = `Laba per item: ${formatRupiah(profitPerItem)} | Total: ${formatRupiah(totalProfit)}`;
     profitEl.style.color = profitPerItem >= 0 ? 'var(--success)' : 'var(--danger)';
     profitEl.style.borderColor = profitPerItem >= 0 ? 'var(--success)' : 'var(--danger)';
@@ -9149,11 +9182,15 @@ async function quickAssignAllBank(bankName, subAccName) {
 }
 // Mengembalikan fungsi modal & variabel state yang hilang
 async function openModalLogSaldoMasuk() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('kasir_rekap', true, true)) {
+    showToast('Anda tidak memiliki izin melihat Rekap Saldo Masuk', 'error');
+    return;
+  }
   const modal = document.getElementById('modalLogSaldoMasuk');
   if (modal) modal.classList.add('active');
   await loadRekapSaldoMasukData();
 }
-
+  
 function closeModalLogSaldoMasuk() {
   const modal = document.getElementById('modalLogSaldoMasuk');
   if (modal) modal.classList.remove('active');
