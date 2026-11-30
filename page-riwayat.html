@@ -895,11 +895,10 @@ const TYPE_ICONS = {
       }
 
       function canViewRiwayatProfit() {
-        if (isRiwayatAdminRole()) return true;
-        try {
-          const perms = JSON.parse(localStorage.getItem('webpos_user_permissions') || '{}');
-          return perms && perms.total_laba === true;
-        } catch (e) { return false; }
+        if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+          return RoleGuard.hasPerm('total_laba', true, false);
+        }
+        return isRiwayatAdminRole();
       }
 
       function getRoleScopedTransactions(list) {
@@ -1888,7 +1887,7 @@ if (cat === 'jual' || cat === 'kas_masuk' || cat === 'top_up') {
           card3Icon = 'fa-arrow-up';
         }
 
-       if (!canViewRiwayatProfit() && ['buku_kasir', 'penjualan', 'reseller'].includes(currentFilter)) {
+       if (!canViewRiwayatProfit() && ['buku_kasir', 'penjualan', 'reseller', 'topup_tarik'].includes(currentFilter)) {
           let totalQtyItems = 0;
           transactions.forEach(t => {
             if (Array.isArray(t.items) && t.items.length > 0) {
@@ -2100,6 +2099,11 @@ if (cat === 'jual' || cat === 'kas_masuk' || cat === 'top_up') {
       };
 
       window.confirmDeleteTransaction = async function() {
+        if (!canDeleteRiwayat()) {
+          Utils.showToast('Anda tidak memiliki izin menghapus transaksi', 'error');
+          closeDeleteConfirmModal();
+          return;
+        }
         const id = pendingDeleteId;
         const transaction = allTransactions.find(item => item.id === id);
         if (!id || !transaction) {
@@ -2198,6 +2202,11 @@ document.getElementById('editPaymentMethod').value =
       };
 
       window.saveTransactionEdit = async function() {
+        if (!canEditRiwayat()) {
+          Utils.showToast('Anda tidak memiliki izin mengedit transaksi', 'error');
+          closeTransactionEditModal();
+          return;
+        }
         const id = editingTransactionId;
         const transaction = allTransactions.find(item => item.id === id);
         if (!id || !transaction) return;
