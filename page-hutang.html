@@ -2471,8 +2471,34 @@ try {
       .set(hutangPayload, {
         merge: true
       });
+  } else if (type === 'hutang') {
+    // HUTANG TOKO BARU: jika terima uang tunai ke laci -> kas_masuk; jika hutang barang/pulsa -> tidak memotong kas laci
+    let kasTxId = '';
+    if (affectKasInput) {
+      const kasInRes = await core.saveTransaction({
+        kategori: 'kas_masuk',
+        metode_pembayaran: 'tunai',
+        nominal: amount,
+        customerName: name,
+        userId: user.uid,
+        catatan: note ? `Hutang tunai (${name}): ${note}` : `Hutang tunai diterima - ${name}`,
+        status: 'completed',
+        pengaruhi_kas_global: true,
+        waktu: Date.now()
+      });
+      kasTxId = (kasInRes && (kasInRes.id || kasInRes.transactionId)) || '';
+    }
+    await firebase.firestore()
+      .collection('debts')
+      .add({
+        ...hutangPayload,
+        customerName: name,
+        catatan: note || '',
+        kasRecorded: !!affectKasInput,
+        kasTransactionId: kasTxId
+      });
   } else {
-    // DATA BARU WAJIB MELALUI KASCORE
+    // PIUTANG BARU (pelanggan berhutang/pinjam) -> WAJIB MELALUI KASCORE
     const saved = await core.saveTransaction({
   kategori: 'pinjaman_tunai',
   metode_pembayaran: 'tunai',
@@ -2651,7 +2677,7 @@ try {
           const checkbox = document.getElementById('affectKas');
           
           const fromKasir = localStorage.getItem('fromKasir') === 'true';
-          checkbox.checked = fromKasir;
+          checkbox.checked = true;
           
           labelText.textContent = 'Catat Arus Hutang/Piutang';
           if (item.type === 'hutang') {
@@ -2705,7 +2731,7 @@ try {
           const subLabelText = document.getElementById('kasSubLabelText');
           const checkbox = document.getElementById('affectKas');
           
-          checkbox.checked = localStorage.getItem('fromKasir') === 'true';
+          checkbox.checked = true;
           
           labelText.textContent = 'Catat Arus Hutang/Piutang';
           if (type === 'hutang') {
