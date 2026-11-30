@@ -655,7 +655,9 @@
             const doc = await db.collection("users").doc(user.uid).get();
             if (doc.exists) {
               userData = doc.data();
-              const role = (userData.role || "kasir").toLowerCase();
+              const realRole = (userData.role || "kasir").toLowerCase();
+              const role = (typeof window.getEffectiveUserRole === 'function') ? window.getEffectiveUserRole(realRole) : realRole;
+              window.currentUserRole = role;
               if (typeof RoleGuard !== 'undefined') {
                 RoleGuard.apply(role);
               }
@@ -663,8 +665,9 @@
           } catch(e) {}
 
           const dName = userData.name || userData.username || user.email.split('@')[0];
+          const effDisplayRole = window.currentUserRole || (userData.role || 'kasir').toLowerCase();
           document.getElementById('userName').textContent = dName;
-          document.getElementById('userRole').textContent = (userData.role || 'Kasir').toUpperCase();
+          document.getElementById('userRole').textContent = effDisplayRole.toUpperCase();
           const avatar = document.getElementById('userAvatar');
           if (avatar) avatar.textContent = dName.slice(0, 2).toUpperCase();
 
@@ -796,8 +799,8 @@
             <td>
               <div class="action-btns">
                 <button class="action-btn copy-btn" onclick="copyNumber('${c.phone || ''}')" title="Salin"><i class="fas fa-copy"></i> Salin</button>
-                <button class="action-btn edit-btn" onclick="openCustomerModal('${c.id}', '${c.name.replace(/'/g, "\\'")}', '${c.phone || ''}')" title="Edit"><i class="fas fa-edit"></i></button>
-                <button class="action-btn del-btn" onclick="openDeleteModal('${c.id}', '${c.name.replace(/'/g, "\\'")}')" title="Hapus"><i class="fas fa-trash"></i></button>
+                ${(typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_hutang_edit', true, false)) ? `<button class="action-btn edit-btn" onclick="openCustomerModal('${c.id}', '${c.name.replace(/'/g, "\\'")}', '${c.phone || ''}')" title="Edit"><i class="fas fa-edit"></i></button>` : ''}
+                ${(typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_hutang_hapus', true, false)) ? `<button class="action-btn del-btn" onclick="openDeleteModal('${c.id}', '${c.name.replace(/'/g, "\\'")}')" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
               </div>
             </td>
           </tr>
@@ -840,6 +843,10 @@
       };
 
       window.openCustomerModal = function(id = '', name = '', phone = '') {
+        if (typeof RoleGuard !== 'undefined' && !RoleGuard.hasPerm('aksi_hutang_edit', true, false)) {
+          Utils.showToast('Anda tidak memiliki izin menambah/mengubah pelanggan', 'error');
+          return;
+        }
         document.getElementById('editCustomerId').value = id;
         document.getElementById('inputName').value = name;
         document.getElementById('inputPhone').value = phone;
@@ -883,6 +890,10 @@
       };
 
       window.openDeleteModal = function(id, name) {
+        if (typeof RoleGuard !== 'undefined' && !RoleGuard.hasPerm('aksi_hutang_hapus', true, false)) {
+          Utils.showToast('Anda tidak memiliki izin menghapus pelanggan', 'error');
+          return;
+        }
         pendingDeleteId = id;
         document.getElementById('deleteTargetName').textContent = name;
         document.getElementById('deleteModal').classList.add('active');
@@ -972,6 +983,10 @@ window.exportCustomers = function() {
 };
 
 window.processCustomerFileImport = async function() {
+  if (typeof RoleGuard !== 'undefined' && !RoleGuard.hasPerm('aksi_hutang_import', true, false)) {
+    Utils.showToast('Anda tidak memiliki izin import pelanggan', 'error');
+    return;
+  }
   const input = document.getElementById(
     "customerImportFile"
   );
