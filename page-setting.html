@@ -1293,7 +1293,8 @@
         const uDoc = await firebase.firestore().collection("users").doc(user.uid).get();
         if (uDoc.exists) {
           const u = uDoc.data();
-          const role = (u.role || "kasir").toLowerCase();
+          const realRole = (u.role || "kasir").toLowerCase();
+          const role = (typeof window.getEffectiveUserRole === "function") ? window.getEffectiveUserRole(realRole) : realRole;
           const dName = u.name || user.email.split("@")[0];
           
           document.getElementById("userName").textContent = dName;
@@ -1322,7 +1323,8 @@
         const u = uDoc.data();
         const realRole = String(u.role || "kasir").toLowerCase();
         const effRole = (typeof window.getEffectiveUserRole === "function") ? window.getEffectiveUserRole(realRole) : realRole;
-        const perms = (u.permissions && typeof u.permissions === "object") ? u.permissions : {};
+        const isSim = (realRole === "developer" && typeof window.isDevRoleSimActive === "function" && window.isDevRoleSimActive());
+        const perms = (!isSim && u.permissions && typeof u.permissions === "object") ? u.permissions : {};
         if (typeof RoleGuard !== 'undefined') RoleGuard.apply(effRole);
         if (effRole !== "owner" && effRole !== "developer" && perms.setting !== true) {
           window.location.replace("index.html");
@@ -1730,6 +1732,10 @@
   }
 
   async function saveStoreSettings() {
+    if (typeof RoleGuard !== "undefined" && typeof RoleGuard.hasPerm === "function" && !RoleGuard.hasPerm("tab_setting_toko", false, false)) {
+      toast("Anda tidak memiliki izin mengubah pengaturan toko!", "error");
+      return;
+    }
     const name = document.getElementById("storeName").value.trim();
     const address = document.getElementById("storeAddress").value.trim();
     const phone = document.getElementById("storePhone").value.trim();
