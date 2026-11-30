@@ -459,13 +459,13 @@ function hideMenuItem(selector) {
       .modal-overlay, .custom-modal-backdrop, .sidebar-backdrop, .loading-overlay,
       #webposGlobalLoader, #webposGlobalDialogBackdrop, #webposHealthGuardModal,
       .wp-pop-backdrop, #webposUserProfileModal, #wposShiftGuardModal, #loadingVeil,
-      .okh-modal-backdrop, .main-header, .top-header, .mobile-bar, .mobile-nav, .toast-box,
+      .okh-modal-backdrop, .barcode-modal-overlay, .main-header, .top-header, .mobile-bar, .mobile-nav, .toast-box,
       [data-theme-style="glass"] .sidebar, [data-theme-style="glass"] .main-header, [data-theme-style="glass"] .card {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
       }
       .prod-3d-icon, .dash-3d-svg, .qa-icon svg, .kas-btn svg, .btn-stat-shortcut svg,
-      .cart-item-img svg, .shift-toggle-icon svg {
+      .header-stats-global svg, .cart-item-img svg, .shift-toggle-icon svg {
         filter: none !important;
       }
     }
