@@ -5287,10 +5287,7 @@ function getCartProfit() { return Math.round(cart.reduce(function(s,i){return s+
               document.getElementById('userRole').textContent = role.toUpperCase();
               document.getElementById('userAvatar').textContent = name.slice(0, 2).toUpperCase();
               if (typeof RoleGuard !== 'undefined') RoleGuard.apply(role);
-              const allowBeli = (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function')
-                ? RoleGuard.hasPerm('pembelian', true, false)
-                : (role !== 'kasir' || perms.pembelian === true);
-              document.querySelectorAll('.kas-beli').forEach(b => { b.style.display = allowBeli ? '' : 'none'; });
+              applyKasirActionGuards();
             });
           }
         });
@@ -5693,10 +5690,12 @@ function renderCart() {
   }
 
   container.innerHTML = cart.map(item => `
+    const allowEditCartPrice = canEditCartPriceKasir();
+  container.innerHTML = cart.map(item => `
     <div class="cart-item">
-      <button class="cart-item-edit" onclick="openEditCartModal('${item.productId}')" title="Edit">
+      ${allowEditCartPrice ? `<button class="cart-item-edit" onclick="openEditCartModal('${item.productId}')" title="Edit">
         <i class="fas fa-pen"></i>
-      </button>
+      </button>` : ''}
       <div class="cart-item-image">
         ${item.image
           ? `<img src="${item.image}" alt="${item.name}" style="width:100%;height:100%;object-fit:cover;">`
@@ -5800,7 +5799,32 @@ function renderCart() {
     }
 
     // ===== FUNGSI POP-UP DISKON & AMBIL OWNER =====
+    function canApplyDiscountKasir() {
+      if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+        return RoleGuard.hasPerm('aksi_kasir_diskon', true, false);
+      }
+      return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
+    }
+
+    function applyKasirActionGuards() {
+      const role = String(window.currentUserRole || 'kasir').toLowerCase();
+      const perms = window.currentUserPerms || {};
+      const allowBeli = (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function')
+        ? RoleGuard.hasPerm('pembelian', true, false)
+        : (role !== 'kasir' || perms.pembelian === true);
+      document.querySelectorAll('.kas-beli').forEach(b => { b.style.display = allowBeli ? '' : 'none'; });
+
+      const btnDisc = document.getElementById('btnOpenDiscount');
+      if (btnDisc) btnDisc.style.display = canApplyDiscountKasir() ? 'inline-flex' : 'none';
+      if (typeof renderCart === 'function') renderCart();
+    }
+    window.__onRolePermsSynced = applyKasirActionGuards;
+
     window.openDiscountModal = function() {
+      if (!canApplyDiscountKasir()) {
+        showToast('Anda tidak memiliki izin memberi diskon / Ambil Owner', 'error');
+        return;
+      }
       if (cart.length === 0) {
         showToast('Keranjang masih kosong', 'warning');
         return;
@@ -5872,6 +5896,10 @@ function renderCart() {
     };
 
     window.confirmApplyDiscount = function() {
+      if (!canApplyDiscountKasir()) {
+        showToast('Anda tidak memiliki izin menerapkan diskon', 'error');
+        return;
+      }
       const subtotal = getCartSubtotal();
       const inputVal = parseFloat(document.getElementById('inputDiscountVal')?.value) || 0;
       const noteVal = (document.getElementById('inputDiscountNote')?.value || '').trim();
@@ -5897,6 +5925,10 @@ function renderCart() {
     };
 
     window.applyOwnerTakeDiscount = function() {
+      if (!canApplyDiscountKasir()) {
+        showToast('Anda tidak memiliki izin Ambil Owner', 'error');
+        return;
+      }
       const subtotal = getCartSubtotal();
       discountType = 'percent';
       discountPercent = 100;
@@ -6953,8 +6985,19 @@ document.querySelectorAll('.view-btn').forEach(btn => {
     // ===== EDIT CART VARIABLES =====
 let currentEditProductId = null;
 
+function canEditCartPriceKasir() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+    return RoleGuard.hasPerm('aksi_kasir_edit_harga', true, false);
+  }
+  return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
+}
+
 // ===== OPEN EDIT CART MODAL =====
 function openEditCartModal(productId) {
+  if (!canEditCartPriceKasir()) {
+    showToast('Anda tidak memiliki izin edit harga / modal item keranjang', 'error');
+    return;
+  }
   const item = cart.find(i => i.productId === productId);
   if (!item) return;
   
@@ -7002,6 +7045,10 @@ function calculateEditProfit() {
 
 // ===== CONFIRM EDIT CART =====
 function confirmEditCart() {
+  if (!canEditCartPriceKasir()) {
+    showToast('Anda tidak memiliki izin mengubah harga item keranjang', 'error');
+    return;
+  }
   if (!currentEditProductId) return;
   
   const cost = parseInt(document.getElementById('editCartCost').value) || 0;
@@ -7478,6 +7525,10 @@ function cancelLongPress() {
 
 function canQuickEditProduct() {
   if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+    const perms = window.currentUserPerms || window.__webposLastPerms || {};
+    if (perms && perms.aksi_kasir_edit_produk !== undefined) {
+      return RoleGuard.hasPerm('aksi_kasir_edit_produk', true, false);
+    }
     return RoleGuard.hasPerm('aksi_produk_edit', true, false);
   }
   return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
