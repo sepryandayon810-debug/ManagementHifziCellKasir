@@ -1072,6 +1072,7 @@ window.__hasHutangPerm = function(permKey) {
     window.__canEditHutang = function() { return window.__hasHutangPerm('aksi_hutang_edit'); };
     window.__canDeleteHutang = function() { return window.__hasHutangPerm('aksi_hutang_hapus'); };
     window.__canImportHutang = function() { return window.__hasHutangPerm('aksi_hutang_import'); };
+    window.__canExportHutang = function() { return window.__hasHutangPerm('aksi_hutang_export'); };
     window.__onRolePermsSynced = function() {
       if (typeof window.__refreshHutangPermsUI === 'function') window.__refreshHutangPermsUI();
     };
@@ -2598,6 +2599,8 @@ try {
           try {
             const btnImp = document.getElementById('btnImport');
             if (btnImp) btnImp.style.display = window.__canImportHutang() ? '' : 'none';
+            const btnExp = document.getElementById('btnExportDebt');
+            if (btnExp) btnExp.style.display = window.__canExportHutang() ? '' : 'none';
             renderHutangList();
             renderCustomerManageList();
           } catch (e) {}
@@ -3295,6 +3298,10 @@ window.downloadDebtTemplate = function() {
 };
 
 function exportData() {
+  if (!window.__canExportHutang()) {
+    Utils.showToast('Anda tidak memiliki izin mengekspor data hutang/piutang', 'error');
+    return;
+  }
   try {
     const rows = Object.values(hutangData || {}).map((item) => ({
       id: item.id || '',
@@ -3355,6 +3362,10 @@ function exportData() {
 }
 
 function exportDebtData() {
+  if (!window.__canExportHutang()) {
+    Utils.showToast('Anda tidak memiliki izin mengekspor data hutang/piutang', 'error');
+    return;
+  }
   try {
     const source = hutangData || {};
     const rows = Object.values(source).map((item) => ({
