@@ -660,10 +660,14 @@
               window.currentUserRole = role;
               if (typeof RoleGuard !== 'undefined') {
                 RoleGuard.apply(role);
+                const btnAddEl = document.getElementById('btnAdd');
+                if (btnAddEl) btnAddEl.style.display = RoleGuard.hasPerm('aksi_hutang_edit', true, false) ? '' : 'none';
+                const btnImpEl = document.querySelector('button[onclick="openImportModal()"]');
+                if (btnImpEl) btnImpEl.style.display = RoleGuard.hasPerm('aksi_hutang_import', true, false) ? '' : 'none';
               }
             }
           } catch(e) {}
-
+          
           const dName = userData.name || userData.username || user.email.split('@')[0];
           const effDisplayRole = window.currentUserRole || (userData.role || 'kasir').toLowerCase();
           document.getElementById('userName').textContent = dName;
@@ -859,6 +863,10 @@
       };
 
      window.openImportModal = function() {
+  if (typeof RoleGuard !== 'undefined' && !RoleGuard.hasPerm('aksi_hutang_import', true, false)) {
+    Utils.showToast('Anda tidak memiliki izin import pelanggan', 'error');
+    return;
+  }
   const fileInput = document.getElementById(
     'customerImportFile'
   );
