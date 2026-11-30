@@ -130,9 +130,30 @@ if (!window.firebaseConfigInitialized) {
               clearTimeout(hardTimer);
               if (settled) return;
               origGet.call(self, { source: 'cache' }).then(function(cacheSnap) {
+                var hasCache = isDoc ? (cacheSnap && cacheSnap.exists) : (cacheSnap && !cacheSnap.empty);
+                if (!hasCache && window.WebPOSSupabase && window.WebPOSSupabase.isConfigured()) {
+                  return window.WebPOSSupabase.readFallback(self, isDoc).then(function(sbSnap) {
+                    settled = true;
+                    resolve(sbSnap || cacheSnap);
+                  }).catch(function() {
+                    settled = true;
+                    resolve(cacheSnap);
+                  });
+                }
                 settled = true;
                 resolve(cacheSnap);
               }).catch(function() {
+                if (window.WebPOSSupabase && window.WebPOSSupabase.isConfigured()) {
+                  window.WebPOSSupabase.readFallback(self, isDoc).then(function(sbSnap) {
+                    settled = true;
+                    if (sbSnap) resolve(sbSnap);
+                    else reject(err);
+                  }).catch(function() {
+                    settled = true;
+                    reject(err);
+                  });
+                  return;
+                }
                 settled = true;
                 reject(err);
               });
