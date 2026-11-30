@@ -1767,6 +1767,7 @@
   function canDeleteProduk() { return hasProdukActionPerm("aksi_produk_hapus"); }
   function canBulkPriceProduk() { return hasProdukActionPerm("aksi_produk_harga_massal"); }
   function canImportProduk() { return hasProdukActionPerm("aksi_produk_import"); }
+  function canSeeModalProduk() { return hasProdukActionPerm("aksi_produk_lihat_modal"); }
 
   function syncProductManageUI() {
     const btnAddP = document.getElementById("btnAddProduk");
@@ -1775,6 +1776,9 @@
     if (btnAddP) btnAddP.style.display = canAddProduk() ? "" : "none";
     if (btnAddK) btnAddK.style.display = canAddProduk() ? "" : "none";
     if (btnBulk) btnBulk.style.display = canBulkPriceProduk() ? "" : "none";
+    document.querySelectorAll(".summary-modal-card").forEach(el => {
+      el.style.display = canSeeModalProduk() ? "" : "none";
+    });
     const btnUploadExcel = document.querySelector('button[onclick*="importExcelInput"]');
     if (btnUploadExcel) btnUploadExcel.style.display = canImportProduk() ? "" : "none";
     const btnBulkExcel = document.querySelector('#tab-excel button[onclick="openBulkPriceModal()"]');
@@ -2573,7 +2577,11 @@ document.getElementById("filterKategori").onchange = function() {
       }
     });
 
-    document.getElementById("totalModalValue").textContent = formatRupiah(totalModal);
+    const modalEl = document.getElementById("totalModalValue");
+    if (modalEl) modalEl.textContent = canSeeModalProduk() ? formatRupiah(totalModal) : "Rp •••";
+    document.querySelectorAll(".summary-modal-card").forEach(el => {
+      el.style.display = canSeeModalProduk() ? "" : "none";
+    });
     document.getElementById("totalStokValue").textContent = totalStok.toLocaleString('id-ID') + " item";
     document.getElementById("totalProdukValue").textContent = totalProduk.toLocaleString('id-ID');
   }
@@ -2584,6 +2592,10 @@ document.getElementById("filterKategori").onchange = function() {
   };
 
   window.openModalBreakdown = function() {
+    if (!canSeeModalProduk()) {
+      toast("Anda tidak memiliki izin melihat rincian modal produk", "error");
+      return;
+    }
     const modal = document.getElementById("modalBreakdownModal");
     const sumEl = document.getElementById("modalBreakdownSummary");
     const listEl = document.getElementById("modalBreakdownList");
