@@ -1048,7 +1048,27 @@
         });
       };
 
+      function canManageBankTopup() {
+        if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+          return RoleGuard.hasPerm('aksi_kas_kelola_bank', true, false);
+        }
+        const r = String(localStorage.getItem('webpos_user_role') || 'kasir').toLowerCase();
+        return r === 'admin' || r === 'owner' || r === 'developer';
+      }
+
+      function syncTopupBankManageUI() {
+        document.querySelectorAll('.btn-add-bank-header').forEach(b => {
+          b.style.display = canManageBankTopup() ? '' : 'none';
+        });
+      }
+      window.__onRolePermsSynced = syncTopupBankManageUI;
+      setTimeout(syncTopupBankManageUI, 300);
+
       window.openManageBankModal = function() {
+        if (!canManageBankTopup()) {
+          Utils.showToast('Anda tidak memiliki izin mengelola daftar bank / e-wallet', 'error');
+          return;
+        }
         const input = document.getElementById('newBankInput');
         if (input) input.value = '';
         renderManageBankList();
@@ -1061,6 +1081,10 @@
       };
 
       window.addNewBank = async function() {
+        if (!canManageBankTopup()) {
+          Utils.showToast('Anda tidak memiliki izin menambah bank / e-wallet', 'error');
+          return;
+        }
         const input = document.getElementById('newBankInput');
         const name = input ? input.value.trim() : '';
         if (!name) {
@@ -1080,6 +1104,10 @@
       };
 
       window.deleteBankItem = async function(name) {
+        if (!canManageBankTopup()) {
+          Utils.showToast('Anda tidak memiliki izin menghapus bank / e-wallet', 'error');
+          return;
+        }
         bankList = bankList.filter(b => b !== name);
         await saveBankListToCloud(bankList);
         
