@@ -106,6 +106,14 @@ if (!window.firebaseConfigInitialized) {
             var hardTimer = setTimeout(function() {
               if (settled) return;
               origGet.call(self, { source: 'cache' }).then(function(cacheSnap) {
+                var hasCache = isDoc ? (cacheSnap && cacheSnap.exists) : (cacheSnap && !cacheSnap.empty);
+                if (!hasCache && window.WebPOSSupabase && window.WebPOSSupabase.isConfigured()) {
+                  return window.WebPOSSupabase.readFallback(self, isDoc).then(function(sbSnap) {
+                    if (!settled) { settled = true; resolve(sbSnap || cacheSnap); }
+                  }).catch(function() {
+                    if (!settled) { settled = true; resolve(cacheSnap); }
+                  });
+                }
                 if (!settled) {
                   settled = true;
                   resolve(cacheSnap);
@@ -181,6 +189,22 @@ if (!window.firebaseConfigInitialized) {
       var docProto = Object.getPrototypeOf(sampleDoc);
       var colProto = Object.getPrototypeOf(sampleCol);
 
+      function splitDocPath(ref) {
+        var full = (ref && ref.path) ? String(ref.path) : '';
+        var parts = full.split('/').filter(Boolean);
+        if (parts.length < 2) return ['', ''];
+        return [parts.slice(0, -1).join('/'), parts[parts.length - 1]];
+      }
+
+      function getFullColPath(ref) {
+        try {
+          if (ref && typeof ref.path === 'string' && ref.path) return ref.path;
+          var segs = ref && ref._delegate && ref._delegate._query && ref._delegate._query.path && ref._delegate._query.path.segments;
+          if (segs && segs.length) return segs.join('/');
+        } catch (e) {}
+        return getColName(ref);
+      }
+
       if (docProto && typeof docProto.set === 'function' && !docProto.__wposSbWrite) {
         docProto.__wposSbWrite = true;
         var origSet = docProto.set;
@@ -189,12 +213,12 @@ if (!window.firebaseConfigInitialized) {
 
         docProto.set = function(data, opts) {
           var ref = this;
-          var p = (ref.path || '').split('/');
+          var p = splitDocPath(ref);
           return origSet.call(ref, data, opts).then(function(res) {
-            if (window.WebPOSSupabase) setTimeout(function() { window.WebPOSSupabase.mirrorUpsert(p[0], p[1], data, ref).catch(function() {}); }, 30);
+            if (window.WebPOSSupabase && p[0] && p[1]) setTimeout(function() { window.WebPOSSupabase.mirrorUpsert(p[0], p[1], data, ref).catch(function() {}); }, 30);
             return res;
           }).catch(function(err) {
-            if (window.WebPOSSupabase) window.WebPOSSupabase.pushFailoverWrite('set', p[0], p[1], data);
+            if (window.WebPOSSupabase && p[0] && p[1]) window.WebPOSSupabase.pushFailoverWrite('set', p[0], p[1], data);
             if (err && err.code === 'resource-exhausted') return undefined;
             throw err;
           });
@@ -202,12 +226,12 @@ if (!window.firebaseConfigInitialized) {
 
         docProto.update = function(data) {
           var ref = this;
-          var p = (ref.path || '').split('/');
+          var p = splitDocPath(ref);
           return origUpdate.call(ref, data).then(function(res) {
-            if (window.WebPOSSupabase) setTimeout(function() { window.WebPOSSupabase.mirrorUpsert(p[0], p[1], data, ref).catch(function() {}); }, 30);
+            if (window.WebPOSSupabase && p[0] && p[1]) setTimeout(function() { window.WebPOSSupabase.mirrorUpsert(p[0], p[1], data, ref).catch(function() {}); }, 30);
             return res;
           }).catch(function(err) {
-            if (window.WebPOSSupabase) window.WebPOSSupabase.pushFailoverWrite('update', p[0], p[1], data);
+            if (window.WebPOSSupabase && p[0] && p[1]) window.WebPOSSupabase.pushFailoverWrite('update', p[0], p[1], data);
             if (err && err.code === 'resource-exhausted') return undefined;
             throw err;
           });
@@ -215,12 +239,12 @@ if (!window.firebaseConfigInitialized) {
 
         docProto.delete = function() {
           var ref = this;
-          var p = (ref.path || '').split('/');
+          var p = splitDocPath(ref);
           return origDelete.call(ref).then(function(res) {
-            if (window.WebPOSSupabase) setTimeout(function() { window.WebPOSSupabase.mirrorDelete(p[0], p[1]).catch(function() {}); }, 30);
+            if (window.WebPOSSupabase && p[0] && p[1]) setTimeout(function() { window.WebPOSSupabase.mirrorDelete(p[0], p[1]).catch(function() {}); }, 30);
             return res;
           }).catch(function(err) {
-            if (window.WebPOSSupabase) window.WebPOSSupabase.pushFailoverWrite('delete', p[0], p[1], {});
+            if (window.WebPOSSupabase && p[0] && p[1]) window.WebPOSSupabase.pushFailoverWrite('delete', p[0], p[1], {});
             if (err && err.code === 'resource-exhausted') return undefined;
             throw err;
           });
@@ -232,7 +256,7 @@ if (!window.firebaseConfigInitialized) {
         var origAdd = colProto.add;
         colProto.add = function(data) {
           var colRef = this;
-          var colName = getColName(colRef);
+          var colName = getFullColPath(colRef);
           return origAdd.call(colRef, data).then(function(docRef) {
             if (window.WebPOSSupabase && docRef && docRef.id) {
               setTimeout(function() { window.WebPOSSupabase.mirrorUpsert(colName, docRef.id, data, docRef).catch(function() {}); }, 30);
