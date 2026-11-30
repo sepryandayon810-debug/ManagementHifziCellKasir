@@ -655,7 +655,9 @@
             const doc = await db.collection("users").doc(user.uid).get();
             if (doc.exists) {
               userData = doc.data();
-              currentUserRole = (userData.role || "kasir").toLowerCase();
+              const realRole = (userData.role || "kasir").toLowerCase();
+              currentUserRole = (typeof window.getEffectiveUserRole === 'function') ? window.getEffectiveUserRole(realRole) : realRole;
+              window.currentUserRole = currentUserRole;
               if (typeof RoleGuard !== 'undefined') {
                 RoleGuard.apply(currentUserRole);
               }
@@ -664,15 +666,21 @@
 
           const dName = userData.name || userData.username || user.email.split('@')[0];
           document.getElementById('userName').textContent = dName;
-         document.getElementById('userRole').textContent = (userData.role || 'Kasir').toUpperCase();
+          document.getElementById('userRole').textContent = currentUserRole.toUpperCase();
           const avatar = document.getElementById('userAvatar');
           if (avatar) avatar.textContent = dName.slice(0, 2).toUpperCase();
 
           setupSidebarEvents();
-          const _r = (userData.role || 'kasir').toLowerCase();
-     const _p = (userData.permissions && typeof userData.permissions === 'object') ? userData.permissions : {};
-     if (_r !== 'owner' && _r !== 'developer' && _r !== 'admin' && _p['laporan-stok'] !== true) { window.location.replace('index.html'); return; }
-     initLaporanStok();
+          const _r = currentUserRole;
+          const isSim = (typeof window.isDevRoleSimActive === 'function' && window.isDevRoleSimActive());
+          const _p = (!isSim && userData.permissions && typeof userData.permissions === 'object') ? userData.permissions : {};
+          if (_r !== 'owner' && _r !== 'developer' && _r !== 'admin' && _p['laporan-stok'] !== true) { window.location.replace('index.html'); return; }
+          const canImp = (typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_produk_import', true, false));
+          const btnImp = document.getElementById('btnImportStock');
+          const btnTpl = document.getElementById('btnDownloadStockTemplate');
+          if (btnImp) btnImp.style.display = canImp ? '' : 'none';
+          if (btnTpl) btnTpl.style.display = canImp ? '' : 'none';
+          initLaporanStok();
         });
       });
 
@@ -857,7 +865,7 @@
               <td>${badge}</td>
               <td style="text-align: center;">
                 <div class="action-btns">
-                  <button class="btn-action btn-edit" onclick="openAdjustModal('${p.id}', '${p.name.replace(/'/g, "\\'")}', ${stock})" title="Sesuaikan Stok"><i class="fas fa-edit"></i></button>
+                  ${(typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_produk_edit', true, false)) ? `<button class="btn-action btn-edit" onclick="openAdjustModal('${p.id}', '${p.name.replace(/'/g, "\\'")}', ${stock})" title="Sesuaikan Stok"><i class="fas fa-edit"></i></button>` : ''}
                   <button class="btn-action btn-history" onclick="openHistoryModal('${p.id}', '${p.name.replace(/'/g, "\\'")}')" title="Riwayat Stok"><i class="fas fa-history"></i></button>
                 </div>
               </td>
@@ -960,6 +968,10 @@
 }
 
       window.openAdjustModal = function(id, name, currentStock) {
+        if (typeof RoleGuard !== 'undefined' && !RoleGuard.hasPerm('aksi_produk_edit', true, false)) {
+          Utils.showToast('Anda tidak memiliki izin mengubah stok produk', 'error');
+          return;
+        }
         document.getElementById('adjProductId').value = id;
         document.getElementById('adjProductName').value = name;
         document.getElementById('adjCurrentStock').value = currentStock;
@@ -973,7 +985,11 @@
         document.getElementById('adjustModal').classList.remove('active');
       };
 
-      window.submitAdjustment = async function() {
+     window.submitAdjustment = async function() {
+        if (typeof RoleGuard !== 'undefined' && !RoleGuard.hasPerm('aksi_produk_edit', true, false)) {
+          Utils.showToast('Anda tidak memiliki izin mengubah stok produk', 'error');
+          return;
+        }
         const id = document.getElementById('adjProductId').value;
         const type = document.getElementById('adjType').value;
         const qty = parseInt(document.getElementById('adjQty').value) || 0;
@@ -1110,6 +1126,11 @@ function downloadStockTemplate() {
 }
 
 async function importStockFile(event) {
+  if (typeof RoleGuard !== 'undefined' && !RoleGuard.hasPerm('aksi_produk_import', true, false)) {
+    Utils.showToast('Anda tidak memiliki izin import stok produk', 'error');
+    event.target.value = '';
+    return;
+  }
   const file = event.target.files[0];
   if (!file) return;
 
