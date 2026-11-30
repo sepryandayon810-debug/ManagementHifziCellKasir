@@ -226,6 +226,9 @@
       document.querySelectorAll('.mobile-bar a[href*="' + hrefFile + '"], .mobile-nav-item[href*="' + hrefFile + '"]').forEach(function(m) {
         m.style.display = disp;
       });
+      document.querySelectorAll('.quick-actions a[href*="' + hrefFile + '"], #lowStockModal a[href*="' + hrefFile + '"]').forEach(function(q) {
+        q.style.display = disp;
+      });
     }
 
     if (menuKey === "total_laba") {
@@ -242,10 +245,16 @@
       var btnT = document.getElementById("btnTransferShift");
       if (btnT) btnT.style.display = disp;
     }
+    if (menuKey === "telegram") {
+      var linkTele = document.getElementById("linkSaldoTelegramKasir");
+      if (linkTele) linkTele.style.display = disp;
+    }
 
     // Sinkronkan tombol cepat di halaman Kasir
     if (menuKey === "kas_masuk") document.querySelectorAll(".kas-masuk").forEach(function(b) { b.style.display = disp; });
     if (menuKey === "kas_keluar") document.querySelectorAll(".kas-keluar").forEach(function(b) { b.style.display = disp; });
+    if (menuKey === "kas_topup") document.querySelectorAll(".kas-topup").forEach(function(b) { b.style.display = disp; });
+    if (menuKey === "kas_tarik") document.querySelectorAll(".kas-tarik").forEach(function(b) { b.style.display = disp; });
     if (menuKey === "hutang") document.querySelectorAll(".kas-hutang").forEach(function(b) { b.style.display = disp; });
     if (menuKey === "pembelian") document.querySelectorAll(".kas-beli").forEach(function(b) { b.style.display = disp; });
     if (menuKey === "kasir_rekap") document.querySelectorAll(".kas-rekap").forEach(function(b) { b.style.display = disp; });
@@ -376,7 +385,8 @@
     },
 
     apply: function(userRole) {
-      var role = (userRole || "kasir").toLowerCase();
+      var rawRole = (userRole || "kasir").toLowerCase();
+      var role = (typeof window.getEffectiveUserRole === "function") ? window.getEffectiveUserRole(rawRole) : rawRole;
       window.__webposLastRole = role;
       if (role === "owner" || role === "developer") return;
 
