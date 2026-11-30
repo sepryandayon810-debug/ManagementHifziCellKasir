@@ -1891,8 +1891,31 @@ document.getElementById("btnFilterModalRange").onclick = () => {
   let latestTelegramData = null;
   let currentModalSource = "manual";
 
+  function canUseTelegramModalSource() {
+    if (typeof RoleGuard !== "undefined" && typeof RoleGuard.hasPerm === "function") {
+      return RoleGuard.hasPerm("telegram", true, false);
+    }
+    const r = String(window.currentUserRole || localStorage.getItem("webpos_user_role") || "kasir").toLowerCase();
+    return r === "owner" || r === "developer" || r === "admin";
+  }
+
+  function syncTelegramModalSourceUI() {
+    const cardTele = document.getElementById("cardSourceTelegram");
+    const allow = canUseTelegramModalSource();
+    if (cardTele) cardTele.style.display = allow ? "" : "none";
+    if (!allow && currentModalSource === "telegram") {
+      window.setModalSource("manual");
+    }
+  }
+  window.__onRolePermsSynced = function() {
+    syncTelegramModalSourceUI();
+    if (canUseTelegramModalSource() && !latestTelegramData) loadLatestTelegramKasir();
+  };
+
   // 1. Ambil Sisa Uang Kasir terakhir dari Saldo Telegram
   async function loadLatestTelegramKasir() {
+    syncTelegramModalSourceUI();
+    if (!canUseTelegramModalSource()) return;
     const badge = document.getElementById("badgeTelegramKasir");
     try {
       let latest = null;
@@ -1910,22 +1933,25 @@ document.getElementById("btnFilterModalRange").onclick = () => {
 
       if (latest && latest.nominal !== undefined) {
         latestTelegramData = latest;
-        badge.innerHTML = `<i class="fas fa-check-circle"></i> ${formatRupiah(latest.nominal)}`;
-        // Jika ada parameter URL source=telegram, langsung aktifkan
+        if (badge) badge.innerHTML = `<i class="fas fa-check-circle"></i> ${formatRupiah(latest.nominal)}`;
         if (new URLSearchParams(window.location.search).get("source") === "telegram") {
           setModalSource("telegram");
         }
       } else {
-        badge.innerHTML = `Rp 0 (Belum ada catatan)`;
+        if (badge) badge.innerHTML = `Rp 0 (Belum ada catatan)`;
       }
     } catch(e) {
-      badge.innerHTML = `Gunakan Saldo Telegram`;
+      if (badge) badge.innerHTML = `Gunakan Saldo Telegram`;
     }
   }
 
   // 2. Fungsi Tombol Pengganti Sumber Modal
   window.setModalSource = function(source) {
     if (window._isModalFormLocked) return;
+    if (source === "telegram" && !canUseTelegramModalSource()) {
+      toast("Anda tidak memiliki izin menggunakan Saldo Telegram.", "error");
+      source = "manual";
+    }
     currentModalSource = source;
     const cardTele = document.getElementById("cardSourceTelegram");
     const cardManual = document.getElementById("cardSourceManual");
