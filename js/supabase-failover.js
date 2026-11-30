@@ -10,8 +10,18 @@
     return String(url || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
   }
 
+  function isPrivilegedRole() {
+    try {
+      var r = String(window.currentUserRole || localStorage.getItem('webpos_user_role') || '').toLowerCase();
+      return r === 'owner' || r === 'developer';
+    } catch (e) {
+      return false;
+    }
+  }
+
   function getConfig() {
     try {
+      if (!isPrivilegedRole()) return null;
       var raw = localStorage.getItem(CONFIG_KEY);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
@@ -201,19 +211,50 @@
     };
   }
 
+  function getNestedVal(obj, fieldPath) {
+    if (!obj || !fieldPath) return undefined;
+    var parts = String(fieldPath).split('.');
+    var cur = obj;
+    for (var i = 0; i < parts.length; i++) {
+      if (cur == null || typeof cur !== 'object') return undefined;
+      cur = cur[parts[i]];
+    }
+    return cur;
+  }
+
+  function matchesFilter(data, f) {
+    var actual = getNestedVal(data, f.field);
+    var target = f.val;
+    switch (f.op) {
+      case '==': return actual === target;
+      case '!=': return actual !== target;
+      case '<': return actual != null && actual < target;
+      case '<=': return actual != null && actual <= target;
+      case '>': return actual != null && actual > target;
+      case '>=': return actual != null && actual >= target;
+      case 'in': return Array.isArray(target) && target.indexOf(actual) !== -1;
+      case 'not-in': return Array.isArray(target) && target.indexOf(actual) === -1;
+      case 'array-contains': return Array.isArray(actual) && actual.indexOf(target) !== -1;
+      case 'array-contains-any':
+        return Array.isArray(actual) && Array.isArray(target) && actual.some(function(v) { return target.indexOf(v) !== -1; });
+      default: return true;
+    }
+  }
+
   async function readFallback(ref, isDoc) {
     if (!isConfigured()) return null;
     var cfg = getConfig();
     var path = getRefPath(ref);
     if (!path) return null;
-    var parts = path.split('/');
-    var col = parts[0];
-    var docId = parts[1] || '';
+    var parts = path.split('/').filter(Boolean);
+    var col = isDoc ? parts.slice(0, -1).join('/') : parts.join('/');
+    var docId = isDoc ? (parts[parts.length - 1] || '') : '';
+    if (!col) return null;
 
     var rows = await callRpc('webpos_read_collection', {
       p_secret: cfg.secret,
       p_collection: col,
-      p_limit: isDoc ? 1000 : 500
+      p_limit: 1000
     }, cfg);
 
     if (!Array.isArray(rows)) return null;
@@ -226,7 +267,41 @@
       return makeSnapDoc(found.doc_id, found.data || {});
     }
 
-    var docs = rows.map(function(r) { return makeSnapDoc(r.doc_id, r.data || {}); });
+    var filtered = rows;
+    var filters = (ref && Array.isArray(ref.__wposFilters)) ? ref.__wposFilters : [];
+    if (filters.length) {
+      filtered = filtered.filter(function(r) {
+        var d = r.data || {};
+        for (var i = 0; i < filters.length; i++) {
+          if (!matchesFilter(d, filters[i])) return false;
+        }
+        return true;
+      });
+    }
+
+    var orders = (ref && Array.isArray(ref.__wposOrderBy)) ? ref.__wposOrderBy : [];
+    if (orders.length) {
+      filtered = filtered.slice().sort(function(a, b) {
+        for (var i = 0; i < orders.length; i++) {
+          var o = orders[i];
+          var va = getNestedVal(a.data || {}, o.field);
+          var vb = getNestedVal(b.data || {}, o.field);
+          if (va === vb) continue;
+          if (va == null) return o.dir === 'desc' ? 1 : -1;
+          if (vb == null) return o.dir === 'desc' ? -1 : 1;
+          if (va < vb) return o.dir === 'desc' ? 1 : -1;
+          if (va > vb) return o.dir === 'desc' ? -1 : 1;
+        }
+        return 0;
+      });
+    }
+
+    var lim = (ref && ref.__wposLimit > 0) ? ref.__wposLimit : 0;
+    if (lim > 0 && filtered.length > lim) {
+      filtered = filtered.slice(0, lim);
+    }
+
+    var docs = filtered.map(function(r) { return makeSnapDoc(r.doc_id, r.data || {}); });
     return {
       empty: docs.length === 0,
       size: docs.length,
@@ -238,6 +313,10 @@
   async function syncFromFirestoreSettings() {
     try {
       if (!window.db) return;
+      if (!isPrivilegedRole()) {
+        try { localStorage.removeItem(CONFIG_KEY); } catch (e) {}
+        return;
+      }
       var doc = await window.db.collection('settings').doc('supabase').get();
       if (doc && doc.exists && doc.data()) {
         var d = doc.data();
@@ -247,7 +326,7 @@
       }
     } catch (e) {}
   }
-
+  
   async function testConnection(url, key, secret) {
     var cfg = { url: cleanUrl(url), key: String(key || '').trim(), secret: String(secret || '').trim(), enabled: true };
     await callRpc('webpos_read_collection', {
