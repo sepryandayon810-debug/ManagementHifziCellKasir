@@ -5815,6 +5815,16 @@ function renderCart() {
 
       const btnDisc = document.getElementById('btnOpenDiscount');
       if (btnDisc) btnDisc.style.display = canApplyDiscountKasir() ? 'inline-flex' : 'none';
+
+      const btnSaldoShortcut = document.querySelector('.btn-stat-shortcut[onclick="openModalSaldoKasir()"]');
+      if (btnSaldoShortcut) btnSaldoShortcut.style.display = canAccessSaldoToolsKasir() ? '' : 'none';
+
+      document.querySelectorAll('#modalSaldoKasir button[onclick^="openKasirStaticEditBox"]').forEach(btn => {
+        btn.style.display = canEditUangKasirTas() ? '' : 'none';
+      });
+      if (!canEditUangKasirTas() && typeof closeKasirStaticEditBox === 'function') {
+        closeKasirStaticEditBox();
+      }
       if (typeof renderCart === 'function') renderCart();
     }
     window.__onRolePermsSynced = applyKasirActionGuards;
@@ -8455,11 +8465,29 @@ let kasirActiveTools = ["DANA", "DIGIPOS", "MASTERLOAD"];
 let kasirSelectedTopupTool = "";
 let kasirSelectedSisaTool = "";
 
+function canAccessSaldoToolsKasir() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+    return RoleGuard.hasPerm('aksi_kasir_saldo_tools', true, true);
+  }
+  return true;
+}
+
+function canEditUangKasirTas() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+    return RoleGuard.hasPerm('aksi_kasir_ubah_uang_tas', true, false);
+  }
+  return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
+}
+
 async function openModalSaldoKasir() {
-  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('telegram', true, false)) {
-    showToast('Anda tidak memiliki izin akses Saldo Tools / Telegram', 'error');
+  if (!canAccessSaldoToolsKasir()) {
+    showToast('Anda tidak memiliki izin membuka Saldo Tools Kasir', 'error');
     return;
   }
+  document.querySelectorAll('#modalSaldoKasir button[onclick^="openKasirStaticEditBox"]').forEach(btn => {
+    btn.style.display = canEditUangKasirTas() ? '' : 'none';
+  });
+  if (!canEditUangKasirTas()) closeKasirStaticEditBox();
   const modal = document.getElementById('modalSaldoKasir');
   if (modal) modal.classList.add('active');
   switchKasirSaldoTab('topup');
@@ -8467,7 +8495,6 @@ async function openModalSaldoKasir() {
   document.getElementById('inputKasirSisaDate').valueAsDate = new Date();
   await loadKasirSaldoModalData();
 }
-
 function closeModalSaldoKasir() {
   const modal = document.getElementById('modalSaldoKasir');
   if (modal) modal.classList.remove('active');
@@ -8581,6 +8608,10 @@ function selectKasirTopupTool(toolName) {
 }
 
 async function saveKasirTopup() {
+  if (!canAccessSaldoToolsKasir()) {
+    showToast('Anda tidak memiliki izin mencatat Top Up di Kasir', 'error');
+    return;
+  }
   const nominal = parseInt(document.getElementById('inputKasirTopupNominal').value) || 0;
   const dateVal = document.getElementById('inputKasirTopupDate').value;
   if (!kasirSelectedTopupTool || nominal <= 0 || !dateVal) {
@@ -8619,6 +8650,10 @@ function selectKasirSisaTool(toolName) {
 }
 
 async function saveKasirSisa() {
+  if (!canAccessSaldoToolsKasir()) {
+    showToast('Anda tidak memiliki izin mencatat Sisa Saldo di Kasir', 'error');
+    return;
+  }
   const nominal = parseInt(document.getElementById('inputKasirSisaNominal').value) || 0;
   const dateVal = document.getElementById('inputKasirSisaDate').value;
   if (!kasirSelectedSisaTool || nominal < 0 || !dateVal) {
@@ -8651,6 +8686,10 @@ async function saveKasirSisa() {
 let currentEditingKasirStaticTool = null;
 
 function openKasirStaticEditBox(toolName) {
+  if (!canEditUangKasirTas()) {
+    showToast('Anda tidak memiliki izin mengubah ' + toolName, 'error');
+    return;
+  }
   currentEditingKasirStaticTool = toolName;
   const currentText = toolName === 'UANG KASIR' 
     ? document.getElementById('kasirStatUangKasir').textContent 
@@ -8676,6 +8715,10 @@ function closeKasirStaticEditBox() {
 }
 
 async function confirmSaveKasirStatic() {
+  if (!canEditUangKasirTas()) {
+    showToast('Anda tidak memiliki izin menyimpan perubahan saldo ini', 'error');
+    return;
+  }
   if (!currentEditingKasirStaticTool) return;
   const input = document.getElementById('inputKasirStaticNominal');
   const nominal = parseInt(input.value) || 0;
