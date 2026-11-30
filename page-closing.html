@@ -951,15 +951,19 @@
             const doc = await db.collection("users").doc(user.uid).get();
             if (doc.exists) {
               userData = doc.data();
+              const realRole = (userData.role || 'kasir').toLowerCase();
+              const effRole = (typeof window.getEffectiveUserRole === 'function') ? window.getEffectiveUserRole(realRole) : realRole;
+              window.currentUserRole = effRole;
               if (typeof RoleGuard !== 'undefined') {
-                RoleGuard.apply((userData.role || 'kasir').toLowerCase());
+                RoleGuard.apply(effRole);
               }
             }
           } catch(e) {}
 
           const dName = userData.name || userData.username || user.email.split('@')[0];
+          const displayRole = window.currentUserRole || (userData.role || 'kasir').toLowerCase();
           document.getElementById('userName').textContent = dName;
-          document.getElementById('userRole').textContent = (userData.role || 'Kasir').toUpperCase();
+          document.getElementById('userRole').textContent = displayRole.toUpperCase();
           const avatar = document.getElementById('userAvatar');
           if (avatar) avatar.textContent = dName.slice(0, 2).toUpperCase();
 
