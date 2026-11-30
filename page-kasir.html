@@ -5873,6 +5873,8 @@ function renderCart() {
       if (!canEditUangKasirTas() && typeof closeKasirStaticEditBox === 'function') {
         closeKasirStaticEditBox();
       }
+      const btnAddCustModal = document.querySelector('#modalPelangganKasir button[onclick="openFormCustomerKasir()"]');
+      if (btnAddCustModal) btnAddCustModal.style.display = canEditCustomerKasir() ? '' : 'none';
       if (typeof renderCart === 'function') renderCart();
     }
     window.__onRolePermsSynced = applyKasirActionGuards;
@@ -6880,15 +6882,23 @@ function confirmManualInput() {
 document.getElementById('btnManual').addEventListener('click', openManualModal);
     // ===== BAGIAN 11: PINTASAN KAS (TOPUP, TARIK, KAS MASUK/KELUAR, BAYAR HUTANG) =====
     function goToTopup() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('kas_topup', true, true)) {
+    showToast('Anda tidak memiliki izin akses Top Up', 'error');
+    return;
+  }
   localStorage.setItem('fromKasir', 'true');
   window.location.href = 'page-kas-topup.html';
 }
 
 function goToTarik() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('kas_tarik', true, true)) {
+    showToast('Anda tidak memiliki izin akses Tarik Tunai', 'error');
+    return;
+  }
   localStorage.setItem('fromKasir', 'true');
   window.location.href = 'page-kas-tarik.html';
 }
-
+  
 // ⭐ TAMBAHKAN INI (setelah goToTarik)
 function openKasMasuk() {
   if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('kas_masuk', true, true)) {
@@ -7011,7 +7021,11 @@ document.getElementById('btnMinimizeCart').addEventListener('click', () => {
       }
     }
 
-    async function saveNewCustomerFromKasir() {
+   async function saveNewCustomerFromKasir() {
+      if (!canEditCustomerKasir()) {
+        showToast('Anda tidak memiliki izin menambah pelanggan baru', 'error');
+        return;
+      }
       const name = document.getElementById('newCustomerName').value.trim();
       const phone = document.getElementById('newCustomerPhone').value.trim();
       
@@ -7631,7 +7645,15 @@ function openProductQuickModal(productId) {
   if (!p) return;
   currentQuickEditId = p.id;
   document.getElementById('quickEditName').value = p.name || '';
-  document.getElementById('quickEditCost').value = p.costPrice || 0;
+  const canSeeQuickCost = (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function')
+    ? RoleGuard.hasPerm('aksi_produk_lihat_modal', true, false)
+    : (String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir');
+  const quickCostEl = document.getElementById('quickEditCost');
+  if (quickCostEl) {
+    quickCostEl.value = p.costPrice || 0;
+    const costWrap = quickCostEl.closest('.form-group');
+    if (costWrap) costWrap.style.display = canSeeQuickCost ? '' : 'none';
+  }
   document.getElementById('quickEditPrice').value = p.sellingPrice || 0;
   document.getElementById('quickEditResellerPrice').value = p.resellerPrice || 0;
   const stockEl = document.getElementById('quickEditStock');
@@ -7659,7 +7681,13 @@ async function saveProductQuickEdit() {
     return;
   }
   if (!currentQuickEditId) return;
-  const cost = parseInt(document.getElementById('quickEditCost').value) || 0;
+  const canSeeQuickCost = (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function')
+    ? RoleGuard.hasPerm('aksi_produk_lihat_modal', true, false)
+    : (String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir');
+  const existingProd = products.find(x => x.id === currentQuickEditId);
+  const cost = canSeeQuickCost
+    ? (parseInt(document.getElementById('quickEditCost').value) || 0)
+    : (existingProd ? (existingProd.costPrice || 0) : 0);
   const price = parseInt(document.getElementById('quickEditPrice').value) || 0;
   const resellerPrice = parseInt(document.getElementById('quickEditResellerPrice').value) || 0;
   const stock = parseInt(document.getElementById('quickEditStock').value) || 0;
@@ -9209,8 +9237,19 @@ let currentEditingBankForSubAccounts = 'DANA';
   return DEFAULT_SUB_ACCOUNTS;
 }
 
+function canManageBankSubAccountsKasir() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+    return RoleGuard.hasPerm('aksi_kas_kelola_bank', true, false);
+  }
+  return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
+}
+
 // MODAL KELOLA NAMA AKUN
 function openModalKelolaSubAkun(bankName) {
+  if (!canManageBankSubAccountsKasir()) {
+    showToast('Anda tidak memiliki izin mengelola nama bank / sub-akun', 'error');
+    return;
+  }
   currentEditingBankForSubAccounts = (bankName || 'DANA').toUpperCase().trim();
   const titleEl = document.getElementById('titleKelolaSubAkun');
   if (titleEl) {
@@ -9273,6 +9312,10 @@ function removeSubAccountInputRow(btn) {
 }
 
 function saveSubAccountsModal() {
+  if (!canManageBankSubAccountsKasir()) {
+    showToast('Anda tidak memiliki izin menyimpan perubahan sub-akun bank', 'error');
+    return;
+  }
   const container = document.getElementById('subAccountInputsList');
   if (!container) return;
   const inputs = container.querySelectorAll('.sub-account-input');
@@ -9541,10 +9584,11 @@ function renderRekapFromCurrentState() {
                 <i class="fas fa-layer-group" style="color:var(--primary);font-size:0.72rem;"></i>
                 <span>Rincian Saldo Akun:</span>
               </div>
+              ${canManageBankSubAccountsKasir() ? `
               <button type="button" onclick="openModalKelolaSubAkun('${namaBank}')" 
                 style="background:var(--bg-card);border:1px solid var(--border-color);color:var(--primary);cursor:pointer;font-size:0.68rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:0.4rem;display:inline-flex;align-items:center;gap:0.3rem;box-shadow:0 1px 2px rgba(0,0,0,0.03);">
                 <i class="fas fa-cog"></i> Kelola Nama
-              </button>
+              </button>` : ''}
             </div>
 
             <!-- List Card Sub-Akun -->
