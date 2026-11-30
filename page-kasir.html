@@ -5210,6 +5210,10 @@ function getCartProfit() { return Math.round(cart.reduce(function(s,i){return s+
     }
 
     function setResellerMode(nextMode){
+      if (nextMode && typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('tab_kasir_reseller', true, true)) {
+        showToast('Mode Reseller tidak diizinkan untuk akun Anda', 'warning');
+        return;
+      }
       if(nextMode && !products.some(p => getResellerPrice(p) !== null)){
         showToast('Belum ada harga reseller', 'warning');
         return;
@@ -5283,7 +5287,9 @@ function getCartProfit() { return Math.round(cart.reduce(function(s,i){return s+
               document.getElementById('userRole').textContent = role.toUpperCase();
               document.getElementById('userAvatar').textContent = name.slice(0, 2).toUpperCase();
               if (typeof RoleGuard !== 'undefined') RoleGuard.apply(role);
-              const allowBeli = role !== 'kasir' || perms.pembelian === true;
+              const allowBeli = (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function')
+                ? RoleGuard.hasPerm('pembelian', true, false)
+                : (role !== 'kasir' || perms.pembelian === true);
               document.querySelectorAll('.kas-beli').forEach(b => { b.style.display = allowBeli ? '' : 'none'; });
             });
           }
@@ -7540,13 +7546,21 @@ function populateBeliCategoryOptions() {
   if ([...select.options].some(option => option.value === selected)) select.value = selected;
 }
 
-function openModalBeli() {
+function canAccessBeliBarang() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+    return RoleGuard.hasPerm('pembelian', true, false);
+  }
   const role = String(window.currentUserRole || 'kasir').toLowerCase();
   const perms = window.currentUserPerms || {};
-  if (role === 'kasir' && perms.pembelian !== true) {
-    showToast('Akses Beli Barang / Restock hanya untuk Admin / Owner', 'error');
+  return role !== 'kasir' || perms.pembelian === true;
+}
+
+function openModalBeli() {
+  if (!canAccessBeliBarang()) {
+    showToast('Anda tidak memiliki izin akses Pembelian / Restock', 'error');
     return;
   }
+  
   populateBeliCategoryOptions();
   document.getElementById('modalBeliBarang').classList.add('active');
   setTimeout(() => document.getElementById('beliSearch')?.focus(), 100);
@@ -7784,6 +7798,10 @@ if (beliSearchInput) {
 // ===== SIMPAN SEMUA ITEM =====
 let isSavingBeli = false;
 async function saveBeliBarang() {
+  if (!canAccessBeliBarang()) {
+    showToast('Anda tidak memiliki izin menyimpan pembelian', 'error');
+    return;
+  }
   if (isSavingBeli) return;
   if (beliItems.length === 0) {
     showToast('Belum ada item yang ditambahkan', 'error');
@@ -8643,6 +8661,15 @@ function renderCustomerKasirList(list) {
     container.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--text-muted);font-size:0.8rem;">Data tidak ditemukan</div>';
     return;
   }
+  const allowEditCust = (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function')
+    ? RoleGuard.hasPerm('aksi_hutang_edit', true, false)
+    : (String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir');
+  const allowDelCust = (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function')
+    ? RoleGuard.hasPerm('aksi_hutang_hapus', true, false)
+    : (String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir');
+  const btnAddCust = document.querySelector('#modalPelangganKasir button[onclick="openFormCustomerKasir()"]');
+  if (btnAddCust) btnAddCust.style.display = allowEditCust ? '' : 'none';
+
   container.innerHTML = list.slice(0, 50).map(c => {
     const safeName = (c.name || '').replace(/'/g, "\\'");
     const safePhone = (c.phone || '').replace(/'/g, "\\'");
@@ -8656,10 +8683,11 @@ function renderCustomerKasirList(list) {
           <button type="button" class="btn btn-sm btn-outline" style="padding:0.35rem 0.6rem;font-size:0.75rem;" onclick="copyCustomerTokenKasir('${safePhone}')" title="Salin Nomor">
             <i class="fas fa-copy"></i>
           </button>
+          ${allowEditCust ? `
           <button type="button" class="btn btn-sm btn-outline" style="padding:0.35rem 0.6rem;font-size:0.75rem;color:var(--warning);" onclick="openFormCustomerKasir('${c.id}', '${safeName}', '${safePhone}')" title="Edit">
             <i class="fas fa-pen"></i>
-          </button>
-          ${String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir' ? `
+          </button>` : ''}
+          ${allowDelCust ? `
           <button type="button" class="btn btn-sm btn-outline" style="padding:0.35rem 0.6rem;font-size:0.75rem;color:var(--danger);" onclick="deleteCustomerFromKasir('${c.id}', '${safeName}')" title="Hapus">
             <i class="fas fa-trash"></i>
           </button>` : ''}
@@ -8684,8 +8712,25 @@ function copyCustomerTokenKasir(phone) {
   showToast('Nomor/Token disalin: ' + phone, 'success');
 }
 
+function canEditCustomerKasir() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+    return RoleGuard.hasPerm('aksi_hutang_edit', true, false);
+  }
+  return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
+}
+function canDeleteCustomerKasir() {
+  if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function') {
+    return RoleGuard.hasPerm('aksi_hutang_hapus', true, false);
+  }
+  return String(window.currentUserRole || 'kasir').toLowerCase() !== 'kasir';
+}
+
 // Buka Form Input / Edit
 function openFormCustomerKasir(id = '', name = '', phone = '') {
+  if (!canEditCustomerKasir()) {
+    showToast('Anda tidak memiliki izin tambah/edit pelanggan.', 'error');
+    return;
+  }
   document.getElementById('inputCustKasirId').value = id;
   document.getElementById('inputCustKasirName').value = name;
   document.getElementById('inputCustKasirPhone').value = phone;
@@ -8703,6 +8748,10 @@ function closeFormCustomerKasir() {
 
 // Simpan (Tambah / Update) ke Firestore
 async function saveCustomerFromKasir() {
+  if (!canEditCustomerKasir()) {
+    showToast('Anda tidak memiliki izin menyimpan data pelanggan.', 'error');
+    return;
+  }
   const id = document.getElementById('inputCustKasirId').value.trim();
   const name = document.getElementById('inputCustKasirName').value.trim();
   const phone = document.getElementById('inputCustKasirPhone').value.trim();
@@ -8737,8 +8786,8 @@ async function saveCustomerFromKasir() {
 
 // Hapus Pelanggan dari Kasir
 function deleteCustomerFromKasir(id, name) {
-  if (String(window.currentUserRole || 'kasir').toLowerCase() === 'kasir') {
-    showToast('Kasir tidak diperbolehkan menghapus data pelanggan.', 'error');
+  if (!canDeleteCustomerKasir()) {
+    showToast('Anda tidak diperbolehkan menghapus data pelanggan.', 'error');
     return;
   }
   showCustomConfirm(`Yakin ingin menghapus "${name}" dari direktori?`, async () => {
