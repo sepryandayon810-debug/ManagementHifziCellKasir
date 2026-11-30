@@ -1044,6 +1044,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (c.indexOf('fa-stream') !== -1) return 'list';
     if (c.indexOf('fa-truck-loading') !== -1) return 'box';
     if (c.indexOf('fa-hand-holding') !== -1) return 'debt';
+    if (c.indexOf('fa-bars') !== -1) return 'menu';
     return null;
   }
 
@@ -1219,6 +1220,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         st.textContent = [
           'i[data-upgraded3d="1"]{display:none !important;}',
           '.ui-3d-svg{width:1.2em;height:1.2em;max-width:100%;max-height:100%;display:inline-block;flex-shrink:0;vertical-align:-0.18em;filter:drop-shadow(0 2px 3px rgba(15,23,42,0.18));transition:transform .2s ease;}',
+          '@media(max-width:768px){.ui-3d-svg{filter:none;}}',
           '.ui-3d-abs,.input-wrap > .ui-3d-svg,.barcode-input-wrap > .ui-3d-svg,.riwayat-search-box > .ui-3d-svg{position:absolute !important;left:0.9rem !important;top:50% !important;transform:translateY(-50%) !important;width:18px !important;height:18px !important;margin:0 !important;pointer-events:none !important;z-index:2;}',
           '.stat-icon:has(> .ui-3d-svg),.summary-icon:has(> .ui-3d-svg),.action-icon:has(> .ui-3d-svg),.dialog-icon-wrap:has(> .ui-3d-svg),.kas-item-icon:has(> .ui-3d-svg){background:transparent !important;box-shadow:none !important;}',
           '.logo-badge > .ui-3d-svg{width:30px;height:30px;margin:0;}',
@@ -1379,7 +1381,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
           }
           if (hasNewDom) upgradeNodesInDom(true);
         }, 160);
-      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     } catch (e) {}
   }
 
