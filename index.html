@@ -981,7 +981,7 @@
           </div>
         </div>
 
-        <div class="stat-card clickable-card" onclick="window.location.href='page-riwayat.html'">
+        <div class="stat-card clickable-card" onclick="if(typeof RoleGuard!=='undefined'&&typeof RoleGuard.hasPerm==='function'&&!RoleGuard.hasPerm('riwayat',true,true))return; window.location.href='page-riwayat.html'">
           <div class="stat-icon green"><i class="fas fa-receipt"></i></div>
           <div class="stat-content">
             <div class="stat-label">Total Transaksi</div>
@@ -1681,6 +1681,10 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     document.getElementById("btnToggleShift").onclick = () => toggleShift(user);
     
     document.getElementById("btnTransferShift").onclick = async () => {
+      if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('transfer_shift', true, false)) {
+        toast("Anda tidak memiliki izin menyerahkan shift", "error");
+        return;
+      }
       if (!isShiftOpen) {
         showCustomAlert({ title: "Informasi", message: "Tidak ada shift aktif untuk ditransfer.", iconType: "warning" });
         return;
@@ -2860,23 +2864,28 @@ async function healLocalUserTransactions(user, displayName, roleName) {
         const modalData = modalDoc.exists ? modalDoc.data() : null;
 
         if (!modalDoc.exists || !modalData) {
+          const canUseTeleShift = (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function')
+            ? RoleGuard.hasPerm('telegram', true, false)
+            : (currentUserRole !== 'kasir');
           let tele = null;
-          try {
-            const cached = localStorage.getItem("webpos_latest_uang_kasir");
-            if (cached) tele = JSON.parse(cached);
+          if (canUseTeleShift) {
+            try {
+              const cached = localStorage.getItem("webpos_latest_uang_kasir");
+              if (cached) tele = JSON.parse(cached);
 
-            // Jika cache HP kosong, ambil langsung dari Firestore:
-            if (!tele || !tele.nominal) {
-              const snap = await db.collection("saldo_sisa_history").where("toolName", "==", "UANG KASIR").get();
-              snap.forEach(doc => {
-                const d = doc.data();
-                const t = d.timestamp || 0;
-                if (!tele || t > (tele.timestamp || 0)) tele = { ...d, timestamp: t };
-              });
-            }
-          } catch(e) {}
+              // Jika cache HP kosong, ambil langsung dari Firestore:
+              if (!tele || !tele.nominal) {
+                const snap = await db.collection("saldo_sisa_history").where("toolName", "==", "UANG KASIR").get();
+                snap.forEach(doc => {
+                  const d = doc.data();
+                  const t = d.timestamp || 0;
+                  if (!tele || t > (tele.timestamp || 0)) tele = { ...d, timestamp: t };
+                });
+              }
+            } catch(e) {}
+          }
 
-          if (tele && tele.nominal > 0) {
+          if (canUseTeleShift && tele && tele.nominal > 0) {
             document.getElementById("choiceTeleNominalDisplay").textContent = formatRupiah(tele.nominal);
             document.getElementById("openShiftChoiceModal").classList.add("open");
 
@@ -2897,11 +2906,6 @@ async function healLocalUserTransactions(user, displayName, roleName) {
                 id: "shift_" + Date.now(), date: today, modalId: modalId, status: "open", openTime: Date.now(),
                 userId: user.uid, userName: dName, modalAwal: tele.nominal,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-              }, { merge: true });
-
-              await db.collection("shifts").doc(modalId).set({
-                id: "shift_" + Date.now(), status: "open", openTime: Date.now(),
-                userId: user.uid, userName: dName, modalAwal: tele.nominal
               }, { merge: true });
 
               toast(`Shift dibuka dengan modal ${formatRupiah(tele.nominal)} dari Telegram!`, "success");
@@ -2974,6 +2978,10 @@ async function healLocalUserTransactions(user, displayName, roleName) {
   };
 
   window.executeTransfer = async function() {
+    if (typeof RoleGuard !== 'undefined' && typeof RoleGuard.hasPerm === 'function' && !RoleGuard.hasPerm('transfer_shift', true, false)) {
+      toast("Anda tidak memiliki izin menyerahkan shift", "error");
+      return;
+    }
     const currentUser = auth.currentUser;
     if (!currentUser) return;
     const targetUid = document.getElementById("transferTargetUser").value;
@@ -3228,15 +3236,22 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       return;
     }
 
+    const canSeeModalLowStock = (typeof RoleGuard !== "undefined" && typeof RoleGuard.hasPerm === "function")
+      ? RoleGuard.hasPerm("aksi_produk_lihat_modal", true, false)
+      : (currentUserRole !== "kasir");
+
     listEl.innerHTML = filtered.map(item => {
       const isZero = item.stock <= 0;
       const badgeBg = isZero ? "#ef4444" : "#f97316";
       const badgeTxt = isZero ? "HABIS (0)" : `Sisa ${item.stock} pcs`;
+      const metaSub = canSeeModalLowStock
+        ? `${item.categoryName} • Modal: ${formatRupiah(item.costPrice)}`
+        : `${item.categoryName}`;
       return `
         <div style="display:flex; align-items:center; justify-content:space-between; gap:0.65rem; padding:0.68rem 0.85rem; border-radius:12px; background:var(--bg-surface); border:1px solid var(--border); border-left:4px solid ${badgeBg};">
           <div style="min-width:0; flex:1;">
             <div style="font-weight:800; font-size:0.84rem; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
-            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">${item.categoryName} • Modal: ${formatRupiah(item.costPrice)}</div>
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">${metaSub}</div>
           </div>
           <span style="flex-shrink:0; padding:0.28rem 0.6rem; border-radius:8px; background:${badgeBg}; color:#fff; font-size:0.72rem; font-weight:800; white-space:nowrap;">${badgeTxt}</span>
         </div>
