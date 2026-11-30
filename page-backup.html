@@ -640,6 +640,64 @@
         </div>
       </div>
 
+     <!-- CARD DATABASE CADANGAN SUPABASE (HOT MIRROR & FAILOVER) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <i class="fas fa-database" style="color:#10b981"></i>
+            Database Cadangan Supabase (Hot Mirror &amp; Failover)
+          </div>
+          <span id="sbPendingBadge" style="font-size:.74rem;font-weight:700;padding:.25rem .6rem;border-radius:999px;background:rgba(16,185,129,.12);color:#059669;">
+            Antrean: 0
+          </span>
+        </div>
+        <div class="card-body">
+          <p style="color:var(--text-muted);font-size:.85rem;line-height:1.5;margin-bottom:1rem">
+            Salin data Firebase secara otomatis ke Supabase agar aman saat kuota harian penuh atau butuh arsip tahunan.
+          </p>
+          <div style="padding:.85rem;border-radius:12px;background:var(--bg-subtle,rgba(0,0,0,.02));border:1px dashed var(--border);margin-bottom:1rem;">
+            <div class="form-group">
+              <label class="form-label">Supabase Project URL</label>
+              <input type="text" class="form-input" id="sbUrlInput" placeholder="https://xxxxx.supabase.co" style="font-family:monospace;font-size:0.85rem" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="display:flex;align-items:center;gap:.5rem">
+                <span>Publishable / Anon Key (Bukan Secret Key!)</span>
+                <button type="button" class="btn-icon-box" style="width:26px;height:26px;margin-left:auto" onclick="toggleVisibility('sbKeyInput','sbKeyEye')" title="Tampilkan / Sembunyikan Key">
+                  <i class="fas fa-eye" id="sbKeyEye"></i>
+                </button>
+              </label>
+              <input type="password" class="form-input" id="sbKeyInput" placeholder="sb_publishable_..." style="font-family:monospace;font-size:0.85rem" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="display:flex;align-items:center;gap:.5rem">
+                <span>Kode Rahasia Sync (sama dengan SQL webpos_guard)</span>
+                <button type="button" class="btn-icon-box" style="width:26px;height:26px;margin-left:auto" onclick="toggleVisibility('sbSecretInput','sbSecretEye')" title="Tampilkan / Sembunyikan Kode">
+                  <i class="fas fa-eye" id="sbSecretEye"></i>
+                </button>
+              </label>
+              <input type="password" class="form-input" id="sbSecretInput" placeholder="Kode rahasia di webpos_guard" style="font-family:monospace;font-size:0.85rem" autocomplete="off">
+            </div>
+            <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;font-weight:600;cursor:pointer;margin-bottom:.75rem;">
+              <input type="checkbox" id="sbEnabledCheck" checked style="accent-color:var(--primary);width:16px;height:16px;">
+              <span>Aktifkan Auto-Mirror &amp; Failover Baca Otomatis</span>
+            </label>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveAndTestSupabase()" style="flex:1;min-width:160px;">
+                <i class="fas fa-plug"></i> Simpan &amp; Uji Koneksi
+              </button>
+              <button type="button" class="btn btn-success btn-sm" id="btnMirrorAllSb" onclick="runMirrorAllToSupabase()" style="flex:1;min-width:180px;">
+                <i class="fas fa-clone"></i> Mirror Data Aktif ke Supabase
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="runFlushSupabaseQueue()" style="flex:1;min-width:170px;">
+                <i class="fas fa-rotate"></i> Kirim Antrean ke Firebase
+              </button>
+            </div>
+            <div id="sbStatusText" style="font-size:.78rem;color:var(--text-muted);margin-top:.65rem;"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- CARD SINKRONISASI KE GOOGLE SHEETS -->
       <div class="card">
         <div class="card-header">
@@ -1044,7 +1102,9 @@
 <div class="toast-container" id="toastContainer"></div>
 
 <!-- Scripts -->
+<script src="js/supabase-failover.js"></script>
 <script src="js/sheets-sync.js"></script>
+  
 <script>
   let currentUser = null;
   let pendingImportFile = null;
@@ -1483,11 +1543,84 @@
     if (typeof RoleGuard !== 'undefined') {
       RoleGuard.apply(lowerRole);
     }
+    initSupabaseBackupUI();
     loadStats();
   }).catch(() => {
     window.location.replace('index.html');
   });
   });
+
+  async function initSupabaseBackupUI() {
+    if (!window.WebPOSSupabase) return;
+    await window.WebPOSSupabase.syncFromFirestoreSettings();
+    const cfg = window.WebPOSSupabase.getConfig();
+    if (cfg) {
+      document.getElementById('sbUrlInput').value = cfg.url || '';
+      document.getElementById('sbKeyInput').value = cfg.key || '';
+      document.getElementById('sbSecretInput').value = cfg.secret || '';
+      document.getElementById('sbEnabledCheck').checked = cfg.enabled !== false;
+      document.getElementById('sbStatusText').innerHTML = '<span style="color:var(--success);font-weight:700;">Terhubung ke Supabase & siap mirror/failover.</span>';
+    } else {
+      document.getElementById('sbStatusText').textContent = 'Belum dikonfigurasi. Isi URL, Publishable Key, dan Kode Rahasia SQL.';
+    }
+    const qCount = window.WebPOSSupabase.getPendingCount();
+    const badge = document.getElementById('sbPendingBadge');
+    if (badge) badge.textContent = 'Antrean: ' + qCount;
+  }
+
+  async function saveAndTestSupabase() {
+    if (!window.WebPOSSupabase) return;
+    const url = document.getElementById('sbUrlInput').value.trim();
+    const key = document.getElementById('sbKeyInput').value.trim();
+    const secret = document.getElementById('sbSecretInput').value.trim();
+    const enabled = document.getElementById('sbEnabledCheck').checked;
+    const statusEl = document.getElementById('sbStatusText');
+    if (!url || !key || !secret) {
+      showToast('Lengkapi URL, Publishable Key, dan Kode Rahasia Supabase', 'warning');
+      return;
+    }
+    try {
+      statusEl.textContent = 'Menguji koneksi ke Supabase...';
+      await window.WebPOSSupabase.testConnection(url, key, secret);
+      const saved = window.WebPOSSupabase.saveConfigLocal({ url, key, secret, enabled });
+      await db.collection('settings').doc('supabase').set(saved, { merge: true });
+      statusEl.innerHTML = '<span style="color:var(--success);font-weight:700;">Koneksi Supabase BERHASIL & tersimpan ke semua perangkat!</span>';
+      showToast('Supabase berhasil terhubung!', 'success');
+    } catch (err) {
+      statusEl.innerHTML = '<span style="color:var(--danger);font-weight:700;">Gagal: ' + (err.message || err) + '</span>';
+      showToast('Gagal koneksi Supabase: ' + (err.message || err), 'error');
+    }
+  }
+
+  async function runMirrorAllToSupabase() {
+    if (!window.WebPOSSupabase || !window.WebPOSSupabase.isConfigured()) {
+      showToast('Simpan & uji koneksi Supabase terlebih dahulu', 'warning');
+      return;
+    }
+    const btn = document.getElementById('btnMirrorAllSb');
+    const statusEl = document.getElementById('sbStatusText');
+    if (btn) btn.disabled = true;
+    try {
+      const total = await window.WebPOSSupabase.mirrorAllToSupabase((pct, col, count) => {
+        statusEl.textContent = `Menyalin ${col}... ${pct}% (${count} dokumen)`;
+      });
+      statusEl.innerHTML = `<span style="color:var(--success);font-weight:700;">Selesai! ${total} dokumen aktif sudah tersalin ke Supabase.</span>`;
+      showToast(`Mirror selesai (${total} dokumen)`, 'success');
+    } catch (err) {
+      statusEl.innerHTML = '<span style="color:var(--danger);font-weight:700;">Mirror gagal: ' + (err.message || err) + '</span>';
+      showToast('Mirror gagal: ' + (err.message || err), 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function runFlushSupabaseQueue() {
+    if (!window.WebPOSSupabase) return;
+    const res = await window.WebPOSSupabase.flushPendingToFirebase();
+    const badge = document.getElementById('sbPendingBadge');
+    if (badge) badge.textContent = 'Antrean: ' + res.remaining;
+    showToast(`Tersinkron ke Firebase: ${res.synced}, sisa antrean: ${res.remaining}`, 'info');
+  }
 </script>
 </body>
 </html>
