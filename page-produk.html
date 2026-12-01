@@ -2828,53 +2828,6 @@ document.getElementById("filterKategori").onchange = function() {
               ${canDeleteProduk() ? `<button type="button" class="btn btn-danger" onclick="window.deleteProd('${safePid}')"><i class="fas fa-trash"></i> Hapus</button>` : ''}
             </div>
             ` : ''}
-            </div>
-          </div>
-        `;
-      }).join("");
-    } else {
-      grid.className = "produk-grid";
-      grid.innerHTML = filtered.map((p, idx) => {
-        const cat = categoriesList.find(c => c.id === p.categoryId);
-        const catName = cat ? cat.name : "Umum";
-        const isOff = p.status === "inactive";
-        const vis = getAutoCategoryVisual(cat || { name: catName }, fallbackColors[idx % fallbackColors.length], "pgrid_" + idx + "_");
-        const resellerText = p.resellerPrice
-          ? `<div class="produk-reseller">Reseller: ${formatRupiah(p.resellerPrice)}</div>`
-          : `<div class="produk-reseller" style="visibility:hidden;">-</div>`;
-        const stockBadgeText = p.isUnlimited ? "Unlimited ♾️" : `Stok: ${p.stock || 0}`;
-
-        let imgEl = "";
-        let imgWrapStyle = "";
-        if (p.imageUrl) {
-          imgEl = `<img src="${p.imageUrl}" alt="${p.name}">`;
-        } else if (cat && cat.imageUrl) {
-          imgEl = `<img src="${cat.imageUrl}" alt="${p.name}" style="object-fit:contain; padding:14px;">`;
-        } else {
-          imgWrapStyle = `background:${vis.bg};`;
-          imgEl = `<div style="width:58px;height:58px;display:flex;align-items:center;justify-content:center;">${vis.html.replace(/max-width:34px;max-height:34px;/g, "width:54px;height:54px;")}</div>`;
-        }
-
-        return `
-          <div class="produk-card" style="${isOff ? 'opacity:0.62; border-style:dashed;' : ''}">
-            <div class="produk-image" style="${imgWrapStyle}">
-              ${imgEl}
-              <span class="produk-status ${!isOff ? 'active' : 'inactive'}">${!isOff ? 'Aktif' : 'Nonaktif'}</span>
-              <span class="produk-stock-badge">${stockBadgeText}</span>
-            </div>
-            <div class="produk-info">
-              <div class="produk-name">${p.name}</div>
-              <div class="produk-code">${catName} • ${p.code || 'SKU-001'}</div>
-              <div class="produk-price">Jual: ${formatRupiah(p.sellingPrice)}</div>
-              ${resellerText}
-            </div>
-            ${(canToggleProduk() || canEditProduk() || canDeleteProduk()) ? `
-            <div class="produk-actions">
-              ${canToggleProduk() ? `<button type="button" class="btn btn-secondary" style="flex:0 0 auto; padding:0.45rem 0.6rem; ${isOff ? 'background:var(--success);color:#fff;' : ''}" title="${isOff ? 'Aktifkan Produk di Kasir' : 'Nonaktifkan / Sembunyikan di Kasir'}" onclick="window.toggleProductStatus('${p.id}')"><i class="fas ${isOff ? 'fa-eye' : 'fa-eye-slash'}"></i></button>` : ''}
-              ${canEditProduk() ? `<button type="button" class="btn btn-secondary" onclick="window.editProd('${p.id}')"><i class="fas fa-edit"></i> Edit</button>` : ''}
-              ${canDeleteProduk() ? `<button type="button" class="btn btn-danger" onclick="window.deleteProd('${p.id}')"><i class="fas fa-trash"></i> Hapus</button>` : ''}
-            </div>
-            ` : ''}
           </div>
         `;
       }).join("");
