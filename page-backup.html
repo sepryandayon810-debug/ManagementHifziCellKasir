@@ -640,6 +640,34 @@
         </div>
       </div>
 
+     <!-- BANNER KEAMANAN PIN BACKUP & KODE RAHASIA -->
+      <div class="card" style="margin-bottom:1.25rem;border:1px solid rgba(245,158,11,.35);background:linear-gradient(135deg,rgba(245,158,11,.06),rgba(16,185,129,.04));">
+        <div class="card-body" style="padding:.9rem 1.15rem;display:flex;align-items:center;justify-content:space-between;gap:.85rem;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:.75rem;flex:1;min-width:220px;">
+            <div style="width:40px;height:40px;border-radius:12px;background:rgba(245,158,11,.15);color:#d97706;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;">
+              <i class="fas fa-shield-halved" id="backupPinShieldIcon"></i>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;">
+                <strong style="font-size:.9rem;color:var(--text);">Kunci PIN Halaman Backup &amp; Kode Rahasia</strong>
+                <span id="backupPinStatusBadge" style="font-size:.72rem;font-weight:700;padding:.18rem .55rem;border-radius:999px;background:rgba(245,158,11,.15);color:#b45309;">Memeriksa...</span>
+              </div>
+              <div id="backupPinStatusDesc" style="font-size:.76rem;color:var(--text-muted);margin-top:2px;">
+                Lindungi intip/ubah Key Supabase, PIN Sheets, dan Restore JSON dengan PIN khusus Owner.
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnLockBackupNow" onclick="lockBackupSecretsNow()" style="display:none;border-color:#d97706;color:#b45309;">
+              <i class="fas fa-lock"></i> Kunci Sekarang
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnManageBackupPin" onclick="openBackupPinManageModal()">
+              <i class="fas fa-key"></i> Atur PIN Backup
+            </button>
+          </div>
+        </div>
+      </div>
+
      <!-- CARD DATABASE CADANGAN SUPABASE (HOT MIRROR & FAILOVER) -->
       <div class="card">
         <div class="card-header">
@@ -655,10 +683,33 @@
           <p style="color:var(--text-muted);font-size:.84rem;line-height:1.45;margin-bottom:.85rem">
             Cadangan otomatis ke Supabase saat kuota penuh atau arsip tahunan.
           </p>
-          <div class="detail-panel" style="padding:.9rem;border-radius:14px;background:var(--bg-subtle,rgba(0,0,0,.02));border:1px solid var(--border);margin-bottom:1rem;">
+
+          <!-- Status Koneksi Tersimpan (Otomatis Menyembunyikan URL, Key & Kode Rahasia) -->
+          <div id="sbConnectedBanner" style="display:none;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:.75rem 1rem;border-radius:12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.28);margin-bottom:1rem;">
+            <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
+              <i class="fas fa-circle-check" style="color:#10b981;font-size:1.1rem"></i>
+              <div>
+                <div style="font-weight:700;font-size:.86rem;color:var(--text)">Supabase Terhubung (Cloud)</div>
+                <div style="font-size:.74rem;color:var(--text-muted)">URL, Publishable Key &amp; Kode Rahasia Sync disembunyikan demi keamanan.</div>
+              </div>
+              <span style="font-size:.72rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;background:rgba(16,185,129,.14);color:#059669;">
+                <i class="fas fa-lock"></i> Terlindungi
+              </span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btnToggleSbConfig" onclick="toggleSupabaseConfigPanel()">
+              <i class="fas fa-sliders"></i> Atur Key &amp; Kode
+            </button>
+          </div>
+
+          <div id="sbConfigCollapse" class="detail-panel" style="padding:.9rem;border-radius:14px;background:var(--bg-subtle,rgba(0,0,0,.02));border:1px dashed var(--border);margin-bottom:1rem;">
             <div class="form-group">
-              <label class="form-label">Supabase Project URL</label>
-              <input type="text" class="form-input" id="sbUrlInput" placeholder="https://xxxxx.supabase.co" style="font-family:monospace;font-size:0.85rem" autocomplete="off">
+              <label class="form-label" style="display:flex;align-items:center;gap:.5rem">
+                <span>Supabase Project URL</span>
+                <button type="button" class="btn-icon-box" style="width:26px;height:26px;margin-left:auto" onclick="toggleVisibility('sbUrlInput','sbUrlEye')" title="Tampilkan / Sembunyikan URL">
+                  <i class="fas fa-eye" id="sbUrlEye"></i>
+                </button>
+              </label>
+              <input type="password" class="form-input" id="sbUrlInput" placeholder="https://xxxxx.supabase.co" style="font-family:monospace;font-size:0.85rem" autocomplete="off">
             </div>
             <div class="form-group">
               <label class="form-label" style="display:flex;align-items:center;gap:.5rem">
@@ -682,22 +733,25 @@
               <input type="checkbox" id="sbEnabledCheck" checked style="accent-color:var(--primary);width:16px;height:16px;">
               <span>Aktifkan Auto-Mirror &amp; Failover Baca Otomatis</span>
             </label>
-            <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="saveAndTestSupabase()" style="flex:1;min-width:160px;">
+            <div style="display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveAndTestSupabase()">
                 <i class="fas fa-plug"></i> Simpan &amp; Uji Koneksi
               </button>
-              <button type="button" class="btn btn-success btn-sm" id="btnMirrorAllSb" onclick="runMirrorAllToSupabase()" style="flex:1;min-width:180px;">
-                <i class="fas fa-clone"></i> Mirror Data Aktif ke Supabase
-              </button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="runFlushSupabaseQueue()" style="flex:1;min-width:170px;">
-                <i class="fas fa-rotate"></i> Kirim Antrean ke Firebase
-              </button>
             </div>
-            <div id="sbStatusText" style="font-size:.78rem;color:var(--text-muted);margin-top:.65rem;"></div>
           </div>
+
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-success btn-sm" id="btnMirrorAllSb" onclick="runMirrorAllToSupabase()" style="flex:1;min-width:180px;">
+              <i class="fas fa-clone"></i> Mirror Data Aktif ke Supabase
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="runFlushSupabaseQueue()" style="flex:1;min-width:170px;">
+              <i class="fas fa-rotate"></i> Kirim Antrean ke Firebase
+            </button>
+          </div>
+          <div id="sbStatusText" style="font-size:.78rem;color:var(--text-muted);margin-top:.65rem;"></div>
         </div>
       </div>
-
+      
       <!-- CARD SINKRONISASI KE GOOGLE SHEETS -->
       <div class="card">
         <div class="card-header">
@@ -900,19 +954,19 @@
         </div>
         <div class="card-body">
           <div class="action-list">
-            <div class="action-item" onclick="exportDataJSON()">
+            <div class="action-item" onclick="openExportJsonModal()">
               <div class="action-icon export"><i class="fas fa-file-export"></i></div>
               <div class="action-content">
                 <div class="action-name">Export JSON Lengkap</div>
-                <div class="action-desc">Simpan semua data ke file JSON (produk, transaksi, pelanggan)</div>
+                <div class="action-desc">Simpan semua data ke file JSON (bisa dikunci PIN/Password, bebas kunci rahasia)</div>
               </div>
               <i class="fas fa-chevron-right action-arrow"></i>
             </div>
-            <div class="action-item" onclick="document.getElementById('importModal').classList.add('active')">
+            <div class="action-item" onclick="openImportModalProtected()">
               <div class="action-icon import"><i class="fas fa-file-import"></i></div>
               <div class="action-content">
                 <div class="action-name">Import Data</div>
-                <div class="action-desc">Pulihkan data dari file backup JSON</div>
+                <div class="action-desc">Pulihkan data dari file backup JSON (mendukung file terenkripsi PIN)</div>
               </div>
               <i class="fas fa-chevron-right action-arrow"></i>
             </div>
@@ -1075,6 +1129,140 @@
       <button class="btn btn-primary" id="btnConfirmApplySheetPrices" onclick="confirmApplySheetPriceUpdates()">
         <i class="fas fa-check-circle"></i> Terapkan Perubahan Harga
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VERIFIKASI PIN BACKUP -->
+<div class="modal-overlay" id="backupPinVerifyModal">
+  <div class="modal-content" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-lock" style="color:#d97706"></i> Verifikasi PIN Backup</div>
+      <button class="modal-close" onclick="closeBackupPinVerifyModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p id="backupPinVerifySubtitle" style="font-size:.84rem;color:var(--text-muted);margin-bottom:.85rem;">
+        Masukkan PIN Backup untuk membuka akses kode rahasia atau restore data.
+      </p>
+      <div class="form-group">
+        <label class="form-label">PIN Backup</label>
+        <input type="password" class="form-input" id="backupPinVerifyInput" placeholder="Masukkan PIN Backup..." autocomplete="off" onkeydown="if(event.key==='Enter') submitBackupPinVerify()">
+      </div>
+      <div id="backupPinVerifyErr" style="display:none;font-size:.78rem;color:var(--danger);font-weight:600;margin-top:.35rem;"></div>
+      <div style="margin-top:.75rem;text-align:right;">
+        <button type="button" class="btn btn-outline btn-sm" style="font-size:.74rem;padding:.25rem .6rem;" onclick="switchToResetPinViaAccountPassword()">
+          <i class="fas fa-unlock-keyhole"></i> Lupa PIN? Reset pakai Password Login
+        </button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeBackupPinVerifyModal()">Batal</button>
+      <button type="button" class="btn btn-primary" onclick="submitBackupPinVerify()"><i class="fas fa-check"></i> Buka Kunci</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ATUR / UBAH PIN BACKUP -->
+<div class="modal-overlay" id="backupPinManageModal">
+  <div class="modal-content" style="max-width:440px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-shield-halved" style="color:#10b981"></i> Pengaturan PIN Backup</div>
+      <button class="modal-close" onclick="closeBackupPinManageModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.82rem;color:var(--text-muted);line-height:1.45;margin-bottom:.9rem;">
+        PIN disimpan dalam bentuk hash teracak (SHA-256 + salt), tidak pernah disimpan sebagai teks biasa.
+      </p>
+      <div class="form-group" id="backupPinOldGroup" style="display:none;">
+        <label class="form-label" id="backupPinOldLabel">PIN Backup Saat Ini</label>
+        <input type="password" class="form-input" id="backupPinOldInput" placeholder="Masukkan PIN lama..." autocomplete="off">
+      </div>
+      <div class="form-group" id="backupPinAccountPwdGroup" style="display:none;">
+        <label class="form-label">Password Akun Login Owner (untuk reset PIN)</label>
+        <input type="password" class="form-input" id="backupPinAccountPwdInput" placeholder="Masukkan password login akun ini..." autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">PIN Backup Baru (minimal 4 karakter)</label>
+        <input type="password" class="form-input" id="backupPinNewInput" placeholder="Contoh: 258099 atau HFC2026" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Konfirmasi PIN Backup Baru</label>
+        <input type="password" class="form-input" id="backupPinConfirmInput" placeholder="Ulangi PIN baru..." autocomplete="off">
+      </div>
+      <div id="backupPinManageErr" style="display:none;font-size:.78rem;color:var(--danger);font-weight:600;margin-top:.35rem;"></div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:.5rem;">
+      <button type="button" class="btn btn-outline btn-sm" id="btnDisableBackupPin" onclick="disableBackupPin()" style="display:none;color:var(--danger);border-color:var(--danger);">
+        <i class="fas fa-trash"></i> Matikan PIN
+      </button>
+      <div style="display:flex;gap:.5rem;margin-left:auto;">
+        <button type="button" class="btn btn-outline" onclick="closeBackupPinManageModal()">Batal</button>
+        <button type="button" class="btn btn-primary" onclick="saveBackupPinSetting()"><i class="fas fa-save"></i> Simpan PIN</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PILIHAN EXPORT JSON (BIASA / TERENKRIPSI PIN) -->
+<div class="modal-overlay" id="exportJsonModal">
+  <div class="modal-content" style="max-width:450px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-file-export" style="color:var(--primary)"></i> Export Backup JSON</div>
+      <button class="modal-close" onclick="closeExportJsonModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div style="padding:.7rem .85rem;border-radius:10px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);font-size:.8rem;color:var(--text);margin-bottom:.9rem;">
+        <i class="fas fa-shield-check" style="color:#059669;margin-right:.35rem;"></i>
+        <strong>Aman:</strong> Kunci &amp; Kode Rahasia Supabase otomatis tidak disertakan ke dalam file backup.
+      </div>
+      <label style="display:flex;align-items:flex-start;gap:.6rem;font-size:.85rem;font-weight:600;cursor:pointer;margin-bottom:.75rem;">
+        <input type="checkbox" id="encryptBackupCheck" onchange="toggleExportEncryptFields()" style="accent-color:var(--primary);width:17px;height:17px;margin-top:2px;">
+        <span>
+          Kunci file backup dengan Password / PIN (Enkripsi AES-256)
+          <small style="display:block;font-weight:400;color:var(--text-muted);font-size:.76rem;margin-top:2px;">
+            Cocok jika file akan dikirim lewat WA atau disimpan di Drive bersama. Ingat baik-baik PIN ini karena tidak bisa dibuka jika lupa.
+          </small>
+        </span>
+      </label>
+      <div id="exportEncryptFields" style="display:none;padding:.75rem;border-radius:10px;background:var(--bg-subtle,rgba(0,0,0,.02));border:1px dashed var(--border);">
+        <div class="form-group">
+          <label class="form-label">Password / PIN Kunci File (min. 4 karakter)</label>
+          <input type="password" class="form-input" id="exportEncryptPin" placeholder="Masukkan PIN pengunci file..." autocomplete="off">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Ulangi Password / PIN</label>
+          <input type="password" class="form-input" id="exportEncryptPinConfirm" placeholder="Ulangi PIN pengunci file..." autocomplete="off">
+        </div>
+      </div>
+      <div id="exportJsonErr" style="display:none;font-size:.78rem;color:var(--danger);font-weight:600;margin-top:.5rem;"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeExportJsonModal()">Batal</button>
+      <button type="button" class="btn btn-primary" onclick="confirmExportDataJSON()"><i class="fas fa-download"></i> Download Backup JSON</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DEKRIPSI FILE BACKUP TERENKRIPSI -->
+<div class="modal-overlay" id="decryptBackupModal">
+  <div class="modal-content" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-key" style="color:#d97706"></i> File Backup Terkunci</div>
+      <button class="modal-close" onclick="closeDecryptBackupModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.84rem;color:var(--text-muted);margin-bottom:.85rem;">
+        File backup ini dienkripsi. Masukkan Password / PIN yang dipakai saat membuat file ini.
+      </p>
+      <div class="form-group">
+        <label class="form-label">Password / PIN File Backup</label>
+        <input type="password" class="form-input" id="decryptBackupPinInput" placeholder="Masukkan PIN file backup..." autocomplete="off" onkeydown="if(event.key==='Enter') submitDecryptBackupPin()">
+      </div>
+      <div id="decryptBackupErr" style="display:none;font-size:.78rem;color:var(--danger);font-weight:600;margin-top:.35rem;"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeDecryptBackupModal()">Batal</button>
+      <button type="button" class="btn btn-primary" onclick="submitDecryptBackupPin()"><i class="fas fa-unlock"></i> Buka &amp; Restore</button>
     </div>
   </div>
 </div>
@@ -1303,28 +1491,348 @@
     }
     tbody.innerHTML = logs.map(l => `
       <tr>
-        <td>${formatDate(l.timestamp)}</td>
+        <td>${Utils.escapeHtml(formatDate(l.timestamp))}</td>
         <td><span class="badge ${l.type==='auto'?'badge-success':'badge-warning'}">${l.type==='auto'?'Auto':'Manual'}</span></td>
         <td><span class="badge ${l.status==='success'?'badge-success':'badge-danger'}">${l.status==='success'?'Sukses':'Gagal'}</span></td>
-        <td>${l.productCount||0}</td>
-        <td>${l.transactionCount||0}</td>
-        <td>${l.note||'-'}</td>
+        <td>${Number(l.productCount) || 0}</td>
+        <td>${Number(l.transactionCount) || 0}</td>
+        <td>${Utils.escapeHtml(l.note || '-')}</td>
       </tr>
     `).join('');
+  }
+
+  // ===== KEAMANAN PIN BACKUP & ENKRIPSI FILE CADANGAN =====
+  let currentUserRoleLower = 'kasir';
+  let backupPinConfig = null;
+  let backupPinUnlockedUntil = 0;
+  let backupPinPendingCallback = null;
+  let backupPinResetViaPwdMode = false;
+  let pendingEncryptedPayload = null;
+
+  function isBackupPrivilegedOwner() {
+    return currentUserRoleLower === 'owner' || currentUserRoleLower === 'developer';
+  }
+
+  function isBackupPinActive() {
+    return Boolean(backupPinConfig && backupPinConfig.hash && backupPinConfig.salt);
+  }
+
+  function isBackupPinUnlocked() {
+    return !isBackupPinActive() || Date.now() < backupPinUnlockedUntil;
+  }
+
+  function bytesToB64(bytes) {
+    let bin = '';
+    const arr = new Uint8Array(bytes);
+    for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+    return btoa(bin);
+  }
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function hashPinWithSalt(pin, saltB64) {
+    const enc = new TextEncoder();
+    const data = enc.encode(String(saltB64) + '::' + String(pin));
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return bytesToB64(buf);
+  }
+
+  function updateBackupPinBannerUI() {
+    const badge = document.getElementById('backupPinStatusBadge');
+    const desc = document.getElementById('backupPinStatusDesc');
+    const btnLock = document.getElementById('btnLockBackupNow');
+    const btnManage = document.getElementById('btnManageBackupPin');
+    if (!badge || !desc) return;
+
+    if (isBackupPinActive()) {
+      const unlocked = Date.now() < backupPinUnlockedUntil;
+      badge.style.background = unlocked ? 'rgba(59,130,246,.14)' : 'rgba(16,185,129,.14)';
+      badge.style.color = unlocked ? '#1d4ed8' : '#059669';
+      badge.textContent = unlocked ? 'Terbuka (Otomatis Kunci 5 Menit)' : 'PIN Aktif & Terkunci';
+      desc.textContent = unlocked
+        ? 'Sesi kunci rahasia sedang terbuka sementara. Klik "Kunci Sekarang" setelah selesai.'
+        : 'Intip/ubah Key Supabase, PIN Sheets, dan Restore JSON dilindungi PIN khusus.';
+      if (btnLock) btnLock.style.display = unlocked ? 'inline-flex' : 'none';
+      if (btnManage) btnManage.innerHTML = '<i class="fas fa-key"></i> Ubah PIN';
+    } else {
+      badge.style.background = 'rgba(245,158,11,.15)';
+      badge.style.color = '#b45309';
+      badge.textContent = 'PIN Belum Diatur';
+      desc.textContent = 'Disarankan aktifkan PIN Backup sebelum menyimpan Key Supabase & Google Sheets.';
+      if (btnLock) btnLock.style.display = 'none';
+      if (btnManage) btnManage.innerHTML = '<i class="fas fa-key"></i> Atur PIN Backup';
+    }
+    if (btnManage && !isBackupPrivilegedOwner()) {
+      btnManage.style.display = 'none';
+    }
+  }
+
+  async function loadBackupPinConfig() {
+    try {
+      const doc = await db.collection('backup').doc('securityPin').get();
+      if (doc.exists && doc.data() && doc.data().hash && doc.data().salt) {
+        backupPinConfig = doc.data();
+      } else {
+        backupPinConfig = null;
+      }
+    } catch (e) {
+      backupPinConfig = null;
+    }
+    updateBackupPinBannerUI();
+  }
+
+  function requireBackupPin(reasonText, onSuccess) {
+    if (!isBackupPinActive() || isBackupPinUnlocked()) {
+      if (typeof onSuccess === 'function') onSuccess();
+      return;
+    }
+    backupPinPendingCallback = onSuccess;
+    const sub = document.getElementById('backupPinVerifySubtitle');
+    if (sub) sub.textContent = reasonText || 'Masukkan PIN Backup untuk melanjutkan.';
+    const input = document.getElementById('backupPinVerifyInput');
+    const errEl = document.getElementById('backupPinVerifyErr');
+    if (input) input.value = '';
+    if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+    document.getElementById('backupPinVerifyModal').classList.add('active');
+    setTimeout(() => { if (input) input.focus(); }, 100);
+  }
+
+  function closeBackupPinVerifyModal() {
+    document.getElementById('backupPinVerifyModal').classList.remove('active');
+    backupPinPendingCallback = null;
+  }
+
+  async function submitBackupPinVerify() {
+    const input = document.getElementById('backupPinVerifyInput');
+    const errEl = document.getElementById('backupPinVerifyErr');
+    const pin = String(input ? input.value : '').trim();
+    if (!pin) {
+      errEl.textContent = 'Masukkan PIN Backup terlebih dahulu.';
+      errEl.style.display = 'block';
+      return;
+    }
+    try {
+      const computed = await hashPinWithSalt(pin, backupPinConfig.salt);
+      if (computed !== backupPinConfig.hash) {
+        errEl.textContent = 'PIN Backup salah. Silakan coba lagi.';
+        errEl.style.display = 'block';
+        return;
+      }
+      backupPinUnlockedUntil = Date.now() + (5 * 60 * 1000);
+      const cb = backupPinPendingCallback;
+      closeBackupPinVerifyModal();
+      updateBackupPinBannerUI();
+      showToast('Kunci Backup dibuka selama 5 menit.', 'success');
+      if (typeof cb === 'function') cb();
+    } catch (e) {
+      errEl.textContent = 'Gagal memverifikasi PIN: ' + (e.message || e);
+      errEl.style.display = 'block';
+    }
+  }
+
+  function lockBackupSecretsNow() {
+    backupPinUnlockedUntil = 0;
+    ['sbUrlInput', 'sbKeyInput', 'sbSecretInput', 'scriptUrlInput', 'sheetUrlInput', 'sheetSecretInput'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.type = 'password';
+    });
+    ['sbUrlEye', 'sbKeyEye', 'sbSecretEye', 'scriptUrlEye', 'sheetUrlEye', 'sheetSecretEye'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.className = 'fas fa-eye';
+    });
+    if (window.WebPOSSupabase && window.WebPOSSupabase.getConfig()) {
+      updateSupabaseConfigUI(true, false);
+    }
+    const sheetsPanel = document.getElementById('sheetsConfigCollapse');
+    const sheetsBanner = document.getElementById('sheetsConnectedBanner');
+    const btnSheets = document.getElementById('btnToggleSheetsConfig');
+    if (sheetsPanel && sheetsBanner && sheetsBanner.style.display !== 'none') {
+      sheetsPanel.style.display = 'none';
+      if (btnSheets) btnSheets.innerHTML = '<i class="fas fa-sliders"></i> Atur URL &amp; PIN';
+    }
+    updateBackupPinBannerUI();
+    showToast('Kode rahasia & panel backup berhasil dikunci kembali.', 'info');
+  }
+
+  function openBackupPinManageModal(viaAccountPwd) {
+    if (!isBackupPrivilegedOwner()) {
+      showToast('Hanya Owner atau Developer yang dapat mengatur PIN Backup.', 'error');
+      return;
+    }
+    backupPinResetViaPwdMode = Boolean(viaAccountPwd);
+    const hasPin = isBackupPinActive();
+    document.getElementById('backupPinOldGroup').style.display = (hasPin && !backupPinResetViaPwdMode) ? 'block' : 'none';
+    document.getElementById('backupPinAccountPwdGroup').style.display = (hasPin && backupPinResetViaPwdMode) ? 'block' : 'none';
+    document.getElementById('btnDisableBackupPin').style.display = hasPin ? 'inline-flex' : 'none';
+    document.getElementById('backupPinOldInput').value = '';
+    document.getElementById('backupPinAccountPwdInput').value = '';
+    document.getElementById('backupPinNewInput').value = '';
+    document.getElementById('backupPinConfirmInput').value = '';
+    const errEl = document.getElementById('backupPinManageErr');
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+    document.getElementById('backupPinManageModal').classList.add('active');
+  }
+
+  function closeBackupPinManageModal() {
+    document.getElementById('backupPinManageModal').classList.remove('active');
+    backupPinResetViaPwdMode = false;
+  }
+
+  function switchToResetPinViaAccountPassword() {
+    closeBackupPinVerifyModal();
+    openBackupPinManageModal(true);
+  }
+
+  async function verifyOldPinOrAccountPassword() {
+    if (!isBackupPinActive()) return true;
+    if (backupPinResetViaPwdMode) {
+      const pwd = document.getElementById('backupPinAccountPwdInput').value;
+      if (!pwd) throw new Error('Masukkan password akun login Anda untuk mereset PIN.');
+      if (!currentUser || !currentUser.email) throw new Error('Akun tidak memiliki email login untuk verifikasi ulang.');
+      const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, pwd);
+      await currentUser.reauthenticateWithCredential(cred);
+      return true;
+    }
+    const oldPin = document.getElementById('backupPinOldInput').value.trim();
+    if (!oldPin) throw new Error('Masukkan PIN Backup saat ini terlebih dahulu.');
+    const computed = await hashPinWithSalt(oldPin, backupPinConfig.salt);
+    if (computed !== backupPinConfig.hash) throw new Error('PIN Backup saat ini salah.');
+    return true;
+  }
+
+  async function saveBackupPinSetting() {
+    const errEl = document.getElementById('backupPinManageErr');
+    errEl.style.display = 'none';
+    try {
+      await verifyOldPinOrAccountPassword();
+      const newPin = document.getElementById('backupPinNewInput').value.trim();
+      const confirmPin = document.getElementById('backupPinConfirmInput').value.trim();
+      if (newPin.length < 4) throw new Error('PIN baru minimal 4 karakter.');
+      if (newPin !== confirmPin) throw new Error('Konfirmasi PIN baru tidak cocok.');
+
+      const saltBytes = new Uint8Array(16);
+      crypto.getRandomValues(saltBytes);
+      const salt = bytesToB64(saltBytes);
+      const hash = await hashPinWithSalt(newPin, salt);
+      const payload = { hash, salt, updatedAt: Date.now(), updatedBy: currentUser ? currentUser.uid : '' };
+      await db.collection('backup').doc('securityPin').set(payload);
+      backupPinConfig = payload;
+      backupPinUnlockedUntil = Date.now() + (5 * 60 * 1000);
+      closeBackupPinManageModal();
+      updateBackupPinBannerUI();
+      showToast('PIN Backup berhasil disimpan dan diaktifkan!', 'success');
+    } catch (e) {
+      errEl.textContent = e.message || String(e);
+      errEl.style.display = 'block';
+    }
+  }
+
+  async function disableBackupPin() {
+    const errEl = document.getElementById('backupPinManageErr');
+    errEl.style.display = 'none';
+    try {
+      await verifyOldPinOrAccountPassword();
+      await db.collection('backup').doc('securityPin').delete();
+      backupPinConfig = null;
+      backupPinUnlockedUntil = 0;
+      closeBackupPinManageModal();
+      updateBackupPinBannerUI();
+      showToast('PIN Backup berhasil dinonaktifkan.', 'info');
+    } catch (e) {
+      errEl.textContent = e.message || String(e);
+      errEl.style.display = 'block';
+    }
+  }
+
+  async function deriveAesKeyFromPin(pin, saltBytes) {
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
+      baseKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  async function encryptBackupObject(obj, pin) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesKeyFromPin(pin, salt);
+    const plainBytes = new TextEncoder().encode(JSON.stringify(obj));
+    const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plainBytes);
+    return {
+      _webposEncrypted: true,
+      v: 1,
+      alg: 'AES-256-GCM',
+      exportedAt: Date.now(),
+      salt: bytesToB64(salt),
+      iv: bytesToB64(iv),
+      data: bytesToB64(cipherBuf)
+    };
+  }
+
+  async function decryptBackupObject(wrapper, pin) {
+    const salt = b64ToBytes(wrapper.salt);
+    const iv = b64ToBytes(wrapper.iv);
+    const cipher = b64ToBytes(wrapper.data);
+    const key = await deriveAesKeyFromPin(pin, salt);
+    const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+    return JSON.parse(new TextDecoder().decode(plainBuf));
   }
 
   function toggleVisibility(inputId, eyeId) {
     const input = document.getElementById(inputId);
     const eye = document.getElementById(eyeId);
-    if (input.type === 'password') {
-      input.type = 'text';
-      eye.className = 'fas fa-eye-slash';
-    } else {
+    if (!input || !eye) return;
+    if (input.type === 'text') {
       input.type = 'password';
       eye.className = 'fas fa-eye';
+      return;
+    }
+    const doReveal = () => {
+      input.type = 'text';
+      eye.className = 'fas fa-eye-slash';
+    };
+    if (input.value && isBackupPinActive() && !isBackupPinUnlocked()) {
+      requireBackupPin('Masukkan PIN Backup untuk menampilkan kunci/kode rahasia.', doReveal);
+    } else {
+      doReveal();
     }
   }
 
+  (function wrapSheetsPinGuard() {
+    if (typeof window.toggleSheetsConfigPanel === 'function') {
+      const origToggle = window.toggleSheetsConfigPanel;
+      window.toggleSheetsConfigPanel = function () {
+        const panel = document.getElementById('sheetsConfigCollapse');
+        const opening = !panel || panel.style.display === 'none';
+        if (opening && isBackupPinActive() && !isBackupPinUnlocked()) {
+          requireBackupPin('Masukkan PIN Backup untuk membuka pengaturan URL & PIN Google Sheets.', () => origToggle());
+        } else {
+          origToggle();
+        }
+      };
+    }
+    if (typeof window.saveSheetSettings === 'function') {
+      const origSave = window.saveSheetSettings;
+      window.saveSheetSettings = function () {
+        if (isBackupPinActive() && !isBackupPinUnlocked()) {
+          requireBackupPin('Masukkan PIN Backup untuk menyimpan perubahan Google Sheets.', () => origSave());
+        } else {
+          origSave();
+        }
+      };
+    }
+  })();
+  
   // Pengaturan Sheets dikelola lewat js/sheets-sync.js
 
   function downloadCSV(filename, rows) {
@@ -1387,7 +1895,50 @@
     showToast('Semua data berhasil di-export!');
   }
 
-  async function exportDataJSON() {
+  function openExportJsonModal() {
+    document.getElementById('encryptBackupCheck').checked = false;
+    document.getElementById('exportEncryptFields').style.display = 'none';
+    document.getElementById('exportEncryptPin').value = '';
+    document.getElementById('exportEncryptPinConfirm').value = '';
+    const errEl = document.getElementById('exportJsonErr');
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+    document.getElementById('exportJsonModal').classList.add('active');
+  }
+
+  function closeExportJsonModal() {
+    document.getElementById('exportJsonModal').classList.remove('active');
+  }
+
+  function toggleExportEncryptFields() {
+    const checked = document.getElementById('encryptBackupCheck').checked;
+    document.getElementById('exportEncryptFields').style.display = checked ? 'block' : 'none';
+  }
+
+  function confirmExportDataJSON() {
+    const useEncrypt = document.getElementById('encryptBackupCheck').checked;
+    const errEl = document.getElementById('exportJsonErr');
+    errEl.style.display = 'none';
+    let encryptPin = '';
+    if (useEncrypt) {
+      encryptPin = document.getElementById('exportEncryptPin').value.trim();
+      const confirmPin = document.getElementById('exportEncryptPinConfirm').value.trim();
+      if (encryptPin.length < 4) {
+        errEl.textContent = 'Password / PIN pengunci file minimal 4 karakter.';
+        errEl.style.display = 'block';
+        return;
+      }
+      if (encryptPin !== confirmPin) {
+        errEl.textContent = 'Konfirmasi Password / PIN tidak cocok.';
+        errEl.style.display = 'block';
+        return;
+      }
+    }
+    closeExportJsonModal();
+    exportDataJSON(encryptPin);
+  }
+
+  async function exportDataJSON(encryptPin = '') {
     document.getElementById('loadingOverlay').classList.add('active');
     try {
       const getCollectionData = async (colName) => {
@@ -1396,6 +1947,9 @@
         snap.forEach(d => { obj[d.id] = d.data(); });
         return obj;
       };
+
+      const settingsData = await getCollectionData('settings');
+      delete settingsData.supabase;
 
       const data = {
         products: await getCollectionData('products'),
@@ -1412,20 +1966,22 @@
         saldo_topup_history: await getCollectionData('saldo_topup_history'),
         saldo_sisa_history: await getCollectionData('saldo_sisa_history'),
         saldo_tools_config: await getCollectionData('saldo_tools_config'),
-        settings: await getCollectionData('settings'),
+        settings: settingsData,
         exportedAt: Date.now()
       };
-      const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+
+      const finalPayload = encryptPin ? await encryptBackupObject(data, encryptPin) : data;
+      const blob = new Blob([JSON.stringify(finalPayload, null, 2)], {type:'application/json'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       const nowBak = new Date();
       const todayBak = nowBak.getFullYear() + '-' + String(nowBak.getMonth()+1).padStart(2,'0') + '-' + String(nowBak.getDate()).padStart(2,'0');
-      a.download = 'webpos_backup_' + todayBak + '.json';
+      a.download = (encryptPin ? 'webpos_backup_LOCKED_' : 'webpos_backup_') + todayBak + '.json';
       
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Backup JSON berhasil di-download!');
+      showToast(encryptPin ? 'Backup JSON terenkripsi PIN berhasil di-download!' : 'Backup JSON (bebas kunci rahasia) berhasil di-download!');
     } catch(e) {
       showToast('Gagal export: ' + e.message, 'error');
     } finally {
@@ -1433,23 +1989,76 @@
     }
   }
 
-  function handleImportFileSelect(input) {
-    const file = input.files[0];
-    if (!file) return;
-    pendingImportFile = file;
-    
-    showCustomConfirm("Konfirmasi Import", "Data yang ada pada Firestore akan ditimpa dengan data backup ini. Lanjutkan proses import?", "warning", "Ya, Import", () => {
-      executeImportProcess(pendingImportFile);
+  function openImportModalProtected() {
+    requireBackupPin('Masukkan PIN Backup sebelum memulihkan (Restore) data JSON.', () => {
+      document.getElementById('importModal').classList.add('active');
     });
   }
 
-  async function executeImportProcess(file) {
+  function closeDecryptBackupModal() {
+    document.getElementById('decryptBackupModal').classList.remove('active');
+    pendingEncryptedPayload = null;
+    document.getElementById('importFile').value = '';
+    pendingImportFile = null;
+  }
+
+  async function submitDecryptBackupPin() {
+    const pin = document.getElementById('decryptBackupPinInput').value.trim();
+    const errEl = document.getElementById('decryptBackupErr');
+    errEl.style.display = 'none';
+    if (!pin) {
+      errEl.textContent = 'Masukkan Password / PIN file backup.';
+      errEl.style.display = 'block';
+      return;
+    }
+    try {
+      const decryptedData = await decryptBackupObject(pendingEncryptedPayload, pin);
+      const wrapperRef = pendingEncryptedPayload;
+      document.getElementById('decryptBackupModal').classList.remove('active');
+      pendingEncryptedPayload = null;
+      if (wrapperRef) {
+        showCustomConfirm("Konfirmasi Import", "File berhasil dibuka! Data yang ada pada Firestore akan ditimpa dengan data backup ini. Lanjutkan proses import?", "warning", "Ya, Import", () => {
+          executeImportDataObject(decryptedData);
+        });
+      }
+    } catch (e) {
+      errEl.textContent = 'Password / PIN salah atau file rusak.';
+      errEl.style.display = 'block';
+    }
+  }
+
+  async function handleImportFileSelect(input) {
+    const file = input.files[0];
     if (!file) return;
-    document.getElementById('loadingOverlay').classList.add('active');
+    pendingImportFile = file;
     try {
       const text = await file.text();
-      const data = JSON.parse(text);
-      
+      const parsed = JSON.parse(text);
+      if (parsed && parsed._webposEncrypted === true) {
+        pendingEncryptedPayload = parsed;
+        document.getElementById('decryptBackupPinInput').value = '';
+        const errEl = document.getElementById('decryptBackupErr');
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+        document.getElementById('importModal').classList.remove('active');
+        document.getElementById('decryptBackupModal').classList.add('active');
+        setTimeout(() => document.getElementById('decryptBackupPinInput').focus(), 100);
+        return;
+      }
+      showCustomConfirm("Konfirmasi Import", "Data yang ada pada Firestore akan ditimpa dengan data backup ini. Lanjutkan proses import?", "warning", "Ya, Import", () => {
+        executeImportDataObject(parsed);
+      });
+    } catch (e) {
+      showToast('File JSON tidak valid: ' + (e.message || e), 'error');
+      document.getElementById('importFile').value = '';
+      pendingImportFile = null;
+    }
+  }
+
+  async function executeImportDataObject(data) {
+    if (!data || typeof data !== 'object') return;
+    document.getElementById('loadingOverlay').classList.add('active');
+    try {      
       const batchSave = async (colName, objData) => {
         if (!objData || typeof objData !== 'object') return;
         const entries = Object.entries(objData);
@@ -1531,6 +2140,7 @@
     if (!doc.exists) { window.location.replace('index.html'); return; }
     const data = doc.data() || {};
     const lowerRole = String(data.role || 'kasir').toLowerCase();
+    currentUserRoleLower = lowerRole;
     const perms = (data.permissions && typeof data.permissions === 'object') ? data.permissions : {};
     if (lowerRole !== 'owner' && lowerRole !== 'developer' && perms.backup !== true) {
       window.location.replace('index.html');
@@ -1545,12 +2155,63 @@
     if (typeof RoleGuard !== 'undefined') {
       RoleGuard.apply(lowerRole);
     }
+    loadBackupPinConfig();
     initSupabaseBackupUI();
     loadStats();
   }).catch(() => {
     window.location.replace('index.html');
   });
   });
+
+  function updateSupabaseConfigUI(isConfigured, forceOpen) {
+    const banner = document.getElementById('sbConnectedBanner');
+    const panel = document.getElementById('sbConfigCollapse');
+    const btnToggle = document.getElementById('btnToggleSbConfig');
+    if (!banner || !panel) return;
+    if (isConfigured && !forceOpen) {
+      banner.style.display = 'flex';
+      panel.style.display = 'none';
+      if (btnToggle) btnToggle.innerHTML = '<i class="fas fa-sliders"></i> Atur Key &amp; Kode';
+    } else if (isConfigured && forceOpen) {
+      banner.style.display = 'flex';
+      panel.style.display = 'block';
+      if (btnToggle) btnToggle.innerHTML = '<i class="fas fa-chevron-up"></i> Sembunyikan';
+    } else {
+      banner.style.display = 'none';
+      panel.style.display = 'block';
+    }
+  }
+
+  function toggleSupabaseConfigPanel() {
+    const panel = document.getElementById('sbConfigCollapse');
+    const btnToggle = document.getElementById('btnToggleSbConfig');
+    if (!panel) return;
+    const opening = panel.style.display === 'none';
+    const doToggle = () => {
+      panel.style.display = opening ? 'block' : 'none';
+      if (btnToggle) {
+        btnToggle.innerHTML = opening
+          ? '<i class="fas fa-chevron-up"></i> Sembunyikan'
+          : '<i class="fas fa-sliders"></i> Atur Key &amp; Kode';
+      }
+    };
+    if (opening && isBackupPinActive() && !isBackupPinUnlocked()) {
+      requireBackupPin('Masukkan PIN Backup untuk membuka pengaturan Key & Kode Supabase.', doToggle);
+    } else {
+      doToggle();
+    }
+  }
+
+  function setSbStatusMessage(text, type) {
+    const statusEl = document.getElementById('sbStatusText');
+    if (!statusEl) return;
+    statusEl.innerHTML = '';
+    const span = document.createElement('span');
+    if (type === 'success') { span.style.color = 'var(--success)'; span.style.fontWeight = '700'; }
+    else if (type === 'error') { span.style.color = 'var(--danger)'; span.style.fontWeight = '700'; }
+    span.textContent = String(text || '');
+    statusEl.appendChild(span);
+  }
 
   async function initSupabaseBackupUI() {
     if (!window.WebPOSSupabase) return;
@@ -1561,9 +2222,11 @@
       document.getElementById('sbKeyInput').value = cfg.key || '';
       document.getElementById('sbSecretInput').value = cfg.secret || '';
       document.getElementById('sbEnabledCheck').checked = cfg.enabled !== false;
-      document.getElementById('sbStatusText').innerHTML = '<span style="color:var(--success);font-weight:700;">Terhubung ke Supabase & siap mirror/failover.</span>';
+      updateSupabaseConfigUI(true, false);
+      setSbStatusMessage('Terhubung ke Supabase & siap mirror/failover.', 'success');
     } else {
-      document.getElementById('sbStatusText').textContent = 'Belum dikonfigurasi. Isi URL, Publishable Key, dan Kode Rahasia SQL.';
+      updateSupabaseConfigUI(false, true);
+      setSbStatusMessage('Belum dikonfigurasi. Isi URL, Publishable Key, dan Kode Rahasia SQL.', 'info');
     }
     const qCount = window.WebPOSSupabase.getPendingCount();
     const badge = document.getElementById('sbPendingBadge');
@@ -1572,25 +2235,36 @@
 
   async function saveAndTestSupabase() {
     if (!window.WebPOSSupabase) return;
-    const url = document.getElementById('sbUrlInput').value.trim();
-    const key = document.getElementById('sbKeyInput').value.trim();
-    const secret = document.getElementById('sbSecretInput').value.trim();
-    const enabled = document.getElementById('sbEnabledCheck').checked;
-    const statusEl = document.getElementById('sbStatusText');
-    if (!url || !key || !secret) {
-      showToast('Lengkapi URL, Publishable Key, dan Kode Rahasia Supabase', 'warning');
+    if (!isBackupPrivilegedOwner()) {
+      showToast('Hanya Owner atau Developer yang dapat mengubah pengaturan Supabase.', 'error');
       return;
     }
-    try {
-      statusEl.textContent = 'Menguji koneksi ke Supabase...';
-      await window.WebPOSSupabase.testConnection(url, key, secret);
-      const saved = window.WebPOSSupabase.saveConfigLocal({ url, key, secret, enabled });
-      await db.collection('settings').doc('supabase').set(saved, { merge: true });
-      statusEl.innerHTML = '<span style="color:var(--success);font-weight:700;">Koneksi Supabase BERHASIL & tersimpan ke semua perangkat!</span>';
-      showToast('Supabase berhasil terhubung!', 'success');
-    } catch (err) {
-      statusEl.innerHTML = '<span style="color:var(--danger);font-weight:700;">Gagal: ' + (err.message || err) + '</span>';
-      showToast('Gagal koneksi Supabase: ' + (err.message || err), 'error');
+    const doSave = async () => {
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const key = document.getElementById('sbKeyInput').value.trim();
+      const secret = document.getElementById('sbSecretInput').value.trim();
+      const enabled = document.getElementById('sbEnabledCheck').checked;
+      if (!url || !key || !secret) {
+        showToast('Lengkapi URL, Publishable Key, dan Kode Rahasia Supabase', 'warning');
+        return;
+      }
+      try {
+        setSbStatusMessage('Menguji koneksi ke Supabase...', 'info');
+        await window.WebPOSSupabase.testConnection(url, key, secret);
+        const saved = window.WebPOSSupabase.saveConfigLocal({ url, key, secret, enabled });
+        await db.collection('settings').doc('supabase').set(saved, { merge: true });
+        updateSupabaseConfigUI(true, false);
+        setSbStatusMessage('Koneksi Supabase BERHASIL & tersimpan aman ke semua perangkat!', 'success');
+        showToast('Supabase berhasil terhubung!', 'success');
+      } catch (err) {
+        setSbStatusMessage('Gagal: ' + (err.message || err), 'error');
+        showToast('Gagal koneksi Supabase: ' + (err.message || err), 'error');
+      }
+    };
+    if (isBackupPinActive() && !isBackupPinUnlocked()) {
+      requireBackupPin('Masukkan PIN Backup untuk menyimpan perubahan Supabase.', doSave);
+    } else {
+      await doSave();
     }
   }
 
@@ -1600,22 +2274,21 @@
       return;
     }
     const btn = document.getElementById('btnMirrorAllSb');
-    const statusEl = document.getElementById('sbStatusText');
     if (btn) btn.disabled = true;
     try {
       const total = await window.WebPOSSupabase.mirrorAllToSupabase((pct, col, count) => {
-        statusEl.textContent = `Menyalin ${col}... ${pct}% (${count} dokumen)`;
+        setSbStatusMessage(`Menyalin ${col}... ${pct}% (${count} dokumen)`, 'info');
       });
-      statusEl.innerHTML = `<span style="color:var(--success);font-weight:700;">Selesai! ${total} dokumen aktif sudah tersalin ke Supabase.</span>`;
+      setSbStatusMessage(`Selesai! ${total} dokumen aktif sudah tersalin ke Supabase.`, 'success');
       showToast(`Mirror selesai (${total} dokumen)`, 'success');
     } catch (err) {
-      statusEl.innerHTML = '<span style="color:var(--danger);font-weight:700;">Mirror gagal: ' + (err.message || err) + '</span>';
+      setSbStatusMessage('Mirror gagal: ' + (err.message || err), 'error');
       showToast('Mirror gagal: ' + (err.message || err), 'error');
     } finally {
       if (btn) btn.disabled = false;
     }
   }
-
+  
   async function runFlushSupabaseQueue() {
     if (!window.WebPOSSupabase) return;
     const res = await window.WebPOSSupabase.flushPendingToFirebase();
