@@ -1018,9 +1018,10 @@
 
         const currentSelected = (document.getElementById('topupNote')?.value || '').trim();
 
+       const escJs = (v) => Utils.escapeHtml(String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
         container.innerHTML = bankList.map(c => `
-          <div class="bank-card-btn ${currentSelected === c ? 'active' : ''}" onclick="window.selectBankChip('${c.replace(/'/g, "\\'")}')">
-            <span>${c}</span>
+          <div class="bank-card-btn ${currentSelected === c ? 'active' : ''}" onclick="window.selectBankChip('${escJs(c)}')">
+            <span>${Utils.escapeHtml(c)}</span>
           </div>
         `).join('');
       }
@@ -1028,14 +1029,13 @@
       window.renderManageBankList = function() {
         const listContainer = document.getElementById('manageBankList');
         if (!listContainer) return;
-        
+        const escJs = (v) => Utils.escapeHtml(String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
         listContainer.innerHTML = bankList.map(c => `
           <div class="manage-bank-item">
-            <span>${c}</span>
-            <button type="button" class="btn-icon-sm btn-danger" onclick="window.deleteBankItem('${c.replace(/'/g, "\\'")}')" title="Hapus"><i class="fas fa-trash"></i></button>
+            <span>${Utils.escapeHtml(c)}</span>
+            <button type="button" class="btn-icon-sm btn-danger" onclick="window.deleteBankItem('${escJs(c)}')" title="Hapus"><i class="fas fa-trash"></i></button>
           </div>
         `).join('');
-      };
 
       window.selectBankChip = function(name) {
         const noteInput = document.getElementById('topupNote');
@@ -1145,12 +1145,15 @@
 
           const filtered = customersList.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q));
           if (filtered.length > 0) {
-            box.innerHTML = filtered.map(c => `
-              <div class="customer-result-item" onclick="window.selectCustomer('${c.id}', '${c.name.replace(/'/g, "\\'")}')">
-                <div style="font-weight: 700; color: var(--text-main); font-size: 0.85rem;">${c.name}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">${c.phone}</div>
-              </div>
-            `).join('');
+            box.innerHTML = filtered.map(c => {
+              const safeId = Utils.escapeHtml(String(c.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+              const safeName = Utils.escapeHtml(String(c.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+              return `
+              <div class="customer-result-item" onclick="window.selectCustomer('${safeId}', '${safeName}')">
+                <div style="font-weight: 700; color: var(--text-main); font-size: 0.85rem;">${Utils.escapeHtml(c.name || '')}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">${Utils.escapeHtml(c.phone || '')}</div>
+              </div>`;
+            }).join('');
             box.classList.add('active');
           } else {
             box.innerHTML = `
