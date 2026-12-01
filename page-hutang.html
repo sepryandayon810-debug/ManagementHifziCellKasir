@@ -975,7 +975,7 @@ name | type | amount | remaining | dueDate | note | status
           const container = document.getElementById('toastContainer');
           const toast = document.createElement('div');
           toast.className = `toast ${type}`;
-          toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'exclamation' : 'info'}-circle"></i><span>${msg}</span>`;
+          toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'exclamation' : 'info'}-circle"></i><span>${Utils.escapeHtml(msg)}</span>`;
           container.appendChild(toast);
           setTimeout(() => toast.remove(), 3000);
         },
@@ -1379,8 +1379,10 @@ window.kembaliKeKasir = function() {
               c.name && c.name.toLowerCase().includes(val)
             );
             
-            if (matches.length > 0) {
-              autocompleteBox.innerHTML = matches.map(c => `
+           if (matches.length > 0) {
+              autocompleteBox.innerHTML = matches.map(c => {
+                const safeJsName = Utils.escapeHtml(String(c.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+                return `
                 <div class="autocomplete-item" style="
                   padding: 0.75rem 1rem;
                   cursor: pointer;
@@ -1388,11 +1390,11 @@ window.kembaliKeKasir = function() {
                   transition: background 0.2s;
                 " onmouseover="this.style.background='var(--bg-subtle)'" 
                 onmouseout="this.style.background='var(--bg-surface)'"
-                onclick="window.selectCustomer('${c.name.replace(/'/g, "\\'")}')">
-                  <div style="font-weight: 700;">${c.name}</div>
-                  ${c.phone ? `<div style="font-size: 0.75rem; color: var(--text-muted);">${c.phone}</div>` : ''}
-                </div>
-              `).join('');
+                onclick="window.selectCustomer('${safeJsName}')">
+                  <div style="font-weight: 700;">${Utils.escapeHtml(c.name || '')}</div>
+                  ${c.phone ? `<div style="font-size: 0.75rem; color: var(--text-muted);">${Utils.escapeHtml(c.phone)}</div>` : ''}
+                </div>`;
+              }).join('');
               autocompleteBox.style.display = 'block';
             } else {
               autocompleteBox.style.display = 'none';
