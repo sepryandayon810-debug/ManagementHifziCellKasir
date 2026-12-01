@@ -2653,18 +2653,21 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       return;
     }
 
+    const escHtml = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     tbody.innerHTML = filteredRows.map(s => {
       const roleText = (s.role || 'KASIR').toUpperCase();
       const isDevOrBoss = roleText === 'DEVELOPER' || roleText === 'OWNER';
       const badgeBg = isDevOrBoss ? 'var(--primary-light)' : 'rgba(16, 185, 129, 0.12)';
       const badgeColor = isDevOrBoss ? 'var(--primary)' : 'var(--success)';
+      const safeId = escHtml(String(s.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+      const safeName = escHtml(s.name || '');
       return `
-        <tr onclick="openStaffTxDetailModal('${s.id}')" style="cursor:pointer;" title="Klik untuk lihat rincian transaksi ${s.name}">
-          <td><strong>${s.name}</strong></td>
-          <td><span class="badge" style="background:${badgeBg}; color:${badgeColor};">${roleText}</span></td>
+        <tr onclick="openStaffTxDetailModal('${safeId}')" style="cursor:pointer;" title="Klik untuk lihat rincian transaksi ${safeName}">
+          <td><strong>${safeName}</strong></td>
+          <td><span class="badge" style="background:${badgeBg}; color:${badgeColor};">${escHtml(roleText)}</span></td>
           <td>${formatRupiah(s.modal)}</td>
           <td style="color:var(--success); font-weight:700;">${formatRupiah(s.penjualan)}</td>
-          <td style="text-align:right"><strong>${s.count} Trx</strong></td>
+          <td style="text-align:right"><strong>${Number(s.count) || 0} Trx</strong></td>
         </tr>
       `;
     }).join("");
