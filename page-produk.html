@@ -1688,7 +1688,7 @@
     const box = document.getElementById("toastContainer");
     const el = document.createElement("div");
     el.className = `toast-pill ${type}`;
-    el.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'circle-exclamation'}"></i><span>${msg}</span>`;
+    el.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'circle-exclamation'}"></i><span>${Utils.escapeHtml(msg)}</span>`;
     box.appendChild(el);
     setTimeout(() => el.remove(), 3500);
   }
@@ -2733,10 +2733,14 @@ document.getElementById("filterKategori").onchange = function() {
         const stockText = p.isUnlimited ? "Stok: Unlimited ♾️" : `Stok: ${p.stock || 0}`;
         const vis = getAutoCategoryVisual(cat || { name: catName }, fallbackColors[idx % fallbackColors.length], "plist_" + idx + "_");
 
+        const safePid = Utils.escapeHtml(String(p.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+        const safeName = Utils.escapeHtml(p.name || '');
+        const safeCatName = Utils.escapeHtml(catName || '');
+        const safeImg = /^https?:\/\//i.test(String(p.imageUrl || '')) ? Utils.escapeHtml(p.imageUrl) : '';
         let thumbEl = "";
         let thumbStyle = "";
-        if (p.imageUrl) {
-          thumbEl = `<img src="${p.imageUrl}" alt="" onerror="this.style.display='none'">`;
+        if (safeImg) {
+          thumbEl = `<img src="${safeImg}" alt="" onerror="this.style.display='none'">`;
         } else {
           thumbStyle = `background:${vis.bg}; border-color:${vis.color}33; padding:4px;`;
           thumbEl = vis.html;
@@ -2755,8 +2759,8 @@ document.getElementById("filterKategori").onchange = function() {
             <div class="produk-list-main">
               <div class="produk-thumb" style="${thumbStyle}">${thumbEl}</div>
               <div class="produk-info">
-                <div class="produk-name">${p.name}${offTag}</div>
-                <div class="produk-code">${catName} • ${stockText}</div>
+                <div class="produk-name">${safeName}${offTag}</div>
+                <div class="produk-code">${safeCatName} • ${Utils.escapeHtml(stockText)}</div>
               </div>
             </div>
             <div class="produk-list-meta">
@@ -2766,11 +2770,64 @@ document.getElementById("filterKategori").onchange = function() {
               </div>
              ${(canToggleProduk() || canEditProduk() || canDeleteProduk()) ? `
               <div class="produk-actions">
-                ${canToggleProduk() ? `<button type="button" class="btn btn-secondary" style="${isOff ? 'background:var(--success);color:#fff;' : ''}" title="${isOff ? 'Aktifkan Produk di Kasir' : 'Nonaktifkan / Sembunyikan di Kasir'}" onclick="window.toggleProductStatus('${p.id}')"><i class="fas ${isOff ? 'fa-eye' : 'fa-eye-slash'}"></i></button>` : ''}
-                ${canEditProduk() ? `<button type="button" class="btn btn-secondary" title="Edit Produk" onclick="window.editProd('${p.id}')"><i class="fas fa-edit"></i><span>Edit</span></button>` : ''}
-                ${canDeleteProduk() ? `<button type="button" class="btn btn-danger" title="Hapus Produk" onclick="window.deleteProd('${p.id}')"><i class="fas fa-trash"></i><span>Hapus</span></button>` : ''}
+                ${canToggleProduk() ? `<button type="button" class="btn btn-secondary" style="${isOff ? 'background:var(--success);color:#fff;' : ''}" title="${isOff ? 'Aktifkan Produk di Kasir' : 'Nonaktifkan / Sembunyikan di Kasir'}" onclick="window.toggleProductStatus('${safePid}')"><i class="fas ${isOff ? 'fa-eye' : 'fa-eye-slash'}"></i></button>` : ''}
+                ${canEditProduk() ? `<button type="button" class="btn btn-secondary" title="Edit Produk" onclick="window.editProd('${safePid}')"><i class="fas fa-edit"></i><span>Edit</span></button>` : ''}
+                ${canDeleteProduk() ? `<button type="button" class="btn btn-danger" title="Hapus Produk" onclick="window.deleteProd('${safePid}')"><i class="fas fa-trash"></i><span>Hapus</span></button>` : ''}
               </div>
               ` : ''}
+            </div>
+          </div>
+        `;
+      }).join("");
+    } else {
+      grid.className = "produk-grid";
+      grid.innerHTML = filtered.map((p, idx) => {
+        const cat = categoriesList.find(c => c.id === p.categoryId);
+        const catName = cat ? cat.name : "Umum";
+        const isOff = p.status === "inactive";
+        const vis = getAutoCategoryVisual(cat || { name: catName }, fallbackColors[idx % fallbackColors.length], "pgrid_" + idx + "_");
+        const resellerText = p.resellerPrice
+          ? `<div class="produk-reseller">Reseller: ${formatRupiah(p.resellerPrice)}</div>`
+          : `<div class="produk-reseller" style="visibility:hidden;">-</div>`;
+        const stockBadgeText = p.isUnlimited ? "Unlimited ♾️" : `Stok: ${p.stock || 0}`;
+
+        const safePid = Utils.escapeHtml(String(p.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+        const safeName = Utils.escapeHtml(p.name || '');
+        const safeCatName = Utils.escapeHtml(catName || '');
+        const safeCode = Utils.escapeHtml(p.code || 'SKU-001');
+        const safeProdImg = /^https?:\/\//i.test(String(p.imageUrl || '')) ? Utils.escapeHtml(p.imageUrl) : '';
+        const safeCatImg = (cat && /^https?:\/\//i.test(String(cat.imageUrl || ''))) ? Utils.escapeHtml(cat.imageUrl) : '';
+        let imgEl = "";
+        let imgWrapStyle = "";
+        if (safeProdImg) {
+          imgEl = `<img src="${safeProdImg}" alt="${safeName}">`;
+        } else if (safeCatImg) {
+          imgEl = `<img src="${safeCatImg}" alt="${safeName}" style="object-fit:contain; padding:14px;">`;
+        } else {
+          imgWrapStyle = `background:${vis.bg};`;
+          imgEl = `<div style="width:58px;height:58px;display:flex;align-items:center;justify-content:center;">${vis.html.replace(/max-width:34px;max-height:34px;/g, "width:54px;height:54px;")}</div>`;
+        }
+
+        return `
+          <div class="produk-card" style="${isOff ? 'opacity:0.62; border-style:dashed;' : ''}">
+            <div class="produk-image" style="${imgWrapStyle}">
+              ${imgEl}
+              <span class="produk-status ${!isOff ? 'active' : 'inactive'}">${!isOff ? 'Aktif' : 'Nonaktif'}</span>
+              <span class="produk-stock-badge">${Utils.escapeHtml(stockBadgeText)}</span>
+            </div>
+            <div class="produk-info">
+              <div class="produk-name">${safeName}</div>
+              <div class="produk-code">${safeCatName} • ${safeCode}</div>
+              <div class="produk-price">Jual: ${formatRupiah(p.sellingPrice)}</div>
+              ${resellerText}
+            </div>
+            ${(canToggleProduk() || canEditProduk() || canDeleteProduk()) ? `
+            <div class="produk-actions">
+              ${canToggleProduk() ? `<button type="button" class="btn btn-secondary" style="flex:0 0 auto; padding:0.45rem 0.6rem; ${isOff ? 'background:var(--success);color:#fff;' : ''}" title="${isOff ? 'Aktifkan Produk di Kasir' : 'Nonaktifkan / Sembunyikan di Kasir'}" onclick="window.toggleProductStatus('${safePid}')"><i class="fas ${isOff ? 'fa-eye' : 'fa-eye-slash'}"></i></button>` : ''}
+              ${canEditProduk() ? `<button type="button" class="btn btn-secondary" onclick="window.editProd('${safePid}')"><i class="fas fa-edit"></i> Edit</button>` : ''}
+              ${canDeleteProduk() ? `<button type="button" class="btn btn-danger" onclick="window.deleteProd('${safePid}')"><i class="fas fa-trash"></i> Hapus</button>` : ''}
+            </div>
+            ` : ''}
             </div>
           </div>
         `;
