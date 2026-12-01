@@ -5561,18 +5561,22 @@ function renderProducts() {
       stockText = p.stock;
     }
     
+   const safeId = Utils.escapeHtml(String(p.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+    const safeName = Utils.escapeHtml(p.name || '');
+    const safeCode = Utils.escapeHtml(p.code || '');
+    const safeImg = /^https?:\/\//i.test(String(imageUrl || '')) ? Utils.escapeHtml(imageUrl) : '';
     return `
-  <div class="product-card" onclick="addToCart('${p.id}')" style="${p.stock <= 0 && !isUnlimited ? 'opacity:0.65;pointer-events:none;' : ''}">
+  <div class="product-card" onclick="addToCart('${safeId}')" style="${p.stock <= 0 && !isUnlimited ? 'opacity:0.65;pointer-events:none;' : ''}">
         <div class="product-card-image">
-          ${imageUrl
-            ? `<img src="${imageUrl}" alt="${p.name}" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='block';">${getProduct3DBoxSvg(p, 'display:none;')}`
+          ${safeImg
+            ? `<img src="${safeImg}" alt="${safeName}" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='block';">${getProduct3DBoxSvg(p, 'display:none;')}`
             : getProduct3DBoxSvg(p)}
-          <span class="product-stock-badge ${stockClass}">${stockText}</span>
+          <span class="product-stock-badge ${stockClass}">${Utils.escapeHtml(stockText)}</span>
         </div>
         <div class="product-card-info">
-          <div class="product-card-name">${p.name}</div>
+          <div class="product-card-name">${safeName}</div>
           <div class="product-card-price">${formatRupiah(displayPrice)}${resellerMode && hasResellerPrice ? '<small class="reseller-price-note">Harga reseller</small>' : ''}</div>
-          ${p.code ? `<div class="product-card-code">${p.code}</div>` : ''}
+          ${p.code ? `<div class="product-card-code">${safeCode}</div>` : ''}
         </div>
       </div>`;
   }).join('');
@@ -5709,18 +5713,22 @@ function renderCart() {
   }
 
   const allowEditCartPrice = canEditCartPriceKasir();
-  container.innerHTML = cart.map(item => `
+  container.innerHTML = cart.map(item => {
+    const safePid = Utils.escapeHtml(String(item.productId || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+    const safeItemName = Utils.escapeHtml(item.name || '');
+    const safeItemImg = /^https?:\/\//i.test(String(item.image || '')) ? Utils.escapeHtml(item.image) : '';
+    return `
     <div class="cart-item">
-      ${allowEditCartPrice ? `<button class="cart-item-edit" onclick="openEditCartModal('${item.productId}')" title="Edit">
+      ${allowEditCartPrice ? `<button class="cart-item-edit" onclick="openEditCartModal('${safePid}')" title="Edit">
         <i class="fas fa-pen"></i>
       </button>` : ''}
       <div class="cart-item-image">
-        ${item.image
-          ? `<img src="${item.image}" alt="${item.name}" style="width:100%;height:100%;object-fit:cover;">`
+        ${safeItemImg
+          ? `<img src="${safeItemImg}" alt="${safeItemName}" style="width:100%;height:100%;object-fit:cover;">`
           : `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:26px;height:26px;display:block;filter:drop-shadow(0 2px 3px rgba(5,150,105,0.28));"><path d="M24 5L42 14.5L24 24L6 14.5L24 5Z" fill="#6EE7B7"/><path d="M6 14.5L24 24V43L6 33.5V14.5Z" fill="#10B981"/><path d="M42 14.5L24 24V43L42 33.5V14.5Z" fill="#047857"/><path d="M15 9.8L33 19.3V26.5L28 24V21.7L10 12.2L15 9.8Z" fill="#FEF08A" fill-opacity="0.9"/></svg>`}
       </div>
       <div class="cart-item-details">
-        <div class="cart-item-name">${item.name}</div>
+        <div class="cart-item-name">${safeItemName}</div>
         <div class="cart-item-price">${formatRupiah(item.price)}</div>
         <div class="cart-item-actions">
           <button class="qty-btn" onclick="updateQty('${item.productId}', -1)">-</button>
@@ -5731,10 +5739,11 @@ function renderCart() {
         </div>
       </div>
       <div class="cart-item-total">${formatRupiah(item.total)}</div>
-      <button class="cart-item-remove" onclick="removeFromCart('${item.productId}')">
+      <button class="cart-item-remove" onclick="removeFromCart('${safePid}')">
         <i class="fas fa-times"></i>
       </button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
     // ===== UPDATE SUMMARY =====
@@ -6981,12 +6990,14 @@ document.getElementById('btnMinimizeCart').addEventListener('click', () => {
           c.name && c.name.toLowerCase().includes(val)
         );
         if (matches.length > 0) {
-          autocompleteBox.innerHTML = matches.map(c => `
-            <div class="autocomplete-item" onclick="window.selectCustomer('${c.name.replace(/'/g, "\\'")}')">
-              <div style="font-weight:500;">${c.name}</div>
-              ${c.phone ? `<div style="font-size:0.75rem;color:var(--text-muted);">${c.phone}</div>` : ''}
-            </div>
-          `).join('');
+          autocompleteBox.innerHTML = matches.map(c => {
+            const safeJsName = Utils.escapeHtml(String(c.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+            return `
+            <div class="autocomplete-item" onclick="window.selectCustomer('${safeJsName}')">
+              <div style="font-weight:500;">${Utils.escapeHtml(c.name || '')}</div>
+              ${c.phone ? `<div style="font-size:0.75rem;color:var(--text-muted);">${Utils.escapeHtml(c.phone)}</div>` : ''}
+            </div>`;
+          }).join('');
           autocompleteBox.style.display = 'block';
         } else {
           autocompleteBox.style.display = 'none';
@@ -8894,13 +8905,13 @@ function renderCustomerKasirList(list) {
   if (btnAddCust) btnAddCust.style.display = allowEditCust ? '' : 'none';
 
   container.innerHTML = list.slice(0, 50).map(c => {
-    const safeName = (c.name || '').replace(/'/g, "\\'");
-    const safePhone = (c.phone || '').replace(/'/g, "\\'");
+    const safeName = Utils.escapeHtml(String(c.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+    const safePhone = Utils.escapeHtml(String(c.phone || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
     return `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:0.55rem 0.75rem;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:0.75rem;gap:0.5rem;">
         <div style="min-width:0;flex:1;">
-          <div style="font-weight:700;font-size:0.82rem;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
-          <div style="font-family:monospace;font-size:0.8rem;color:var(--primary);font-weight:600;">${c.phone || '-'}</div>
+          <div style="font-weight:700;font-size:0.82rem;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${Utils.escapeHtml(c.name || '')}</div>
+          <div style="font-family:monospace;font-size:0.8rem;color:var(--primary);font-weight:600;">${Utils.escapeHtml(c.phone || '-')}</div>
         </div>
         <div style="display:flex;align-items:center;gap:0.3rem;flex-shrink:0;">
           <button type="button" class="btn btn-sm btn-outline" style="padding:0.35rem 0.6rem;font-size:0.75rem;" onclick="copyCustomerTokenKasir('${safePhone}')" title="Salin Nomor">
