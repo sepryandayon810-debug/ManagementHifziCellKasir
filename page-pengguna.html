@@ -1365,8 +1365,9 @@
 
     try {
       const snap = await db.collection("users").doc(uid).collection("login_history").get();
+      const safeEsc = (v) => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
       if (snap.empty) {
-        listEl.innerHTML = `<div style="text-align:center; padding: 2rem; color:var(--text-muted); font-size:0.85rem;">Belum ada catatan perangkat login untuk ${name}.</div>`;
+        listEl.innerHTML = `<div style="text-align:center; padding: 2rem; color:var(--text-muted); font-size:0.85rem;">Belum ada catatan perangkat login untuk ${safeEsc(name)}.</div>`;
         return;
       }
 
@@ -1389,8 +1390,8 @@
           <div style="padding: 0.85rem 1.25rem; border-bottom: 1px solid var(--border); display:flex; align-items:flex-start; gap:0.75rem;">
             <i class="fas fa-desktop" style="margin-top:3px; color:var(--primary);"></i>
             <div style="flex:1; font-size:0.82rem;">
-              <div style="font-weight:700; color:var(--text-main); word-break:break-all;">${d.userAgent || 'Browser / Perangkat Standar'}</div>
-              <div style="color:var(--text-muted); margin-top:2px;"><i class="far fa-clock"></i> ${timeStr}</div>
+              <div style="font-weight:700; color:var(--text-main); word-break:break-all;">${safeEsc(d.userAgent || 'Browser / Perangkat Standar')}</div>
+              <div style="color:var(--text-muted); margin-top:2px;"><i class="far fa-clock"></i> ${safeEsc(timeStr)}</div>
             </div>
           </div>
         `;
