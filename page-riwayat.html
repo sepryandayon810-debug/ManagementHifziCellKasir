@@ -881,7 +881,9 @@ const TYPE_ICONS = {
 
         let optionsHtml = '<option value="all">Semua Petugas</option>';
         filteredUsers.forEach(u => {
-          optionsHtml += `<option value="${u.name.toLowerCase()}">${u.name} (${u.role.toUpperCase()})</option>`;
+          const safeVal = Utils.escapeHtml(String(u.name || '').toLowerCase());
+          const safeLabel = Utils.escapeHtml(`${u.name || ''} (${String(u.role || '').toUpperCase()})`);
+          optionsHtml += `<option value="${safeVal}">${safeLabel}</option>`;
         });
         select.innerHTML = optionsHtml;
         currentUserName = 'all';
@@ -1653,30 +1655,31 @@ const TYPE_ICONS = {
               ? '<span class="transaction-type reseller"><i class="fas fa-store"></i> Reseller</span>'
               : '<span class="transaction-type ' + cat + '">' + (TYPE_LABELS[cat] || cat) + '</span>');
 
+          const safeTxId = Utils.escapeHtml(String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
           return `
-            <tr class="data-row" onclick="toggleDetail('${t.id}')" style="cursor:pointer;" title="Klik untuk melihat detail transaksi">
-              <td style="text-align:center;"><span class="transaction-sequence">${displaySeq}</span></td>
+            <tr class="data-row" onclick="toggleDetail('${safeTxId}')" style="cursor:pointer;" title="Klik untuk melihat detail transaksi">
+              <td style="text-align:center;"><span class="transaction-sequence">${Utils.escapeHtml(displaySeq)}</span></td>
               <td>
-                <div style="font-weight:700; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><i class="fas ${icon}" style="margin-right:.35rem;color:${isReseller ? '#7c3aed' : 'var(--primary)'};"></i>${ownerTag}${discountTag}${desc}</div>
-                ${isReseller ? `<div style="margin-top:2px;"><span class="reseller-counter-badge"><i class="fas fa-users"></i> ${konterName}</span></div>` : ''}
+                <div style="font-weight:700; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><i class="fas ${icon}" style="margin-right:.35rem;color:${isReseller ? '#7c3aed' : 'var(--primary)'};"></i>${ownerTag}${discountTag}${Utils.escapeHtml(desc)}</div>
+                ${isReseller ? `<div style="margin-top:2px;"><span class="reseller-counter-badge"><i class="fas fa-users"></i> ${Utils.escapeHtml(konterName)}</span></div>` : ''}
               </td>
-              <td style="white-space:nowrap; font-size:0.8rem;">${formatDateTime(t.waktu || t.timestamp)}</td>
+              <td style="white-space:nowrap; font-size:0.8rem;">${Utils.escapeHtml(formatDateTime(t.waktu || t.timestamp))}</td>
               <td>${typeBadgeHtml}</td>
-              <td class="hide-on-mobile">${(KasCore.getPaymentMethod(t) || 'tunai').toUpperCase()}</td>
+              <td class="hide-on-mobile">${Utils.escapeHtml((KasCore.getPaymentMethod(t) || 'tunai').toUpperCase())}</td>
               <td class="hide-on-mobile">
-                <div style="font-weight:600;">${t.userName || '-'}</div>
-                <span style="font-size:0.62rem;font-weight:800;padding:0.1rem 0.35rem;border-radius:4px;background:var(--bg-subtle);color:var(--text-muted);text-transform:uppercase;">${getTransactionRole(t)}</span>
+                <div style="font-weight:600;">${Utils.escapeHtml(t.userName || '-')}</div>
+                <span style="font-size:0.62rem;font-weight:800;padding:0.1rem 0.35rem;border-radius:4px;background:var(--bg-subtle);color:var(--text-muted);text-transform:uppercase;">${Utils.escapeHtml(getTransactionRole(t))}</span>
               </td>
               <td style="font-weight:800;color:var(--primary); white-space:nowrap;">${Utils.formatRupiah(amountValue)}</td>
               <td style="text-align:center; white-space:nowrap;" onclick="event.stopPropagation()">
-                <button class="btn btn-sm btn-secondary" onclick="printTransaction('${t.id}')" title="Cetak Struk" style="padding:0.25rem 0.45rem;"><i class="fas fa-print"></i></button>
-                ${canEditRiwayat() ? `<button class="btn btn-sm btn-secondary btn-edit" onclick="editTransaction('${t.id}')" title="Edit" style="padding:0.25rem 0.45rem;"><i class="fas fa-pen"></i></button>` : ''}
-                ${canDeleteRiwayat() ? `<button class="btn btn-sm btn-danger" onclick="deleteTransaction('${t.id}')" title="Hapus" style="padding:0.25rem 0.45rem;"><i class="fas fa-trash"></i></button>` : ''}
+                <button class="btn btn-sm btn-secondary" onclick="printTransaction('${safeTxId}')" title="Cetak Struk" style="padding:0.25rem 0.45rem;"><i class="fas fa-print"></i></button>
+                ${canEditRiwayat() ? `<button class="btn btn-sm btn-secondary btn-edit" onclick="editTransaction('${safeTxId}')" title="Edit" style="padding:0.25rem 0.45rem;"><i class="fas fa-pen"></i></button>` : ''}
+                ${canDeleteRiwayat() ? `<button class="btn btn-sm btn-danger" onclick="deleteTransaction('${safeTxId}')" title="Hapus" style="padding:0.25rem 0.45rem;"><i class="fas fa-trash"></i></button>` : ''}
               </td>
             </tr>
-            <tr class="detail-row" id="detail-${t.id}">
+            <tr class="detail-row" id="detail-${Utils.escapeHtml(t.id)}">
               <td colspan="8">
-                <div class="detail-panel" id="detail-panel-${t.id}"></div>
+                <div class="detail-panel" id="detail-panel-${Utils.escapeHtml(t.id)}"></div>
               </td>
             </tr>
           `;
@@ -1689,12 +1692,12 @@ const TYPE_ICONS = {
         const isOwnerTake = Boolean(t.isOwnerTake || (t.catatan && t.catatan.includes('[AMBIL OWNER]')) || (t.note && t.note.includes('[AMBIL OWNER]')));
         let html = `
           <div class="detail-panel-grid">
-            <div class="detail-panel-item"><div class="detail-panel-label">ID Transaksi</div><div class="detail-panel-value" style="font-family:monospace;">${t.id}</div></div>
+            <div class="detail-panel-item"><div class="detail-panel-label">ID Transaksi</div><div class="detail-panel-value" style="font-family:monospace;">${Utils.escapeHtml(t.id)}</div></div>
             <div class="detail-panel-item"><div class="detail-panel-label">Mode Harga</div><div class="detail-panel-value" style="color:${isReseller ? '#7c3aed' : 'var(--text-main)'};">${isReseller ? 'RESELLER (Harga Mitra)' : 'UMUM (Normal)'}</div></div>
-            ${isReseller ? `<div class="detail-panel-item"><div class="detail-panel-label">Nama Konter / Mitra</div><div class="detail-panel-value" style="color:#7c3aed;">${konterName}</div></div>` : ''}
-            <div class="detail-panel-item"><div class="detail-panel-label">Petugas / Kasir</div><div class="detail-panel-value">${t.userName || '-'}</div></div>
-            <div class="detail-panel-item"><div class="detail-panel-label">Metode Bayar</div><div class="detail-panel-value">${(KasCore.getPaymentMethod(t) || 'tunai').toUpperCase()}</div></div>
-            <div class="detail-panel-item"><div class="detail-panel-label">Catatan / Keterangan</div><div class="detail-panel-value">${t.note || t.catatan || '-'}</div></div>
+            ${isReseller ? `<div class="detail-panel-item"><div class="detail-panel-label">Nama Konter / Mitra</div><div class="detail-panel-value" style="color:#7c3aed;">${Utils.escapeHtml(konterName)}</div></div>` : ''}
+            <div class="detail-panel-item"><div class="detail-panel-label">Petugas / Kasir</div><div class="detail-panel-value">${Utils.escapeHtml(t.userName || '-')}</div></div>
+            <div class="detail-panel-item"><div class="detail-panel-label">Metode Bayar</div><div class="detail-panel-value">${Utils.escapeHtml((KasCore.getPaymentMethod(t) || 'tunai').toUpperCase())}</div></div>
+            <div class="detail-panel-item"><div class="detail-panel-label">Catatan / Keterangan</div><div class="detail-panel-value">${Utils.escapeHtml(t.note || t.catatan || '-')}</div></div>
             ${(t.discount > 0 || t.diskon > 0) ? `<div class="detail-panel-item"><div class="detail-panel-label">Potongan Diskon</div><div class="detail-panel-value" style="color:#dc2626;font-weight:700;">- ${Utils.formatRupiah(t.discount || t.diskon)}</div></div>` : ''}
             ${isOwnerTake ? `<div class="detail-panel-item"><div class="detail-panel-label">Status Ambil</div><div class="detail-panel-value" style="color:#b45309;font-weight:700;">Pengambilan Barang oleh Owner (Gratis / 100%)</div></div>` : ''}
 ${(KasCore.getCategory(t) === 'pembelian' || canViewRiwayatProfit()) ? `<div class="detail-panel-item"><div class="detail-panel-label">${KasCore.getCategory(t) === 'pembelian' ? 'Total Item' : 'Laba / Profit'}</div><div class="detail-panel-value" style="color:var(--success);">${KasCore.getCategory(t) === 'pembelian' ? (t.totalItem || (t.items ? t.items.length : 1)) + ' item' : Utils.formatRupiah(KasCore.calculateTransactionProfit(t))}</div></div>` : ''}          </div>
@@ -1712,8 +1715,8 @@ ${(KasCore.getCategory(t) === 'pembelian' || canViewRiwayatProfit()) ? `<div cla
                   const subtotal = i.total || (price * qty);
                   return `
                     <tr>
-                      <td>${i.name || i.productName || 'Barang'}</td>
-                      <td>${qty}</td>
+                      <td>${Utils.escapeHtml(i.name || i.productName || 'Barang')}</td>
+                      <td>${Utils.escapeHtml(qty)}</td>
                       <td>${Utils.formatRupiah(price)}</td>
                       <td>${Utils.formatRupiah(subtotal)}</td>
                     </tr>
