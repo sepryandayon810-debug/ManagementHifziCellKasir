@@ -1119,7 +1119,8 @@
     const container = document.getElementById('toastContainer');
     const toast = document.createElement('div');
     toast.className = 'toast ' + type;
-    toast.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':(type==='error'?'exclamation-circle':'info-circle')}"></i><span>${msg}</span>`;
+    toast.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':(type==='error'?'exclamation-circle':'info-circle')}"></i><span></span>`;
+    toast.querySelector('span').textContent = String(msg == null ? '' : msg);
     container.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);
   }
@@ -1455,6 +1456,7 @@
         for (let i = 0; i < entries.length; i += 400) {
           const batch = db.batch();
           entries.slice(i, i + 400).forEach(([id, val]) => {
+            if (colName === 'settings' && String(id) === 'supabase') return;
             const ref = db.collection(colName).doc(id);
             batch.set(ref, val);
           });
