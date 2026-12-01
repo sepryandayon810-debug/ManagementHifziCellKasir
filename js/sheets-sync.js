@@ -237,10 +237,22 @@ toast.innerHTML = '<i class="fas fa-' + iconClass + '"></i><span>' + msg + '</sp
     updateSheetsConfigUI(scriptUrl, sheetUrl, secretKey !== undefined ? secretKey : getSheetSecretKey(), false);
   }
 
+  function isSheetsPrivilegedRole() {
+    var r = String(window.__webposLastRole || window.currentUserRole || localStorage.getItem('webpos_user_role') || '').toLowerCase();
+    return r === 'owner' || r === 'developer';
+  }
+
   function loadSheetSettingsFromCloud() {
     if (__sheetsCloudLoaded || typeof window.db === 'undefined') return;
     var doRead = function () {
       if (__sheetsCloudLoaded) return;
+      if (!isSheetsPrivilegedRole()) {
+        try {
+          localStorage.removeItem('webpos_gas_webhook_url');
+          localStorage.removeItem('webpos_gas_secret_key');
+        } catch (e) {}
+        return;
+      }
       __sheetsCloudLoaded = true;
       window.db.collection('backup').doc('sheetsConfig').get().then(function (doc) {
         if (!doc.exists || !doc.data()) return;
@@ -275,7 +287,11 @@ toast.innerHTML = '<i class="fas fa-' + iconClass + '"></i><span>' + msg + '</sp
     loadSheetSettingsFromCloud();
   }
 
-  window.saveSheetSettings = async function () {
+ window.saveSheetSettings = async function () {
+    if (!isSheetsPrivilegedRole()) {
+      notifyToast('Hanya Owner atau Developer yang dapat mengubah konfigurasi Google Sheets.', 'error');
+      return;
+    }
     var scriptInput = document.getElementById('scriptUrlInput');
     var sheetInput = document.getElementById('sheetUrlInput');
     var secretInput = document.getElementById('sheetSecretInput');
