@@ -795,20 +795,22 @@
           return;
         }
 
-        tbody.innerHTML = rows.map((c, idx) => `
+        tbody.innerHTML = rows.map((c, idx) => {
+          const escJs = (v) => Utils.escapeHtml(String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+          return `
           <tr>
             <td style="color: var(--text-muted);">${idx + 1}</td>
-            <td><div style="font-weight: 600;">${c.name}</div></td>
-            <td style="font-family: monospace; font-weight: 600; color: var(--primary);">${c.phone || '-'}</td>
+            <td><div style="font-weight: 600;">${Utils.escapeHtml(c.name || '')}</div></td>
+            <td style="font-family: monospace; font-weight: 600; color: var(--primary);">${Utils.escapeHtml(c.phone || '-')}</td>
             <td>
               <div class="action-btns">
-                <button class="action-btn copy-btn" onclick="copyNumber('${c.phone || ''}')" title="Salin"><i class="fas fa-copy"></i> Salin</button>
-                ${(typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_hutang_edit', true, false)) ? `<button class="action-btn edit-btn" onclick="openCustomerModal('${c.id}', '${c.name.replace(/'/g, "\\'")}', '${c.phone || ''}')" title="Edit"><i class="fas fa-edit"></i></button>` : ''}
-                ${(typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_hutang_hapus', true, false)) ? `<button class="action-btn del-btn" onclick="openDeleteModal('${c.id}', '${c.name.replace(/'/g, "\\'")}')" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
+                <button class="action-btn copy-btn" onclick="copyNumber('${escJs(c.phone)}')" title="Salin"><i class="fas fa-copy"></i> Salin</button>
+                ${(typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_hutang_edit', true, false)) ? `<button class="action-btn edit-btn" onclick="openCustomerModal('${escJs(c.id)}', '${escJs(c.name)}', '${escJs(c.phone)}')" title="Edit"><i class="fas fa-edit"></i></button>` : ''}
+                ${(typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_hutang_hapus', true, false)) ? `<button class="action-btn del-btn" onclick="openDeleteModal('${escJs(c.id)}', '${escJs(c.name)}')" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
               </div>
             </td>
-          </tr>
-        `).join('');
+          </tr>`;
+        }).join('');
       }
 
       function filterTable() {
