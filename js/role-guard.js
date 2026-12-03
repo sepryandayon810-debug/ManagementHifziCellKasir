@@ -137,6 +137,7 @@
     ],
     "page-riwayat.html": [
       { key: "tab_riwayat_buku", selector: '.category-tab[data-category="buku_kasir"]' },
+      { key: "tab_riwayat_kalkulator", selector: '.category-tab[data-category="kalkulator_laci"]' },
       { key: "tab_riwayat_umum", selector: '.category-tab[data-category="penjualan"]' },
       { key: "tab_riwayat_reseller", selector: '.category-tab[data-category="reseller"]' },
       { key: "tab_riwayat_topup", selector: '.category-tab[data-category="topup_tarik"]' },
