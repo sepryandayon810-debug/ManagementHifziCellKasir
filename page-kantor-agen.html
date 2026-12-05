@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4f46e5">
-  <title>WebPOS - Kantor Agen &amp; Simulasi Alur Kerja</title>
+  <title>WebPOS - Kantor Agen 2D &amp; Simulasi Kerja</title>
   <script>
     (function(){
       document.documentElement.setAttribute("data-theme", localStorage.getItem("webpos_theme") || "light");
@@ -35,69 +35,49 @@
     *{ box-sizing:border-box; margin:0; padding:0; }
     body{ font-family:"Plus Jakarta Sans",sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
     .mono{ font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums; }
-    .topbar{ position:sticky; top:0; z-index:40; background:var(--card); border-bottom:1px solid var(--border); padding:.75rem 1rem; display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
-    .brand{ font-weight:800; font-size:1rem; color:var(--text); text-decoration:none; }
-    .nav{ display:flex; gap:.35rem; flex-wrap:wrap; }
-    .nav button,.btn{ font:inherit; cursor:pointer; border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:9px; padding:.5rem .8rem; font-size:.83rem; font-weight:700; display:inline-flex; align-items:center; gap:.4rem; transition:.15s; text-decoration:none; min-height:38px; }
-    .nav button.active,.btn-primary{ background:var(--primary); border-color:var(--primary); color:#fff; }
+    .topbar{ position:sticky; top:0; z-index:40; background:var(--card); border-bottom:1px solid var(--border); padding:.65rem 1rem; display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
+    .brand{ font-weight:800; font-size:1rem; color:var(--text); text-decoration:none; white-space:nowrap; }
+    .nav{ display:flex; gap:1.1rem; align-items:center; }
+    .nav button{ font:inherit; cursor:pointer; border:none; background:transparent; color:var(--muted); padding:.4rem 0; font-size:.86rem; font-weight:700; border-bottom:2px solid transparent; white-space:nowrap; transition:.15s; min-height:40px; }
+    .nav button.active{ color:var(--primary); border-bottom-color:var(--primary); }
+    .btn{ font:inherit; cursor:pointer; border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:9px; padding:.5rem .85rem; font-size:.83rem; font-weight:700; display:inline-flex; align-items:center; gap:.4rem; transition:.15s; text-decoration:none; min-height:40px; white-space:nowrap; }
+    .btn-primary{ background:var(--primary); border-color:var(--primary); color:#fff; }
     .btn:disabled{ opacity:.55; cursor:not-allowed; }
-    .wrap{ max-width:1120px; margin:0 auto; padding:1.2rem 1rem 3rem; }
-    .hero{ display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap; margin-bottom:1.1rem; }
-    .hero h1{ font-size:1.35rem; font-weight:800; letter-spacing:-.02em; }
-    .hero p{ color:var(--muted); font-size:.88rem; max-width:660px; margin-top:.2rem; }
+    .wrap{ max-width:1140px; margin:0 auto; padding:1.1rem 1rem 3rem; }
+    .hero{ display:flex; justify-content:space-between; align-items:flex-end; gap:.85rem; flex-wrap:wrap; margin-bottom:1rem; }
+    .hero h1{ font-size:clamp(1.25rem,2.4vw,1.6rem); font-weight:800; letter-spacing:-.02em; text-wrap:balance; }
+    .hero p{ color:var(--muted); font-size:.88rem; max-width:650px; margin-top:.2rem; }
+    .meta{ font-size:.78rem; color:var(--muted); margin-top:.35rem; display:flex; gap:.45rem; flex-wrap:wrap; }
     .panel{ background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:1rem; margin-bottom:1rem; }
     .tab{ display:none; } .tab.active{ display:block; }
-    .bar{ display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:.9rem; }
-    .group{ display:flex; gap:.35rem; flex-wrap:wrap; }
-    .seg{ font:inherit; cursor:pointer; border:1px solid var(--border); background:var(--sub); color:var(--text); border-radius:8px; padding:.45rem .72rem; font-size:.8rem; font-weight:700; min-height:36px; }
+    .bar{ display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:.85rem; }
+    .group{ display:flex; gap:.35rem; flex-wrap:wrap; align-items:center; }
+    .seg{ font:inherit; cursor:pointer; border:1px solid var(--border); background:var(--sub); color:var(--text); border-radius:8px; padding:.45rem .72rem; font-size:.8rem; font-weight:700; min-height:38px; white-space:nowrap; }
     .seg.active{ background:var(--primary); border-color:var(--primary); color:#fff; }
 
-    /* Denah Kantor Desktop */
-    .stage{ position:relative; width:100%; aspect-ratio:900/370; min-height:320px; background:var(--sub); border:1px solid var(--border); border-radius:var(--r); overflow:hidden; margin-bottom:1rem; }
-    .stage svg{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-    .route-base{ fill:none; stroke:var(--border); stroke-width:2.5; }
-    .route-active{ fill:none; stroke:var(--primary); stroke-width:3.5; stroke-dasharray:8 6; animation:dash 1s linear infinite; }
-    @keyframes dash{ to{ stroke-dashoffset:-28; } }
-    .desk{ position:absolute; transform:translate(-50%,-50%); width:178px; background:var(--card); border:1.5px solid var(--border); border-radius:11px; padding:.6rem .72rem; cursor:pointer; transition:.2s; }
-    .desk .id{ font-size:.7rem; font-weight:700; color:var(--muted); }
-    .desk .nm{ font-size:.83rem; font-weight:800; margin:.1rem 0; }
-    .desk .st{ font-size:.73rem; color:var(--muted); }
-    .desk.active{ border-color:var(--primary); box-shadow:0 0 0 4px var(--primary-ring); }
-    .desk.active .st{ color:var(--primary); font-weight:700; }
-    .desk.done{ border-color:var(--ok); }
-    .desk.done .st{ color:var(--ok); font-weight:700; }
-    .packet{ position:absolute; transform:translate(-50%,-50%); background:var(--primary); color:#fff; font-size:.72rem; font-weight:700; padding:.3rem .6rem; border-radius:8px; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .2s; box-shadow:0 6px 16px rgba(0,0,0,.18); z-index:10; }
-    .packet.show{ opacity:1; }
+    .canvas-frame{ position:relative; width:100%; border:1px solid var(--border); border-radius:var(--r); overflow:hidden; background:var(--sub); margin-bottom:1rem; }
+    #officeCanvas{ display:block; width:100%; height:auto; aspect-ratio:920/500; touch-action:manipulation; }
+    .canvas-hint{ display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap; padding:.5rem .8rem; border-top:1px solid var(--border); background:var(--card); font-size:.76rem; color:var(--muted); }
 
-    /* Alur Mobile */
-    .mflow{ display:none; flex-direction:column; gap:.45rem; margin-bottom:1rem; }
-    .mdesk{ background:var(--card); border:1.5px solid var(--border); border-radius:10px; padding:.7rem .85rem; cursor:pointer; }
-    .mdesk.active{ border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-ring); }
-    .mdesk.done{ border-color:var(--ok); }
-    .mconn{ padding-left:.9rem; font-size:.76rem; color:var(--muted); display:flex; align-items:center; gap:.4rem; }
-    .mconn.active{ color:var(--primary); font-weight:700; }
-
-    /* Inspector & Timeline */
     .grid2{ display:grid; grid-template-columns:1.25fr 1fr; gap:1rem; }
-    .kv{ display:grid; grid-template-columns:1fr; gap:.55rem; margin-top:.8rem; }
+    .kv{ display:grid; grid-template-columns:1fr; gap:.5rem; margin-top:.75rem; }
     .kv-box{ background:var(--sub); border:1px solid var(--border); border-radius:9px; padding:.6rem .75rem; font-size:.83rem; }
-    .kv-box b{ display:block; font-size:.72rem; text-transform:uppercase; color:var(--muted); margin-bottom:.15rem; }
+    .kv-box b{ display:block; font-size:.72rem; color:var(--muted); margin-bottom:.15rem; font-weight:700; }
     .tlist{ display:flex; flex-direction:column; gap:.45rem; }
-    .titem{ text-align:left; font:inherit; cursor:pointer; background:var(--sub); border:1px solid var(--border); border-radius:9px; padding:.55rem .75rem; color:var(--text); font-size:.82rem; }
+    .titem{ text-align:left; font:inherit; cursor:pointer; background:var(--sub); border:1px solid var(--border); border-radius:9px; padding:.58rem .75rem; color:var(--text); font-size:.82rem; min-height:44px; }
     .titem.active{ border-color:var(--primary); background:var(--primary-soft); }
     .titem.done{ border-color:var(--ok); }
 
-    /* Audit & SOP */
     .kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:.75rem; margin-bottom:1rem; }
     .kpi{ background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:.85rem; }
     .kpi .lb{ font-size:.76rem; color:var(--muted); font-weight:600; }
-    .kpi .vl{ font-size:1.2rem; font-weight:800; margin:.2rem 0; }
+    .kpi .vl{ font-size:1.18rem; font-weight:800; margin:.2rem 0; }
     .kpi .nt{ font-size:.74rem; color:var(--muted); }
     table{ width:100%; border-collapse:collapse; font-size:.82rem; }
     th,td{ text-align:left; padding:.55rem .45rem; border-bottom:1px solid var(--border); }
-    th{ font-size:.74rem; color:var(--muted); text-transform:uppercase; }
+    th{ font-size:.74rem; color:var(--muted); font-weight:700; }
     .ok{ color:var(--ok); font-weight:700; } .warn{ color:var(--warn); font-weight:700; } .err{ color:var(--err); font-weight:700; }
-    textarea.draft{ width:100%; min-height:220px; font-family:"JetBrains Mono",monospace; font-size:.78rem; padding:.75rem; border-radius:9px; border:1px solid var(--border); background:var(--sub); color:var(--text); resize:vertical; }
+    textarea.draft{ width:100%; min-height:210px; font-family:"JetBrains Mono",monospace; font-size:.78rem; padding:.75rem; border-radius:9px; border:1px solid var(--border); background:var(--sub); color:var(--text); resize:vertical; }
     .sopgrid{ display:grid; grid-template-columns:repeat(2,1fr); gap:.85rem; }
     .sopgrid ul{ padding-left:1.1rem; margin-top:.45rem; font-size:.83rem; color:var(--muted); }
     .sopgrid li{ margin-bottom:.25rem; }
@@ -106,7 +86,11 @@
     .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
 
     @media (max-width:860px){ .grid2,.kpis,.sopgrid{ grid-template-columns:1fr; } }
-    @media (max-width:740px){ .stage{ display:none; } .mflow{ display:flex; } }
+    @media (max-width:600px){
+      .topbar{ padding:.55rem .75rem; }
+      .nav{ gap:.85rem; }
+      #officeCanvas{ aspect-ratio:920/560; }
+    }
   </style>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
@@ -116,14 +100,14 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html">Kantor Agen Hifzi Cell</a>
-    <nav class="nav">
-      <button type="button" class="active" data-tab="simulasi">Simulasi Alur</button>
-      <button type="button" data-tab="audit">Audit Data Live</button>
+    <a class="brand" href="index.html">Kantor Hifzi Cell</a>
+    <nav class="nav" aria-label="Menu utama">
+      <button type="button" class="active" data-tab="simulasi">Kantor Hidup</button>
+      <button type="button" data-tab="audit">Audit Live</button>
       <button type="button" data-tab="sop">Daftar SOP</button>
     </nav>
     <div class="group">
-      <button type="button" class="btn" id="btnTheme" aria-label="Ganti Tema"><i class="fas fa-moon"></i></button>
+      <button type="button" class="btn" id="btnTheme" aria-label="Ganti tema"><i class="fas fa-moon"></i></button>
       <a class="btn" href="index.html">Dashboard</a>
     </div>
   </header>
@@ -131,17 +115,19 @@
   <main class="wrap">
     <section class="hero">
       <div>
-        <h1>Pusat Kerja Multi-Agen WebPOS</h1>
-        <p>Simulasi animasi alur kerja 5 divisi kantor Hifzi Cell, audit data baca-saja (tidak mengubah database), dan buku SOP resmi tiap divisi.</p>
+        <h1>Simulasi Kantor Multi-Agen WebPOS</h1>
+        <p>Saksikan 5 staf divisi bekerja di meja masing-masing, mengetik di komputer, dan saling mengantar dokumen secara langsung layaknya sebuah kantor nyata.</p>
+        <div class="meta">
+          <span>5 Staf Divisi</span><span>·</span><span>Animasi 2D Interaktif</span><span>·</span><span>Mode Aman Tanpa Ubah Data</span>
+        </div>
       </div>
       <button type="button" class="btn btn-primary" id="btnQuickRun"><i class="fas fa-play"></i> Putar Simulasi</button>
     </section>
 
-    <!-- TAB 1: SIMULASI ANIMASI -->
     <section class="tab active" id="tab-simulasi">
       <div class="panel">
         <div class="bar">
-          <div class="group">
+          <div class="group" role="tablist" aria-label="Pilih skenario">
             <button type="button" class="seg active" data-sc="laci">Audit Selisih Laci</button>
             <button type="button" class="seg" data-sc="produk">Tambah Barang Baru</button>
             <button type="button" class="seg" data-sc="rilis">Rilis &amp; Patch Kode</button>
@@ -149,36 +135,22 @@
           </div>
           <div class="group">
             <button type="button" class="btn btn-primary" id="btnPlay"><i class="fas fa-play"></i> Putar</button>
-            <button type="button" class="btn" id="btnPrev" title="Sebelumnya"><i class="fas fa-backward-step"></i></button>
-            <button type="button" class="btn" id="btnNext" title="Berikutnya"><i class="fas fa-forward-step"></i></button>
-            <button type="button" class="btn" id="btnReset" title="Ulang"><i class="fas fa-rotate-left"></i></button>
+            <button type="button" class="btn" id="btnPrev" aria-label="Langkah sebelumnya"><i class="fas fa-backward-step"></i></button>
+            <button type="button" class="btn" id="btnNext" aria-label="Langkah berikutnya"><i class="fas fa-forward-step"></i></button>
+            <button type="button" class="btn" id="btnReset" aria-label="Ulang simulasi"><i class="fas fa-rotate-left"></i></button>
             <button type="button" class="seg" data-spd="0.75">0.75x</button>
             <button type="button" class="seg active" data-spd="1">1x</button>
             <button type="button" class="seg" data-spd="1.5">1.5x</button>
           </div>
         </div>
 
-        <!-- Denah Desktop -->
-        <div class="stage" id="stage">
-          <svg viewBox="0 0 900 370" id="routeSvg" preserveAspectRatio="none">
-            <path class="route-base" d="M120 185 Q220 90 340 88"/>
-            <path class="route-base" d="M120 185 Q220 280 340 282"/>
-            <path class="route-base" d="M340 88 Q365 185 340 282"/>
-            <path class="route-base" d="M340 88 Q465 95 570 185"/>
-            <path class="route-base" d="M340 282 Q465 275 570 185"/>
-            <path class="route-base" d="M570 185 L780 185"/>
-            <path class="route-active" id="activePath" d=""/>
-          </svg>
-          <div class="desk" data-ag="01" style="left:13.3%;top:50%;"><div class="id mono">DIVISI 01</div><div class="nm">Manajer Proyek</div><div class="st">Siaga</div></div>
-          <div class="desk" data-ag="02" style="left:37.8%;top:23.8%;"><div class="id mono">DIVISI 02</div><div class="nm">Akuntan KasCore</div><div class="st">Siaga</div></div>
-          <div class="desk" data-ag="03" style="left:37.8%;top:76.2%;"><div class="id mono">DIVISI 03</div><div class="nm">Kasir &amp; Produk</div><div class="st">Siaga</div></div>
-          <div class="desk" data-ag="04" style="left:63.3%;top:50%;"><div class="id mono">DIVISI 04</div><div class="nm">QA &amp; Keamanan</div><div class="st">Siaga</div></div>
-          <div class="desk" data-ag="05" style="left:86.7%;top:50%;"><div class="id mono">DIVISI 05</div><div class="nm">Admin Rilis</div><div class="st">Siaga</div></div>
-          <div class="packet" id="packet"><i class="fas fa-file-lines"></i> <span id="packetTxt">Dokumen</span></div>
+        <div class="canvas-frame">
+          <canvas id="officeCanvas" width="920" height="500" aria-label="Animasi 2D ruangan kantor dengan 5 staf divisi bekerja"></canvas>
+          <div class="canvas-hint">
+            <span id="liveActionText">Ketuk salah satu staf di ruangan atau tekan Putar untuk melihat mereka bekerja.</span>
+            <span class="mono" id="liveStepBadge">Langkah 1 / 5</span>
+          </div>
         </div>
-
-        <!-- Alur Mobile -->
-        <div class="mflow" id="mflow"></div>
 
         <div class="grid2">
           <div class="panel" style="margin:0;">
@@ -187,22 +159,21 @@
             <p style="font-size:.86rem;color:var(--muted);" id="stepDesc">-</p>
             <div class="kv">
               <div class="kv-box"><b>Masukan (Input)</b><span id="stepIn">-</span></div>
-              <div class="kv-box"><b>Pengecekan Divisi</b><span id="stepChk">-</span></div>
+              <div class="kv-box"><b>Pekerjaan Staf</b><span id="stepChk">-</span></div>
               <div class="kv-box"><b>Serah-Terima (Output)</b><span id="stepOut">-</span></div>
             </div>
           </div>
           <div class="panel" style="margin:0;">
-            <div style="font-size:.85rem;font-weight:800;margin-bottom:.6rem;">Urutan Kerja Skenario</div>
+            <div style="font-size:.88rem;font-weight:800;margin-bottom:.6rem;">Alur Kerja Skenario</div>
             <div class="tlist" id="tlist"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: AUDIT LIVE READ-ONLY -->
     <section class="tab" id="tab-audit">
       <div class="panel">
-        <div class="bar" style="margin-bottom:.25rem;">
+        <div class="bar" style="margin-bottom:.2rem;">
           <div>
             <strong style="font-size:.95rem;">Audit Data Toko Live (100% Baca-Saja)</strong>
             <div id="liveAuthHint" style="font-size:.8rem;color:var(--muted);">Memeriksa sesi login WebPOS...</div>
@@ -225,7 +196,7 @@
           <div style="overflow-x:auto;">
             <table>
               <thead><tr><th>Produk</th><th>Temuan</th><th>Info</th></tr></thead>
-              <tbody id="auditBody"><tr><td colspan="3" style="color:var(--muted);">Klik "Jalankan Audit" untuk cek data toko secara baca-saja.</td></tr></tbody>
+              <tbody id="auditBody"><tr><td colspan="3" style="color:var(--muted);">Klik "Jalankan Audit" untuk memeriksa data toko secara baca-saja.</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -237,236 +208,426 @@
       </div>
     </section>
 
-    <!-- TAB 3: SOP DIVISI -->
     <section class="tab" id="tab-sop">
       <div class="sopgrid" id="sopGrid"></div>
-      <div class="guard"><strong>Aturan Keras Kantor:</strong> SOP resmi tersimpan di folder <span class="mono">.github/skills/hifzi-office/</span>. Tidak ada data produksi yang boleh diubah otomatis tanpa perintah Owner.</div>
+      <div class="guard"><strong>Aturan Keras Kantor:</strong> SOP resmi tersimpan di folder <span class="mono">.github/skills/hifzi-office/</span>. Tidak ada data produksi yang boleh diubah otomatis tanpa persetujuan Owner.</div>
     </section>
   </main>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
   (function(){
     "use strict";
     var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); };
     var rp = function(n){ var v=Math.round(Number(n)||0); return (v<0?"-Rp ":"Rp ")+Math.abs(v).toLocaleString("id-ID"); };
-    var tmr=null;
-    function toast(m){ var e=document.getElementById("toast"); e.textContent=m; e.classList.add("show"); clearTimeout(tmr); tmr=setTimeout(function(){ e.classList.remove("show"); },2500); }
+    var toastTimer = null;
+    function toast(m){ var e=document.getElementById("toast"); e.textContent=m; e.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){ e.classList.remove("show"); },2500); }
 
-    // Theme
-    var bTheme=document.getElementById("btnTheme");
+    var bTheme = document.getElementById("btnTheme");
     function syncTheme(){ var d=document.documentElement.getAttribute("data-theme")==="dark"; bTheme.innerHTML=d?'<i class="fas fa-sun"></i>':'<i class="fas fa-moon"></i>'; }
     syncTheme();
-    bTheme.onclick=function(){ var n=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark"; document.documentElement.setAttribute("data-theme",n); try{localStorage.setItem("webpos_theme",n);}catch(e){} syncTheme(); };
+    bTheme.onclick = function(){ var n=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark"; document.documentElement.setAttribute("data-theme",n); try{localStorage.setItem("webpos_theme",n);}catch(e){} syncTheme(); };
 
-    // Tabs
     document.querySelectorAll(".nav button").forEach(function(b){
-      b.onclick=function(){
+      b.onclick = function(){
         document.querySelectorAll(".nav button").forEach(function(x){ x.classList.toggle("active",x===b); });
         document.querySelectorAll(".tab").forEach(function(t){ t.classList.toggle("active",t.id==="tab-"+b.dataset.tab); });
       };
     });
 
     var DIVS = [
-      {id:"01",name:"Manajer Proyek",file:"SKILL.md",role:"Menerima permintaan Owner, memecah tugas, dan menunjuk divisi terkait.",checks:["Bedakan cek/diagnosis vs simulasi vs patch kode.","Jaga file sistem AI Studio agar tidak tertimpa.","Wajib konfirmasi sebelum ubah data produksi."]},
-      {id:"02",name:"Akuntan KasCore",file:"DIVISI-AKUNTAN-KASCORE.md",role:"Menjaga rumus laci, modal awal, top up, tarik tunai, hutang, dan pembelian sinkron.",checks:["Gunakan js/kas-core.js sebagai sumber tunggal.","Kecualikan transaksi void & pisahkan QRIS/Transfer.","Pakai tanggal lokal perangkat & scope role yang tepat."]},
-      {id:"03",name:"Kasir & Produk",file:"DIVISI-KASIR-PRODUK.md",role:"Menjaga katalog, kategori aktif, input restock, margin jual, dan cache lintas HP.",checks:["Sembunyikan kategori inactive di dropdown & urutkan A-Z.","Bersihkan 3 lapis cache produk & pangkas base64 > 4KB.","Deteksi harga rugi, tanpa kategori, dan stok menipis."]},
-      {id:"04",name:"QA & Keamanan",file:"DIVISI-QA-KEAMANAN.md",role:"Memverifikasi RoleGuard, tampilan HP/desktop, anti-XSS, dan security-audit.",checks:["Sinkronkan izin menu/tab di js/role-guard.js & page-pengguna.html.","Escape data dinamis pakai Utils.escapeHtml.","Cek mode gelap/terang, mobile, dan kondisi offline."]},
-      {id:"05",name:"Admin Rilis",file:"DIVISI-RILIS-PATCH.md",role:"Menjalankan cek sintaks, bump versi sw.js, dan menyusun panduan patch.",checks:["Pastikan 0 error sintaks pada semua JS & inline HTML.","Naikkan CACHE_NAME di sw.js setiap ada perubahan file.","Kirim ringkasan jelas dan siap tempel ke Owner."]}
+      {id:"01",name:"Manajer Proyek",staff:"Pak Budi",x:175,y:175,shirt:"#1d4ed8",hair:"#1e293b",skin:"#f5cba7",glasses:true,file:"SKILL.md",role:"Menerima permintaan Owner, membagi tugas, dan menjaga batas aman.",checks:["Bedakan cek/diagnosis vs simulasi vs patch file.","Jaga file sistem AI Studio agar tidak tertimpa.","Wajib konfirmasi sebelum ubah data produksi."]},
+      {id:"02",name:"Akuntan KasCore",staff:"Mbak Sari",x:460,y:165,shirt:"#059669",hair:"#3b2314",skin:"#f7d4b2",glasses:false,file:"DIVISI-AKUNTAN-KASCORE.md",role:"Menjaga rumus laci, modal awal, top up, tarik tunai, hutang, dan pembelian sinkron.",checks:["Gunakan js/kas-core.js sebagai sumber tunggal.","Kecualikan transaksi void & pisahkan QRIS/Transfer.","Pakai tanggal lokal perangkat & scope role yang tepat."]},
+      {id:"03",name:"Kasir & Produk",staff:"Mas Dimas",x:745,y:175,shirt:"#d97706",hair:"#1f2937",skin:"#eebc91",glasses:false,file:"DIVISI-KASIR-PRODUK.md",role:"Menjaga katalog, kategori aktif, input restock, margin jual, dan cache antar-HP.",checks:["Sembunyikan kategori inactive di dropdown & urutkan A-Z.","Bersihkan 3 lapis cache produk & pangkas base64 > 4KB.","Deteksi harga rugi, tanpa kategori, dan stok menipis."]},
+      {id:"04",name:"QA & Keamanan",staff:"Mbak Rina",x:305,y:375,shirt:"#6d28d9",hair:"#271710",skin:"#f5cba7",glasses:true,file:"DIVISI-QA-KEAMANAN.md",role:"Memverifikasi RoleGuard, tampilan HP/desktop, anti-XSS, dan security-audit.",checks:["Sinkronkan izin menu/tab di js/role-guard.js & page-pengguna.html.","Escape data dinamis pakai Utils.escapeHtml.","Cek mode gelap/terang, mobile, dan kondisi offline."]},
+      {id:"05",name:"Admin Rilis",staff:"Mas Fajar",x:625,y:375,shirt:"#0d9488",hair:"#111827",skin:"#e8b58a",glasses:false,file:"DIVISI-RILIS-PATCH.md",role:"Menjalankan cek sintaks, bump versi sw.js, dan menyusun panduan patch.",checks:["Pastikan 0 error sintaks pada semua JS & inline HTML.","Naikkan CACHE_NAME di sw.js setiap ada perubahan file.","Kirim ringkasan jelas dan siap tempel ke Owner."]}
     ];
 
     document.getElementById("sopGrid").innerHTML = DIVS.map(function(d){
-      return '<div class="panel" style="margin:0;"><div style="display:flex;justify-content:space-between;gap:.5rem;"><strong>Divisi '+d.id+' — '+esc(d.name)+'</strong><span class="mono" style="font-size:.74rem;color:var(--muted);">'+esc(d.file)+'</span></div><p style="font-size:.83rem;margin-top:.3rem;">'+esc(d.role)+'</p><ul>'+d.checks.map(function(c){return '<li>'+esc(c)+'</li>';}).join("")+'</ul></div>';
+      return '<div class="panel" style="margin:0;"><div style="display:flex;justify-content:space-between;gap:.5rem;"><strong>Divisi '+d.id+' · '+esc(d.name)+' ('+esc(d.staff)+')</strong><span class="mono" style="font-size:.74rem;color:var(--muted);">'+esc(d.file)+'</span></div><p style="font-size:.83rem;margin-top:.3rem;">'+esc(d.role)+'</p><ul>'+d.checks.map(function(c){return '<li>'+esc(c)+'</li>';}).join("")+'</ul></div>';
     }).join("");
 
-    var POS = {"01":[120,185],"02":[340,88],"03":[340,282],"04":[570,185],"05":[780,185]};
     var SCENARIOS = {
       laci:[
-        {ag:"01",fr:null,pk:"Perintah Audit",t:"Terima Permintaan Cek Laci",d:"Owner meminta pemeriksaan penyebab selisih uang di laci.",in:"Tanggal lokal + role petugas",chk:"Tetapkan mode baca-saja tanpa ubah transaksi",out:"Kirim tugas ke Divisi 02 (Akuntan KasCore)"},
-        {ag:"02",fr:"01",pk:"Mutasi KasCore",t:"Hitung Urut Arus Kas",d:"Susun modal awal, penjualan tunai, tarik tunai, top up, bayar hutang, dan kas masuk/keluar.",in:"Koleksi modal & transactions hari ini",chk:"Kecualikan void & QRIS/Transfer; pakai rumus KasCore",out:"Saldo sistem diteruskan ke Divisi 03"},
-        {ag:"03",fr:"02",pk:"Cek Pembelian",t:"Cocokkan Pembelian Potong Kas",d:"Periksa apakah ada pembelian restock yang dicentang potong saldo kasir.",in:"Daftar pembelian hari ini",chk:"Pisahkan pembelian potong kas vs non-kas/saldo konter",out:"Temuan gabungan diteruskan ke Divisi 04"},
-        {ag:"04",fr:"03",pk:"Verifikasi Role",t:"Pastikan Scope Kasir/Admin",d:"Cek apakah tampilan filter role cocok dengan data yang sedang dihitung.",in:"Status RoleGuard & akun aktif",chk:"Pastikan Kasir hanya lihat shift sendiri",out:"Teruskan hasil terverifikasi ke Divisi 05"},
-        {ag:"05",fr:"04",pk:"Rekap Audit",t:"Susun Laporan Selisih",d:"Rangkum angka sistem vs laci fisik dan poin penyebab yang paling mungkin.",in:"Hasil audit lintas divisi",chk:"Format ringkas siap kirim ke Owner",out:"Laporan akhir diterima Owner"}
+        {ag:"01",fr:null,pk:"Perintah Audit",say:"Cek selisih laci!",t:"Terima Permintaan Cek Laci",d:"Pak Budi menerima laporan selisih kas laci harian dari Owner dan menugaskan audit aman.",in:"Tanggal lokal + role petugas",chk:"Tetapkan mode baca-saja tanpa mengubah transaksi",out:"Utus kurir membawa berkas ke Mbak Sari (Akuntan)"},
+        {ag:"02",fr:"01",pk:"Mutasi KasCore",say:"Hitung KasCore...",t:"Hitung Urut Arus Kas",d:"Mbak Sari menghitung modal awal, penjualan tunai, tarik tunai, top up, bayar hutang, dan kas masuk/keluar.",in:"Koleksi modal & transactions hari ini",chk:"Kecualikan void & QRIS/Transfer; pakai rumus KasCore",out:"Kirim angka saldo sistem ke Mas Dimas (Produk)"},
+        {ag:"03",fr:"02",pk:"Cek Pembelian",say:"Cek restock kas!",t:"Cocokkan Pembelian Potong Kas",d:"Mas Dimas mengecek pembelian restock yang dicentang kurangi saldo kasir.",in:"Daftar pembelian hari ini",chk:"Pisahkan pembelian potong kas vs non-kas/saldo konter",out:"Serahkan daftar temuan ke Mbak Rina (QA)"},
+        {ag:"04",fr:"03",pk:"Verifikasi Role",say:"Cek scope role...",t:"Pastikan Scope Kasir/Admin",d:"Mbak Rina memastikan filter role & hak akses cocok dengan petugas shift.",in:"Status RoleGuard & akun aktif",chk:"Pastikan Kasir hanya menghitung shift miliknya sendiri",out:"Kirim hasil terverifikasi ke Mas Fajar (Rilis)"},
+        {ag:"05",fr:"04",pk:"Rekap Audit",say:"Laporan siap!",t:"Susun Laporan Selisih",d:"Mas Fajar merangkum saldo sistem vs uang fisik dan daftar dugaan penyebab selisih.",in:"Hasil audit lintas divisi",chk:"Format ringkas siap kirim ke WA/Telegram Owner",out:"Laporan akhir diterima Owner"}
       ],
       produk:[
-        {ag:"01",fr:null,pk:"Input Barang Baru",t:"Terima Laporan Produk Baru",d:"Kasir menambahkan produk baru dari modal Pembelian/Restock.",in:"Nama, kategori, harga modal, harga jual, stok",chk:"Tentukan keterlibatan Divisi 03, 02, 04, 05",out:"Teruskan ke Divisi 03 (Kasir & Produk)"},
-        {ag:"03",fr:"01",pk:"Cek Kategori & Cache",t:"Validasi Kategori & Bersihkan Cache",d:"Pastikan kategori aktif, dokumen produk lengkap, dan 3 lapis cache diperbarui.",in:"Data produk & daftar kategori aktif",chk:"Sembunyikan kategori inactive; pangkas base64 > 4KB",out:"Kirim dampak pembelian ke Divisi 02"},
-        {ag:"02",fr:"03",pk:"Cek Potong Kas",t:"Verifikasi Dampak Saldo Laci",d:"Cek apakah pembelian barang baru mengurangi kas laci atau hanya tambah stok.",in:"Flag pengaruhi_kas_global",chk:"Saldo laci hanya berubah bila potong kasir aktif",out:"Teruskan ke Divisi 04 untuk cek kualitas"},
-        {ag:"04",fr:"02",pk:"QA Tampilan",t:"Uji Tampilan Daftar Kasir",d:"Pastikan barang langsung muncul di kategori yang benar di HP & desktop.",in:"Grid kategori & pencarian Kasir",chk:"Cek escapeHtml & refresh latar belakang",out:"Lolos QA, teruskan ke Divisi 05"},
-        {ag:"05",fr:"04",pk:"Konfirmasi Rilis",t:"Verifikasi Sintaks & Versi SW",d:"Jika ada patch kode, pastikan 0 error sintaks dan naikkan versi sw.js.",in:"File perubahan (jika ada)",chk:"Cek node/vm.Script & CACHE_NAME",out:"Siap dipakai seluruh kasir"}
+        {ag:"01",fr:null,pk:"Input Barang",say:"Ada barang baru!",t:"Terima Laporan Produk Baru",d:"Pak Budi menerima laporan input barang baru dari modal Pembelian Kasir.",in:"Nama, kategori, harga modal, harga jual, stok",chk:"Tentukan keterlibatan Divisi Produk, Akuntan, QA, Rilis",out:"Kirim berkas ke Mas Dimas (Kasir & Produk)"},
+        {ag:"03",fr:"01",pk:"Cek Kategori",say:"Bersihkan cache!",t:"Validasi Kategori & Sinkron Cache",d:"Mas Dimas memastikan kategori aktif, skema produk lengkap, dan 3 lapis cache diperbarui.",in:"Data produk & daftar kategori aktif",chk:"Sembunyikan kategori inactive; pangkas base64 > 4KB",out:"Kirim catatan pembelian ke Mbak Sari (Akuntan)"},
+        {ag:"02",fr:"03",pk:"Cek Potong Kas",say:"Cek dampak laci...",t:"Verifikasi Dampak Saldo Laci",d:"Mbak Sari mengecek apakah pembelian barang baru mengurangi kas laci atau hanya tambah stok.",in:"Flag pengaruhi_kas_global",chk:"Saldo laci hanya berkurang bila potong kasir dicentang",out:"Kirim hasil cek ke Mbak Rina (QA)"},
+        {ag:"04",fr:"02",pk:"QA Tampilan",say:"Cek list kasir!",t:"Uji Tampilan Daftar Kasir",d:"Mbak Rina memastikan barang langsung muncul di kategori yang benar di HP & desktop.",in:"Grid kategori & pencarian Kasir",chk:"Cek escapeHtml & refresh latar belakang",out:"Lolos QA, kirim ke Mas Fajar (Admin Rilis)"},
+        {ag:"05",fr:"04",pk:"Rilis Aman",say:"0 error, siap!",t:"Verifikasi Sintaks & Versi SW",d:"Mas Fajar memastikan 0 error sintaks dan menaikkan versi sw.js bila ada patch.",in:"File perubahan aplikasi",chk:"Cek node/vm.Script & CACHE_NAME",out:"Siap digunakan seluruh kasir"}
       ],
       rilis:[
-        {ag:"01",fr:null,pk:"Permintaan Patch",t:"Klasifikasi Ruang Lingkup",d:"Owner meminta perbaikan kode atau penambahan fitur baru.",in:"Deskripsi kendala / fitur",chk:"Tentukan file target minimal agar tidak regresi",out:"Bagikan tugas ke Divisi 02 & 03"},
-        {ag:"02",fr:"01",pk:"Aturan KasCore",t:"Kunci Konsistensi Keuangan",d:"Pastikan perubahan tidak memutus rumus kas laci di halaman lain.",in:"js/kas-core.js & halaman kas",chk:"Cek sinkronisasi index, kasir, kas, closing",out:"Teruskan ke Divisi 03"},
-        {ag:"03",fr:"02",pk:"Sinkron Stok/Cache",t:"Jaga Kompatibilitas Data & Offline",d:"Pastikan cache offline dan tampilan produk tetap normal.",in:"js/db-offline.js & katalog",chk:"Cek fallback offline & batas localStorage",out:"Teruskan ke Divisi 04"},
-        {ag:"04",fr:"03",pk:"Audit Keamanan",t:"Cek RoleGuard, XSS & Mobile",d:"Audit izin menu/tab baru, validasi input, dan tampilan layar HP.",in:"js/role-guard.js & DOM render",chk:"0 celah XSS, 0 window.alert, responsif HP",out:"Teruskan ke Divisi 05"},
-        {ag:"05",fr:"04",pk:"Panduan Patch",t:"Cek Sintaks, Bump SW & Lapor",d:"Jalankan cek sintaks JS/HTML, naikkan versi sw.js, dan buat panduan patch.",in:"Semua file yang disentuh",chk:"0 error sintaks & build lulus",out:"Patch siap diterapkan ke GitHub"}
+        {ag:"01",fr:null,pk:"Tugas Patch",say:"Bagi tugas patch!",t:"Klasifikasi Ruang Lingkup",d:"Pak Budi memecah permintaan perbaikan kode menjadi daftar file minimal agar stabil.",in:"Deskripsi kendala / fitur baru",chk:"Tentukan target bedah tanpa merusak halaman lain",out:"Bagikan tugas ke Akuntan & Produk"},
+        {ag:"02",fr:"01",pk:"Aturan KasCore",say:"Kunci rumus kas!",t:"Jaga Konsistensi Keuangan",d:"Mbak Sari memastikan patch tidak memutus rumus kas laci di seluruh halaman.",in:"js/kas-core.js & halaman kas",chk:"Cek sinkronisasi index, kasir, kas, closing",out:"Serahkan persetujuan kas ke Mas Dimas"},
+        {ag:"03",fr:"02",pk:"Cek Stok/Cache",say:"Cek mode offline!",t:"Jaga Kompatibilitas Katalog",d:"Mas Dimas memeriksa cache offline dan keamanan penyimpanan localStorage.",in:"js/db-offline.js & katalog",chk:"Cek fallback offline & batas kuota browser",out:"Kirim paket perubahan ke Mbak Rina (QA)"},
+        {ag:"04",fr:"03",pk:"Audit QA",say:"Cek XSS & HP!",t:"Audit RoleGuard, XSS & Mobile",d:"Mbak Rina memeriksa izin role, anti-XSS, dan tampilan HP tanpa overflow.",in:"js/role-guard.js & DOM render",chk:"0 celah XSS, 0 window.alert, responsif HP",out:"Lolos QA, kirim ke Mas Fajar (Rilis)"},
+        {ag:"05",fr:"04",pk:"Panduan Patch",say:"Build lulus!",t:"Cek Sintaks, Bump SW & Lapor",d:"Mas Fajar menjalankan verifikasi build/lint, bump sw.js, dan menulis panduan patch.",in:"Semua file yang diubah",chk:"0 error sintaks & build lulus",out:"Patch siap diunggah ke GitHub"}
       ],
       closing:[
-        {ag:"01",fr:null,pk:"Perintah Closing",t:"Mulai Rekap Tutup Shift",d:"Kasir/Owner bersiap menutup shift harian dan mencocokkan uang fisik.",in:"Shift aktif & tanggal lokal",chk:"Aktifkan alur hitung laci, stok, dan laporan",out:"Kirim ke Divisi 02"},
-        {ag:"02",fr:"01",pk:"Hitung Laci",t:"Rekap Total Tunai & Non-Tunai",d:"Jumlahkan modal, penjualan tunai, QRIS, top up, tarik tunai, dan kas keluar.",in:"Semua transaksi aktif shift",chk:"Cocokkan dengan kalkulator laci resmi",out:"Kirim ringkasan ke Divisi 03"},
-        {ag:"03",fr:"02",pk:"Cek Stok Kritis",t:"Catat Barang Habis / Menipis",d:"Kumpulkan daftar produk fisik dengan stok <= 5 untuk rencana belanja besok.",in:"Koleksi products aktif",chk:"Abaikan produk unlimited / nonaktif",out:"Teruskan ke Divisi 05"},
-        {ag:"05",fr:"03",pk:"Rekap Harian WA",t:"Susun Ringkasan Closing",d:"Gabungkan saldo laci, stok menipis, dan piutang aktif ke format pesan WA.",in:"Data audit lintas divisi",chk:"Ringkas, jelas, dan 100% baca-saja",out:"Siap dikirim ke Owner"}
+        {ag:"01",fr:null,pk:"Perintah Closing",say:"Mulai tutup shift!",t:"Mulai Rekap Tutup Shift",d:"Pak Budi membuka alur penutupan shift harian agar uang fisik dan stok cocok.",in:"Shift aktif & tanggal lokal",chk:"Aktifkan alur hitung laci, cek stok, dan rekap WA",out:"Utus kurir ke Mbak Sari (Akuntan)"},
+        {ag:"02",fr:"01",pk:"Hitung Laci",say:"Rekap tunai & QRIS",t:"Rekap Total Tunai & Non-Tunai",d:"Mbak Sari menjumlahkan modal, penjualan tunai, QRIS, top up, tarik tunai, dan kas keluar.",in:"Semua transaksi aktif shift",chk:"Cocokkan dengan kalkulator laci resmi",out:"Kirim ringkasan kas ke Mas Dimas"},
+        {ag:"03",fr:"02",pk:"Cek Stok Kritis",say:"Catat stok habis!",t:"Catat Barang Habis / Menipis",d:"Mas Dimas menyaring produk fisik dengan stok <= 5 untuk belanja besok.",in:"Koleksi products aktif",chk:"Abaikan produk unlimited / nonaktif",out:"Kirim daftar restock ke Mas Fajar"},
+        {ag:"05",fr:"03",pk:"Rekap WA",say:"Rekap siap kirim!",t:"Susun Ringkasan Closing",d:"Mas Fajar menggabungkan saldo laci, stok menipis, dan piutang ke format WA.",in:"Data audit lintas divisi",chk:"Ringkas, rapi, dan 100% baca-saja",out:"Siap dikirim ke Owner"}
       ]
     };
 
-    var curSc="laci", curIdx=0, playing=false, spd=1, playTmr=null, rafId=null;
-    var activePath=document.getElementById("activePath"), pkt=document.getElementById("packet"), pktTxt=document.getElementById("packetTxt");
+    var canvas = document.getElementById("officeCanvas");
+    var ctx = canvas.getContext("2d");
+    var W = 920, H = 500;
+    var curSc = "laci", curIdx = 0, playing = false, spd = 1, playTimer = null;
+    var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var runner = { active:false, x:175, y:268, waypoints:[], segIdx:0, segT:0, label:"", dir:1, arrived:true };
 
-    function curveD(a,b){
-      var p1=POS[a], p2=POS[b];
-      var mx=(p1[0]+p2[0])/2, my=(p1[1]+p2[1])/2;
-      if((a==="02"&&b==="03")||(a==="03"&&b==="02")) mx+=35;
-      else if(p1[1]!==p2[1]) my+=(p2[1]<p1[1]?-28:28);
-      return "M"+p1[0]+" "+p1[1]+" Q"+mx+" "+my+" "+p2[0]+" "+p2[1];
+    function getDiv(id){ return DIVS.find(function(d){ return d.id === id; }); }
+
+    function buildCorridorPath(fromId, toId){
+      var a = getDiv(fromId), b = getDiv(toId);
+      if(!a || !b) return [];
+      var aisleY = 272;
+      var startY = a.y < aisleY ? a.y + 52 : a.y - 46;
+      var endY = b.y < aisleY ? b.y + 52 : b.y - 46;
+      return [{x:a.x,y:startY},{x:a.x,y:aisleY},{x:b.x,y:aisleY},{x:b.x,y:endY}];
     }
 
-    function animatePacket(fr,to,label){
-      cancelAnimationFrame(rafId);
-      if(!fr || !POS[fr] || !POS[to]){ activePath.setAttribute("d",""); pkt.classList.remove("show"); return; }
-      activePath.setAttribute("d", curveD(fr,to));
-      pktTxt.textContent = label || "Dokumen";
-      pkt.classList.add("show");
-      var len = activePath.getTotalLength(), dur = 1100 / spd, start = null;
-      function frame(ts){
-        if(!start) start=ts;
-        var p = Math.min(1, (ts-start)/dur);
-        var e = p<0.5 ? 2*p*p : 1 - Math.pow(-2*p+2,2)/2;
-        var pt = activePath.getPointAtLength(len*e);
-        pkt.style.left = (pt.x/900*100)+"%";
-        pkt.style.top = (pt.y/370*100)+"%";
-        if(p<1) rafId=requestAnimationFrame(frame);
+    function launchRunner(fromId, toId, label){
+      if(!fromId || !toId || reducedMotion){ runner.active = false; runner.arrived = true; return; }
+      var pts = buildCorridorPath(fromId, toId);
+      runner.waypoints = pts; runner.segIdx = 0; runner.segT = 0;
+      runner.x = pts[0].x; runner.y = pts[0].y;
+      runner.label = label || "Berkas"; runner.active = true; runner.arrived = false;
+    }
+
+    function roundRect(x, y, w, h, r){
+      ctx.beginPath(); ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+      ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+    }
+
+    function drawPlant(x, y, isDark){
+      ctx.fillStyle = isDark ? "#7c2d12" : "#b45309";
+      roundRect(x-13, y+4, 26, 22, 5); ctx.fill();
+      ctx.fillStyle = isDark ? "#9a3412" : "#d97706";
+      roundRect(x-16, y, 32, 7, 3); ctx.fill();
+      [[-12,-10,13],[0,-16,14],[12,-10,13],[-6,-4,10],[7,-4,10]].forEach(function(lf, i){
+        ctx.fillStyle = i%2===0 ? (isDark?"#15803d":"#16a34a") : (isDark?"#166534":"#22c55e");
+        ctx.beginPath(); ctx.arc(x+lf[0], y+lf[1], lf[2], 0, Math.PI*2); ctx.fill();
+      });
+    }
+
+    function drawRoom(t, isDark){
+      ctx.fillStyle = isDark ? "#0f172a" : "#f5f0e6";
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = isDark ? "rgba(148,163,184,0.08)" : "rgba(120,100,75,0.08)";
+      ctx.lineWidth = 1;
+      for(var gx=0; gx<W; gx+=46){ ctx.beginPath(); ctx.moveTo(gx,72); ctx.lineTo(gx,H); ctx.stroke(); }
+      for(var gy=72; gy<H; gy+=46){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+
+      ctx.fillStyle = isDark ? "rgba(79,70,229,0.14)" : "rgba(79,70,229,0.07)";
+      roundRect(85, 248, W-170, 48, 12); ctx.fill();
+      ctx.strokeStyle = isDark ? "rgba(129,140,248,0.22)" : "rgba(79,70,229,0.16)";
+      ctx.setLineDash([6,6]);
+      ctx.beginPath(); ctx.moveTo(110, 272); ctx.lineTo(W-110, 272); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = isDark ? "#1e293b" : "#e7dfd1"; ctx.fillRect(0, 0, W, 72);
+      ctx.fillStyle = isDark ? "#334155" : "#d6cab8"; ctx.fillRect(0, 68, W, 5);
+
+      ctx.fillStyle = isDark ? "#0c4a6e" : "#bae6fd";
+      roundRect(54, 14, 130, 44, 6); ctx.fill();
+      ctx.strokeStyle = isDark ? "#475569" : "#ffffff"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(119,14); ctx.lineTo(119,58); ctx.stroke();
+      ctx.fillStyle = isDark ? "#0c4a6e" : "#bae6fd";
+      roundRect(736, 14, 130, 44, 6); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(801,14); ctx.lineTo(801,58); ctx.stroke();
+      ctx.lineWidth = 1;
+
+      ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
+      roundRect(338, 13, 244, 44, 8); ctx.fill();
+      ctx.strokeStyle = isDark ? "#334155" : "#cbd5e1"; ctx.stroke();
+      ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+      ctx.font = "800 14px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("KANTOR HIFZI CELL", 460, 34);
+      ctx.fillStyle = isDark ? "#94a3b8" : "#64748b";
+      ctx.font = "600 10px 'JetBrains Mono', monospace";
+      ctx.fillText("5 DIVISI AGEN · MODE AMAN", 460, 49);
+
+      var cx = 258, cy = 36, now = new Date();
+      ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
+      ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = isDark ? "#64748b" : "#94a3b8"; ctx.lineWidth = 2; ctx.stroke();
+      var secA = (now.getSeconds()/60)*Math.PI*2 - Math.PI/2;
+      var minA = (now.getMinutes()/60)*Math.PI*2 - Math.PI/2;
+      ctx.strokeStyle = isDark ? "#e2e8f0" : "#0f172a"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(minA)*11, cy+Math.sin(minA)*11); ctx.stroke();
+      ctx.strokeStyle = "#4f46e5"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(secA)*13, cy+Math.sin(secA)*13); ctx.stroke();
+
+      ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
+      roundRect(615, 14, 92, 42, 5); ctx.fill();
+      ctx.strokeStyle = isDark ? "#475569" : "#cbd5e1"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "#4f46e5"; ctx.fillRect(624, 24, 34, 4);
+      ctx.fillStyle = "#16a34a"; ctx.fillRect(624, 33, 52, 4);
+      ctx.fillStyle = "#d97706"; ctx.fillRect(624, 42, 42, 4);
+
+      drawPlant(38, 108, isDark); drawPlant(882, 108, isDark);
+      drawPlant(42, 452, isDark); drawPlant(878, 452, isDark);
+
+      ctx.fillStyle = isDark ? "#1e293b" : "#e2d6c3";
+      roundRect(438, 444, 44, 30, 6); ctx.fill();
+      ctx.fillStyle = "#f8fafc"; ctx.fillRect(448, 449, 10, 12);
+      ctx.fillStyle = "#78350f"; ctx.fillRect(462, 452, 10, 9);
+    }
+
+    function drawWorkstation(d, t, state, sayText, isDark){
+      var x = d.x, y = d.y, isAct = state === "active", isDone = state === "done";
+      if(isAct){
+        var pulse = 0.5 + 0.5*Math.sin(t*0.006);
+        ctx.fillStyle = isDark ? "rgba(99,102,241,"+(0.14+pulse*0.1)+")" : "rgba(79,70,229,"+(0.09+pulse*0.07)+")";
+        roundRect(x-92, y-66, 184, 128, 16); ctx.fill();
+        ctx.strokeStyle = "#4f46e5"; ctx.lineWidth = 2; ctx.stroke();
+      } else if(isDone){
+        ctx.fillStyle = isDark ? "rgba(22,163,74,0.12)" : "rgba(22,163,74,0.07)";
+        roundRect(x-90, y-64, 180, 124, 15); ctx.fill();
+        ctx.strokeStyle = "rgba(22,163,74,0.55)"; ctx.lineWidth = 1.5; ctx.stroke();
       }
-      rafId=requestAnimationFrame(frame);
+
+      ctx.fillStyle = isDark ? "#334155" : "#475569";
+      roundRect(x-22, y-56, 44, 28, 8); ctx.fill();
+
+      var bob = isAct ? Math.sin(t*0.015)*2.2 : Math.sin(t*0.003 + Number(d.id))*1.1;
+      var cy = y - 28 + bob;
+
+      ctx.fillStyle = d.shirt; roundRect(x-20, cy+4, 40, 26, 10); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.beginPath(); ctx.moveTo(x-6,cy+4); ctx.lineTo(x,cy+13); ctx.lineTo(x+6,cy+4); ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = d.skin; ctx.beginPath(); ctx.arc(x, cy-9, 15, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = d.hair; ctx.beginPath(); ctx.arc(x, cy-13, 15.5, Math.PI*1.02, Math.PI*1.98); ctx.fill();
+      ctx.fillRect(x-15, cy-15, 30, 5);
+
+      var blink = ((t + Number(d.id)*730) % 4200) < 130;
+      ctx.fillStyle = "#0f172a";
+      if(blink){ ctx.fillRect(x-7, cy-8, 4, 1.5); ctx.fillRect(x+3, cy-8, 4, 1.5); }
+      else {
+        ctx.beginPath(); ctx.arc(x-5, cy-8, 1.9, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x+5, cy-8, 1.9, 0, Math.PI*2); ctx.fill();
+      }
+      if(d.glasses){
+        ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.4;
+        ctx.strokeRect(x-9, cy-11, 7, 5); ctx.strokeRect(x+2, cy-11, 7, 5);
+        ctx.beginPath(); ctx.moveTo(x-2, cy-9); ctx.lineTo(x+2, cy-9); ctx.stroke();
+      }
+      ctx.strokeStyle = "#7c2d12"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(x, cy-4, 3.6, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+
+      ctx.fillStyle = "rgba(0,0,0,0.12)"; roundRect(x-76, y+34, 152, 8, 4); ctx.fill();
+      ctx.fillStyle = isDark ? "#334155" : "#d6b98c"; roundRect(x-78, y-2, 156, 38, 7); ctx.fill();
+      ctx.fillStyle = isDark ? "#1e293b" : "#b89566"; roundRect(x-78, y+28, 156, 8, 3); ctx.fill();
+
+      ctx.fillStyle = "#1e293b"; roundRect(x-28, y-22, 56, 30, 5); ctx.fill();
+      ctx.fillRect(x-4, y+8, 8, 5);
+      ctx.fillStyle = isAct ? (isDark?"#1e1b4b":"#eef2ff") : (isDark?"#0f172a":"#334155");
+      roundRect(x-24, y-18, 48, 22, 3); ctx.fill();
+      if(isAct){
+        var shift = Math.floor(t/160)%3;
+        ctx.fillStyle = "#4f46e5"; ctx.fillRect(x-20, y-14, 24+shift*5, 3);
+        ctx.fillStyle = "#22c55e"; ctx.fillRect(x-20, y-8, 32-shift*4, 3);
+        ctx.fillStyle = "#f59e0b"; ctx.fillRect(x-20, y-2, 18+shift*6, 3);
+      } else if(isDone){
+        ctx.fillStyle = "#22c55e"; ctx.font = "700 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("OK", x, y-3);
+      }
+
+      ctx.fillStyle = isDark ? "#475569" : "#f8fafc"; roundRect(x-18, y+13, 36, 9, 2); ctx.fill();
+      var lhY = isAct ? Math.sin(t*0.045)*3 : 0, rhY = isAct ? Math.cos(t*0.045)*3 : 0;
+      ctx.fillStyle = d.skin;
+      ctx.beginPath(); ctx.arc(x-12, y+14+lhY, 4.5, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x+12, y+14+rhY, 4.5, 0, Math.PI*2); ctx.fill();
+
+      ctx.fillStyle = "#ffffff"; roundRect(x+44, y+8, 11, 13, 3); ctx.fill();
+      ctx.fillStyle = "#78350f"; ctx.fillRect(x+46, y+9, 7, 4);
+      ctx.fillStyle = "#f8fafc"; ctx.fillRect(x-64, y+7, 20, 14);
+      ctx.fillStyle = "#94a3b8"; ctx.fillRect(x-61, y+11, 14, 2); ctx.fillRect(x-61, y+15, 10, 2);
+
+      ctx.fillStyle = isDark ? "#0f172a" : "#ffffff"; roundRect(x-76, y+41, 152, 22, 6); ctx.fill();
+      ctx.strokeStyle = isAct ? "#4f46e5" : (isDone ? "#16a34a" : (isDark?"#334155":"#cbd5e1"));
+      ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = isDark ? "#f1f5f9" : "#0f172a";
+      ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(d.id + " · " + d.staff + " (" + d.name.split(" ")[0] + ")", x, y+55);
+
+      if(isAct && sayText){
+        ctx.font = "700 11px 'Plus Jakarta Sans', sans-serif";
+        var tw = Math.max(96, ctx.measureText(sayText).width + 22);
+        var bx = Math.max(12, Math.min(W - tw - 12, x - tw/2)), by = y - 82;
+        ctx.fillStyle = "#4f46e5"; roundRect(bx, by, tw, 25, 8); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x-5, by+25); ctx.lineTo(x+5, by+25); ctx.lineTo(x, by+31); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.fillText(sayText, bx + tw/2, by + 16);
+      } else if(isDone){
+        ctx.fillStyle = "#16a34a"; ctx.beginPath(); ctx.arc(x+72, y-48, 10, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x+67, y-48); ctx.lineTo(x+71, y-44); ctx.lineTo(x+77, y-52); ctx.stroke();
+        ctx.lineWidth = 1;
+      }
     }
+
+    function drawRunner(t, isDark){
+      if(!runner.active || runner.arrived) return;
+      var x = runner.x, y = runner.y, stride = Math.sin(t*0.025), bounce = Math.abs(stride)*3;
+      if(runner.waypoints.length > 1){
+        ctx.strokeStyle = isDark ? "rgba(129,140,248,0.65)" : "rgba(79,70,229,0.55)";
+        ctx.lineWidth = 2.5; ctx.setLineDash([6,5]);
+        ctx.beginPath(); ctx.moveTo(runner.waypoints[0].x, runner.waypoints[0].y);
+        for(var i=1;i<runner.waypoints.length;i++) ctx.lineTo(runner.waypoints[i].x, runner.waypoints[i].y);
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(x, y+18, 12, 4, 0, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x-3, y+6-bounce); ctx.lineTo(x-3-stride*6, y+16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x+3, y+6-bounce); ctx.lineTo(x+3+stride*6, y+16); ctx.stroke();
+      ctx.fillStyle = "#0284c7"; roundRect(x-10, y-12-bounce, 20, 20, 6); ctx.fill();
+      ctx.fillStyle = "#f5cba7"; ctx.beginPath(); ctx.arc(x, y-20-bounce, 9.5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(x, y-23-bounce, 9.8, Math.PI*1.05, Math.PI*1.95); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + runner.dir*3, y-19-bounce, 1.4, 0, Math.PI*2); ctx.fill();
+      var fx = x + runner.dir*11, fy = y - 6 - bounce;
+      ctx.fillStyle = "#f59e0b"; roundRect(fx-8, fy-6, 16, 13, 3); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.font = "700 10px 'Plus Jakarta Sans', sans-serif";
+      var tw = Math.max(70, ctx.measureText(runner.label).width + 14);
+      ctx.fillStyle = isDark ? "#0f172a" : "#1e293b"; roundRect(x - tw/2, y - 50 - bounce, tw, 18, 5); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.fillText(runner.label, x, y - 38 - bounce);
+      ctx.lineCap = "butt"; ctx.lineWidth = 1;
+    }
+
+    var lastTime = 0;
+    function tick(ts){
+      var dt = lastTime ? Math.min(50, ts - lastTime) : 16; lastTime = ts;
+      if(runner.active && !runner.arrived && runner.waypoints.length > 1){
+        var a = runner.waypoints[runner.segIdx], b = runner.waypoints[runner.segIdx + 1];
+        var dist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        runner.segT += ((240 * spd) * (dt / 1000)) / dist;
+        if(b.x !== a.x) runner.dir = b.x > a.x ? 1 : -1;
+        if(runner.segT >= 1){
+          runner.segIdx++; runner.segT = 0;
+          if(runner.segIdx >= runner.waypoints.length - 1){
+            runner.x = runner.waypoints[runner.waypoints.length - 1].x;
+            runner.y = runner.waypoints[runner.waypoints.length - 1].y;
+            runner.arrived = true; runner.active = false;
+          }
+        } else { runner.x = a.x + (b.x - a.x)*runner.segT; runner.y = a.y + (b.y - a.y)*runner.segT; }
+      }
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      if(canvas.width !== W*dpr || canvas.height !== H*dpr){ canvas.width = W*dpr; canvas.height = H*dpr; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      drawRoom(ts, isDark);
+      var steps = SCENARIOS[curSc], s = steps[curIdx], doneSet = {};
+      for(var k=0; k<curIdx; k++) doneSet[steps[k].ag] = true;
+      DIVS.forEach(function(d){
+        var st = "idle";
+        if(d.id === s.ag && runner.arrived) st = "active";
+        else if(doneSet[d.id]) st = "done";
+        drawWorkstation(d, ts, st, d.id === s.ag ? s.say : "", isDark);
+      });
+      drawRunner(ts, isDark);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    canvas.addEventListener("click", function(ev){
+      var rect = canvas.getBoundingClientRect();
+      var cx = (ev.clientX - rect.left) * (W / rect.width), cy = (ev.clientY - rect.top) * (H / rect.height);
+      var hit = DIVS.find(function(d){ return Math.abs(cx - d.x) <= 86 && Math.abs(cy - d.y) <= 64; });
+      if(!hit) return;
+      var idx = SCENARIOS[curSc].findIndex(function(s){ return s.ag === hit.id; });
+      if(idx >= 0){ stopPlay(); renderStep(idx); }
+      else toast(hit.staff + " (" + hit.name + ") sedang siaga pada skenario ini.");
+    });
 
     function renderStep(i){
       var steps = SCENARIOS[curSc];
-      curIdx = Math.max(0, Math.min(steps.length-1, i));
-      var s = steps[curIdx];
-      var doneSet = {};
-      for(var k=0;k<curIdx;k++) doneSet[steps[k].ag]=true;
-
-      document.querySelectorAll(".desk").forEach(function(el){
-        var id=el.dataset.ag;
-        el.classList.toggle("active", id===s.ag);
-        el.classList.toggle("done", id!==s.ag && !!doneSet[id]);
-        el.querySelector(".st").textContent = id===s.ag ? "Sedang bekerja..." : (doneSet[id] ? "Selesai" : "Siaga");
-      });
-
-      animatePacket(s.fr, s.ag, s.pk);
-
-      // Mobile Flow
-      document.getElementById("mflow").innerHTML = steps.map(function(st,idx){
-        var dv = DIVS.find(function(x){return x.id===st.ag;});
-        var cls = idx===curIdx ? "active" : (idx<curIdx ? "done" : "");
-        var conn = idx>0 ? '<div class="mconn '+(idx===curIdx?'active':'')+'"><i class="fas fa-arrow-down"></i> '+esc(st.pk)+'</div>' : "";
-        return conn + '<div class="mdesk '+cls+'" data-idx="'+idx+'"><div class="mono" style="font-size:.7rem;color:var(--muted);">DIVISI '+st.ag+' · LANGKAH '+(idx+1)+'</div><strong style="font-size:.86rem;">'+esc(dv.name)+' — '+esc(st.t)+'</strong></div>';
-      }).join("");
-      document.querySelectorAll(".mdesk").forEach(function(el){ el.onclick=function(){ stopPlay(); renderStep(Number(this.dataset.idx)); }; });
-
-      // Inspector & Timeline
-      document.getElementById("stepCounter").textContent = "LANGKAH " + (curIdx+1) + " / " + steps.length + " · DIVISI " + s.ag;
+      curIdx = Math.max(0, Math.min(steps.length - 1, i));
+      var s = steps[curIdx], dv = getDiv(s.ag);
+      launchRunner(s.fr, s.ag, s.pk);
+      document.getElementById("liveStepBadge").textContent = "Langkah " + (curIdx+1) + " / " + steps.length;
+      document.getElementById("liveActionText").textContent = dv.staff + " (" + dv.name + "): " + s.t;
+      document.getElementById("stepCounter").textContent = "LANGKAH " + (curIdx+1) + " / " + steps.length + " · DIVISI " + s.ag + " (" + dv.staff + ")";
       document.getElementById("stepTitle").textContent = s.t;
       document.getElementById("stepDesc").textContent = s.d;
       document.getElementById("stepIn").textContent = s.in;
       document.getElementById("stepChk").textContent = s.chk;
       document.getElementById("stepOut").textContent = s.out;
-
-      document.getElementById("tlist").innerHTML = steps.map(function(st,idx){
-        var cls = idx===curIdx ? "active" : (idx<curIdx ? "done" : "");
-        return '<button type="button" class="titem '+cls+'" data-idx="'+idx+'"><span class="mono" style="font-size:.72rem;color:var(--muted);">0'+(idx+1)+' · Divisi '+st.ag+'</span><div style="font-weight:700;">'+esc(st.t)+'</div></button>';
+      document.getElementById("tlist").innerHTML = steps.map(function(st, idx){
+        var stDv = getDiv(st.ag), cls = idx === curIdx ? "active" : (idx < curIdx ? "done" : "");
+        return '<button type="button" class="titem '+cls+'" data-idx="'+idx+'"><span class="mono" style="font-size:.72rem;color:var(--muted);">0'+(idx+1)+' · '+esc(stDv.staff)+' ('+esc(stDv.name)+')</span><div style="font-weight:700;">'+esc(st.t)+'</div></button>';
       }).join("");
-      document.querySelectorAll(".titem").forEach(function(el){ el.onclick=function(){ stopPlay(); renderStep(Number(this.dataset.idx)); }; });
+      document.querySelectorAll(".titem").forEach(function(el){ el.onclick = function(){ stopPlay(); renderStep(Number(this.dataset.idx)); }; });
     }
 
-    function stopPlay(){
-      playing=false; clearTimeout(playTmr);
-      document.getElementById("btnPlay").innerHTML='<i class="fas fa-play"></i> Putar';
-    }
+    function stopPlay(){ playing = false; clearTimeout(playTimer); document.getElementById("btnPlay").innerHTML = '<i class="fas fa-play"></i> Putar'; }
     function scheduleNext(){
-      clearTimeout(playTmr);
-      playTmr=setTimeout(function(){
-        var steps=SCENARIOS[curSc];
-        if(curIdx < steps.length-1){ renderStep(curIdx+1); if(playing) scheduleNext(); }
-        else { stopPlay(); toast("Simulasi selesai."); }
-      }, 2800/spd);
+      clearTimeout(playTimer);
+      playTimer = setTimeout(function(){
+        var steps = SCENARIOS[curSc];
+        if(curIdx < steps.length - 1){ renderStep(curIdx + 1); if(playing) scheduleNext(); }
+        else { stopPlay(); toast("Simulasi alur kantor selesai."); }
+      }, 3600 / spd);
     }
     function startPlay(){
-      if(curIdx >= SCENARIOS[curSc].length-1) renderStep(0);
-      playing=true;
-      document.getElementById("btnPlay").innerHTML='<i class="fas fa-pause"></i> Jeda';
-      scheduleNext();
+      if(curIdx >= SCENARIOS[curSc].length - 1) renderStep(0);
+      playing = true; document.getElementById("btnPlay").innerHTML = '<i class="fas fa-pause"></i> Jeda'; scheduleNext();
     }
 
-    document.getElementById("btnPlay").onclick=function(){ playing ? stopPlay() : startPlay(); };
-    document.getElementById("btnQuickRun").onclick=function(){
-      document.querySelector('.nav button[data-tab="simulasi"]').click();
-      stopPlay(); renderStep(0); startPlay();
-    };
-    document.getElementById("btnPrev").onclick=function(){ stopPlay(); renderStep(curIdx-1); };
-    document.getElementById("btnNext").onclick=function(){ stopPlay(); renderStep(curIdx+1); };
-    document.getElementById("btnReset").onclick=function(){ stopPlay(); renderStep(0); };
-
+    document.getElementById("btnPlay").onclick = function(){ playing ? stopPlay() : startPlay(); };
+    document.getElementById("btnQuickRun").onclick = function(){ document.querySelector('.nav button[data-tab="simulasi"]').click(); stopPlay(); renderStep(0); startPlay(); };
+    document.getElementById("btnPrev").onclick = function(){ stopPlay(); renderStep(curIdx - 1); };
+    document.getElementById("btnNext").onclick = function(){ stopPlay(); renderStep(curIdx + 1); };
+    document.getElementById("btnReset").onclick = function(){ stopPlay(); renderStep(0); };
     document.querySelectorAll("[data-sc]").forEach(function(b){
-      b.onclick=function(){
-        stopPlay(); curSc=b.dataset.sc;
-        document.querySelectorAll("[data-sc]").forEach(function(x){ x.classList.toggle("active",x===b); });
-        renderStep(0);
-      };
+      b.onclick = function(){ stopPlay(); curSc = b.dataset.sc; document.querySelectorAll("[data-sc]").forEach(function(x){ x.classList.toggle("active", x===b); }); renderStep(0); };
     });
     document.querySelectorAll("[data-spd]").forEach(function(b){
-      b.onclick=function(){
-        spd=Number(b.dataset.spd)||1;
-        document.querySelectorAll("[data-spd]").forEach(function(x){ x.classList.toggle("active",x===b); });
-        if(playing) scheduleNext();
-      };
+      b.onclick = function(){ spd = Number(b.dataset.spd) || 1; document.querySelectorAll("[data-spd]").forEach(function(x){ x.classList.toggle("active", x===b); }); if(playing) scheduleNext(); };
     });
-    document.querySelectorAll(".desk").forEach(function(d){
-      d.onclick=function(){
-        var idx=SCENARIOS[curSc].findIndex(function(s){return s.ag===d.dataset.ag;});
-        if(idx>=0){ stopPlay(); renderStep(idx); }
-        else toast("Divisi "+d.dataset.ag+" tidak terlibat langsung di skenario ini.");
-      };
-    });
-
     renderStep(0);
 
-    // TAB 2: AUDIT LIVE (100% READ-ONLY)
-    var liveUser=null, hint=document.getElementById("liveAuthHint");
-    if(typeof firebase!=="undefined" && firebase.auth){
+    var liveUser = null, hint = document.getElementById("liveAuthHint");
+    if(typeof firebase !== "undefined" && firebase.auth){
       firebase.auth().onAuthStateChanged(function(u){
-        liveUser=u||null;
+        liveUser = u || null;
         hint.textContent = u ? ("Terhubung: "+(u.email||"User WebPOS")+" · Siap audit baca-saja.") : "Belum login WebPOS. Login dulu di aplikasi untuk jalankan Audit Live.";
       });
-    } else {
-      hint.textContent = "Firebase tidak aktif di sesi ini. Simulasi Alur & Daftar SOP tetap bisa digunakan.";
-    }
+    } else { hint.textContent = "Firebase tidak aktif di sesi ini. Simulasi Kantor 2D & Daftar SOP tetap bisa digunakan."; }
 
     document.getElementById("btnRunAudit").onclick = async function(){
-      var btn=this;
-      if(!liveUser || typeof firebase==="undefined" || !firebase.firestore){ toast("Login WebPOS dulu untuk audit data live."); return; }
-      btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Mengaudit...';
+      var btn = this;
+      if(!liveUser || typeof firebase === "undefined" || !firebase.firestore){ toast("Login WebPOS dulu untuk audit data live."); return; }
+      btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengaudit...';
       try{
-        var db=firebase.firestore(), d=new Date();
-        var today=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-        var kas=0;
-        if(typeof KasCore!=="undefined" && typeof KasCore.getKasLaciDisplay==="function"){
-          var kr=await KasCore.getKasLaciDisplay({date:today,userId:liveUser.uid,scope:"role"});
-          kas=Number((kr&&(kr.totalKas??kr.saldo??kr.kasLaci))||0);
+        var db = firebase.firestore(), d = new Date();
+        var today = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+        var kas = 0;
+        if(typeof KasCore !== "undefined" && typeof KasCore.getKasLaciDisplay === "function"){
+          var kr = await KasCore.getKasLaciDisplay({date:today, userId:liveUser.uid, scope:"role"});
+          kas = Number((kr && (kr.totalKas ?? kr.saldo ?? kr.kasLaci)) || 0);
         }
-        var res=await Promise.all([
+        var res = await Promise.all([
           db.collection("categories").get(),
           db.collection("products").get(),
           db.collection("debts").get().catch(function(){ return {forEach:function(){}}; })
         ]);
-        var catMap={}, inact={};
+        var catMap = {}, inact = {};
         res[0].forEach(function(doc){ var x=doc.data()||{}; catMap[doc.id]=x.name||"Tanpa Nama"; if(x.status==="inactive") inact[doc.id]=true; });
 
-        var issues=[], low=0, totalP=0;
+        var issues = [], low = 0, totalP = 0;
         res[1].forEach(function(doc){
-          var p=doc.data()||{}; if(p.status==="inactive") return; totalP++;
+          var p = doc.data()||{}; if(p.status==="inactive") return; totalP++;
           var cost=Number(p.costPrice)||0, sell=Number(p.sellingPrice)||0, stok=Number(p.stock)||0, unl=!!p.isUnlimited||stok>=9999;
           if(sell<=0||(cost>0&&sell<cost)) issues.push({n:p.name||"Tanpa Nama",r:sell<=0?"Harga jual Rp 0":"Harga jual di bawah modal",c:"err",m:rp(cost)+" / "+rp(sell)});
           if(!p.categoryId||!catMap[p.categoryId]) issues.push({n:p.name||"Tanpa Nama",r:"Tanpa kategori",c:"warn",m:"Stok "+(unl?"Unlimited":stok)});
@@ -474,24 +635,24 @@
           if(!unl&&stok<=5){ low++; if(issues.length<35) issues.push({n:p.name||"Tanpa Nama",r:stok<=0?"Stok habis":"Stok menipis",c:stok<=0?"err":"warn",m:stok+" pcs"}); }
         });
 
-        var dCnt=0, dTot=0;
+        var dCnt = 0, dTot = 0;
         res[2].forEach(function(doc){
           var x=doc.data()||{}, st=String(x.status||"").toLowerCase();
           if(["paid","lunas","void","deleted"].indexOf(st)>=0) return;
-          var sisa=Number(x.remaining??x.sisa??x.amount??0);
+          var sisa = Number(x.remaining ?? x.sisa ?? x.amount ?? 0);
           if(sisa>0){ dCnt++; dTot+=sisa; }
         });
 
         var catIss = issues.filter(function(x){ return x.r.indexOf("Stok")===-1; }).length;
-        document.getElementById("kpiKas").textContent=rp(kas);
-        document.getElementById("kpiKasNt").textContent="Tanggal "+today;
-        document.getElementById("kpiCat").textContent=catIss+" temuan";
-        document.getElementById("kpiCatNt").textContent="Dari "+totalP+" produk aktif";
-        document.getElementById("kpiStok").textContent=low+" produk";
-        document.getElementById("kpiStokNt").textContent=low>0?"Perlu cek restock":"Semua stok > 5";
-        document.getElementById("kpiDebt").textContent=rp(dTot);
-        document.getElementById("kpiDebtNt").textContent=dCnt+" catatan belum lunas";
-        document.getElementById("auditStat").textContent=issues.length?issues.length+" catatan":"Semua aman";
+        document.getElementById("kpiKas").textContent = rp(kas);
+        document.getElementById("kpiKasNt").textContent = "Tanggal "+today;
+        document.getElementById("kpiCat").textContent = catIss+" temuan";
+        document.getElementById("kpiCatNt").textContent = "Dari "+totalP+" produk aktif";
+        document.getElementById("kpiStok").textContent = low+" produk";
+        document.getElementById("kpiStokNt").textContent = low>0 ? "Perlu cek restock" : "Semua stok > 5";
+        document.getElementById("kpiDebt").textContent = rp(dTot);
+        document.getElementById("kpiDebtNt").textContent = dCnt+" catatan belum lunas";
+        document.getElementById("auditStat").textContent = issues.length ? issues.length+" catatan" : "Semua aman";
         document.getElementById("auditBody").innerHTML = issues.length ? issues.slice(0,25).map(function(i){
           return '<tr><td><strong>'+esc(i.n)+'</strong></td><td class="'+i.c+'">'+esc(i.r)+'</td><td class="mono">'+esc(i.m)+'</td></tr>';
         }).join("") : '<tr><td colspan="3" class="ok">Tidak ada temuan pada katalog maupun stok fisik.</td></tr>';
@@ -508,13 +669,13 @@
           "(Mode baca-saja, tanpa mengubah data)"
         ].join("\n");
         toast("Audit selesai.");
-      }catch(e){ toast("Gagal audit: "+(e&&e.message?e.message:"cek koneksi")); }
+      } catch(e){ toast("Gagal audit: "+(e&&e.message?e.message:"cek koneksi")); }
       finally{ btn.disabled=false; btn.innerHTML='<i class="fas fa-magnifying-glass-chart"></i> Jalankan Audit'; }
     };
 
-    document.getElementById("btnCopyWa").onclick=function(){
-      var ta=document.getElementById("waDraft");
-      if(navigator.clipboard&&navigator.clipboard.writeText){
+    document.getElementById("btnCopyWa").onclick = function(){
+      var ta = document.getElementById("waDraft");
+      if(navigator.clipboard && navigator.clipboard.writeText){
         navigator.clipboard.writeText(ta.value).then(function(){ toast("Rekap WA berhasil disalin."); }).catch(function(){ toast("Salin manual dari kotak rekap."); });
       } else { ta.select(); try{document.execCommand("copy"); toast("Rekap disalin.");}catch(e){} }
     };
