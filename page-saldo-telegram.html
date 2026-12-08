@@ -1754,7 +1754,7 @@ window.onSisaFilterChange = function() {
           const avatar = document.getElementById('userAvatar');
           if (avatar) avatar.textContent = dName.slice(0, 2).toUpperCase();
 
-          document.getElementById('inputDate').valueAsDate = new Date();
+          document.getElementById('inputDate').value = Utils.getTodayString();
 
           setupSidebarEvents();
           initSaldoPage();
@@ -1839,7 +1839,7 @@ window.onSisaFilterChange = function() {
         await loadTopupHistory();
         await loadSisaHistory();
 
-        document.getElementById('inputSisaDate').valueAsDate = new Date();
+        document.getElementById('inputSisaDate').value = Utils.getTodayString();
         document.getElementById('btnSubmitTopup').onclick = submitTopup;
         document.getElementById('btnSubmitSisa').onclick = submitSisa;
         document.getElementById('btnRefresh').onclick = () => loadTopupHistory(true);
@@ -2023,8 +2023,11 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
           return;
         }
 
-        const timestamp = new Date(dateVal).getTime();
-        const formattedDate = new Date(dateVal).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+       const _pT = dateVal.split('-').map(Number);
+        const timestamp = (dateVal === Utils.getTodayString())
+          ? Date.now()
+          : new Date(_pT[0], _pT[1] - 1, _pT[2], 12, 0, 0).getTime();
+        const formattedDate = `${String(_pT[2]).padStart(2, '0')}/${String(_pT[1]).padStart(2, '0')}/${_pT[0]}`;
 
         window._isSavingTopup = true;
         Utils.showLoading('Menyimpan rekap top up...');
@@ -2611,7 +2614,7 @@ window.saveStaticBalance = async function(toolName) {
                 date: latestKasir.date || '',
                 timestamp: Number(latestKasir.timestamp || 0)
               }));
-            } else {
+            } else if (allSisa.length < 200) {
               localStorage.removeItem("webpos_latest_uang_kasir");
             }
           } catch (_) {}
@@ -2698,8 +2701,11 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
           return;
         }
 
-        const timestamp = new Date(dateVal).getTime();
-        const formattedDate = new Date(dateVal).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const _pS = dateVal.split('-').map(Number);
+        const timestamp = (dateVal === Utils.getTodayString())
+          ? Date.now()
+          : new Date(_pS[0], _pS[1] - 1, _pS[2], 12, 0, 0).getTime();
+        const formattedDate = `${String(_pS[2]).padStart(2, '0')}/${String(_pS[1]).padStart(2, '0')}/${_pS[0]}`;
 
         window._isSavingSisa = true;
         Utils.showLoading('Menyimpan sisa saldo...');
@@ -2755,6 +2761,7 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
         document.getElementById('editRecId').value = id;
         document.getElementById('editRecCollection').value = collection;
         document.getElementById('editRecNominal').value = nominal;
+        window._editingRecOrigTimestamp = Number(timestamp) || 0;
         const d = timestamp ? new Date(timestamp) : new Date();
         const yyyy = d.getFullYear();
         const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -2779,9 +2786,26 @@ const { start: startTimestamp, end: endTimestamp } = getPeriodRange(
           return;
         }
 
-        const timestamp = new Date(dateVal).getTime();
-        const formattedDate = new Date(dateVal).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
-
+        const _pE = dateVal.split('-').map(Number);
+        let timestamp;
+        const origTs = Number(window._editingRecOrigTimestamp || 0);
+        if (origTs > 0) {
+          const origD = new Date(origTs);
+          const origYmd = origD.getFullYear() + '-' + String(origD.getMonth() + 1).padStart(2, '0') + '-' + String(origD.getDate()).padStart(2, '0');
+          if (origYmd === dateVal) {
+            timestamp = origTs;
+          } else if (dateVal === Utils.getTodayString()) {
+            timestamp = Date.now();
+          } else {
+            timestamp = new Date(_pE[0], _pE[1] - 1, _pE[2], origD.getHours(), origD.getMinutes(), origD.getSeconds()).getTime();
+          }
+        } else {
+          timestamp = (dateVal === Utils.getTodayString())
+            ? Date.now()
+            : new Date(_pE[0], _pE[1] - 1, _pE[2], 12, 0, 0).getTime();
+        }
+        const formattedDate = `${String(_pE[2]).padStart(2, '0')}/${String(_pE[1]).padStart(2, '0')}/${_pE[0]}`;
+        
         Utils.showLoading('Menyimpan perubahan...');
         try {
           await db.collection(collection).doc(id).update({
