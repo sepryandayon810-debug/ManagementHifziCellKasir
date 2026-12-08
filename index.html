@@ -2873,19 +2873,35 @@ async function healLocalUserTransactions(user, displayName, roleName) {
           let tele = null;
           if (canUseTeleShift) {
             try {
-              const cached = localStorage.getItem("webpos_latest_uang_kasir");
-              if (cached) tele = JSON.parse(cached);
-
-              // Jika cache HP kosong, ambil langsung dari Firestore:
-              if (!tele || !tele.nominal) {
+              if (navigator.onLine) {
                 const snap = await db.collection("saldo_sisa_history").where("toolName", "==", "UANG KASIR").get();
                 snap.forEach(doc => {
-                  const d = doc.data();
-                  const t = d.timestamp || 0;
-                  if (!tele || t > (tele.timestamp || 0)) tele = { ...d, timestamp: t };
+                  const d = doc.data() || {};
+                  const t = Number(d.timestamp) || (d.createdAt && typeof d.createdAt.toMillis === 'function' ? d.createdAt.toMillis() : 0);
+                  if (!tele || t >= (tele.timestamp || 0)) {
+                    tele = { ...d, nominal: Number(d.nominal || 0), timestamp: t };
+                  }
                 });
+                if (tele) {
+                  localStorage.setItem("webpos_latest_uang_kasir", JSON.stringify({
+                    nominal: tele.nominal,
+                    date: tele.date || '',
+                    timestamp: tele.timestamp
+                  }));
+                } else {
+                  localStorage.removeItem("webpos_latest_uang_kasir");
+                }
               }
-            } catch(e) {}
+              if (!tele) {
+                const cached = localStorage.getItem("webpos_latest_uang_kasir");
+                if (cached) tele = JSON.parse(cached);
+              }
+            } catch(e) {
+              try {
+                const cached = localStorage.getItem("webpos_latest_uang_kasir");
+                if (cached) tele = JSON.parse(cached);
+              } catch(_) {}
+            }
           }
 
           if (canUseTeleShift && tele && tele.nominal > 0) {
