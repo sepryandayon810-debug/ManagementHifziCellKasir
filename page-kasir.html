@@ -8942,8 +8942,10 @@ async function openModalSaldoKasir() {
   const modal = document.getElementById('modalSaldoKasir');
   if (modal) modal.classList.add('active');
   switchKasirSaldoTab('topup');
-  document.getElementById('inputKasirTopupDate').valueAsDate = new Date();
-  document.getElementById('inputKasirSisaDate').valueAsDate = new Date();
+ const _nowSaldo = new Date();
+  const _todaySaldoStr = _nowSaldo.getFullYear() + '-' + String(_nowSaldo.getMonth() + 1).padStart(2, '0') + '-' + String(_nowSaldo.getDate()).padStart(2, '0');
+  document.getElementById('inputKasirTopupDate').value = _todaySaldoStr;
+  document.getElementById('inputKasirSisaDate').value = _todaySaldoStr;
   await loadKasirSaldoModalData();
 }
 function closeModalSaldoKasir() {
@@ -9089,8 +9091,13 @@ async function saveKasirTopup() {
     return;
   }
 
-  const timestamp = new Date(dateVal).getTime();
-  const formattedDate = new Date(dateVal).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+ const _pTop = dateVal.split('-').map(Number);
+  const _nowTop = new Date();
+  const _todayTop = _nowTop.getFullYear() + '-' + String(_nowTop.getMonth() + 1).padStart(2, '0') + '-' + String(_nowTop.getDate()).padStart(2, '0');
+  const timestamp = (dateVal === _todayTop)
+    ? Date.now()
+    : new Date(_pTop[0], _pTop[1] - 1, _pTop[2], 12, 0, 0).getTime();
+  const formattedDate = `${String(_pTop[2]).padStart(2, '0')}/${String(_pTop[1]).padStart(2, '0')}/${_pTop[0]}`;
 
   try {
     await firebase.firestore().collection("saldo_topup_history").add({
@@ -9131,8 +9138,13 @@ async function saveKasirSisa() {
     return;
   }
 
-  const timestamp = new Date(dateVal).getTime();
-  const formattedDate = new Date(dateVal).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const _pSisa = dateVal.split('-').map(Number);
+  const _nowSisa = new Date();
+  const _todaySisa = _nowSisa.getFullYear() + '-' + String(_nowSisa.getMonth() + 1).padStart(2, '0') + '-' + String(_nowSisa.getDate()).padStart(2, '0');
+  const timestamp = (dateVal === _todaySisa)
+    ? Date.now()
+    : new Date(_pSisa[0], _pSisa[1] - 1, _pSisa[2], 12, 0, 0).getTime();
+  const formattedDate = `${String(_pSisa[2]).padStart(2, '0')}/${String(_pSisa[1]).padStart(2, '0')}/${_pSisa[0]}`;
 
   try {
     await firebase.firestore().collection("saldo_sisa_history").add({
