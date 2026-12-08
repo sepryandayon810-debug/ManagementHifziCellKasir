@@ -165,6 +165,7 @@
     "page-laporan.html": [
       { key: "tab_laporan_penjualan", selector: '.report-tab[data-report="penjualan"]' },
       { key: "tab_laporan_kas", selector: '.report-tab[data-report="kas"]' },
+      { key: "tab_laporan_proyeksi", selector: '.report-tab[data-report="proyeksi"], #tabProyeksi' },
       { key: "tab_laporan_audit", selector: '.report-tab[data-report="audit"], #tabAudit' }
     ],
     "page-saldo-telegram.html": [
@@ -239,6 +240,12 @@
       if (laba && laba.closest(".stat-card")) laba.closest(".stat-card").style.display = disp;
       var headerLaba = document.getElementById("headerLaba");
       if (headerLaba && headerLaba.closest(".stat-item")) headerLaba.closest(".stat-item").style.display = disp;
+      if (!visible) {
+        var cartProfitBox = document.getElementById("cartProfitPreviewBox");
+        if (cartProfitBox) cartProfitBox.style.display = "none";
+        var checkoutProfitBox = document.getElementById("checkoutProfitBox");
+        if (checkoutProfitBox) checkoutProfitBox.style.display = "none";
+      }
     }
     if (menuKey === "modal_awal") {
       var modal = document.getElementById("modalAwal");
