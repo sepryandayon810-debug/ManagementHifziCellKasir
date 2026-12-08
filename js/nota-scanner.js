@@ -254,9 +254,31 @@
       if (camWrap) camWrap.classList.add('active');
     } catch (err) {
       stopCamera();
+      var errName = (err && err.name) ? String(err.name) : '';
+      var isApkWebView = !!global.AndroidBT;
+      var reason = 'Kamera tidak dapat diakses (' + (errName || 'unknown') + ').';
+
+      if (!global.isSecureContext && global.location && global.location.protocol !== 'https:' && global.location.hostname !== 'localhost') {
+        reason = 'Kamera live hanya berjalan di alamat HTTPS. Buka lewat link HTTPS atau pakai foto dari galeri.';
+      } else if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError' || errName === 'SecurityError') {
+        reason = isApkWebView
+          ? 'Izin kamera belum aktif di APK WebView (izin Kamera aplikasi/WebChromeClient belum diaktifkan). Sementara foto nota dulu lewat kamera HP lalu pilih dari Galeri.'
+          : 'Izin kamera diblokir browser/preview. Ketuk ikon gembok/izin di alamat browser lalu izinkan Kamera, atau buka langsung dari browser Chrome HP (bukan iframe preview).';
+      } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+        reason = 'Perangkat ini tidak mendeteksi kamera. Gunakan tombol Pilih Foto dari Galeri.';
+      } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+        reason = 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi kamera lain lalu coba lagi.';
+      }
+
+      setStatus(
+        '<span class="ns-badge warn"><i class="fas fa-video-slash"></i> Kamera Live Terkendala</span>',
+        reason
+      );
+      showMsg(reason, 'warning');
       var fallback = document.getElementById('nsInputCamera');
-      showMsg('Kamera langsung tidak tersedia/diizinkan, membuka pemilih kamera perangkat...', 'warning');
-      if (fallback) fallback.click();
+      if (fallback && !isApkWebView) {
+        try { fallback.click(); } catch (e) {}
+      }
     }
   }
 
