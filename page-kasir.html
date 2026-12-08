@@ -8057,11 +8057,45 @@ function addBeliItem() {
     return;
   }
 
+  const useBlanko = Boolean(document.getElementById('beliUseBlanko')?.checked);
+  let blankoProd = null;
+  if (useBlanko) {
+    const blankoId = document.getElementById('beliBlankoSelect')?.value || '';
+    if (!blankoId) {
+      showToast('Pilih produk blanko kosong terlebih dahulu', 'error');
+      return;
+    }
+    blankoProd = (products || []).find(p => p.id === blankoId);
+    if (!blankoProd) {
+      showToast('Produk blanko tidak ditemukan', 'error');
+      return;
+    }
+    if (beliMode === 'existing' && beliSelectedProduct && beliSelectedProduct.id === blankoId) {
+      showToast('Produk jadi tidak boleh sama dengan produk blanko', 'error');
+      return;
+    }
+    const alreadyQueued = beliItems.filter(it => it.useBlanko && it.blankoId === blankoId).reduce((s, it) => s + Number(it.qty || 0), 0);
+    const availableBlanko = Number(blankoProd.stock || 0) - alreadyQueued;
+    if (qty > availableBlanko) {
+      showToast(`Stok blanko tidak cukup (sisa tersedia: ${availableBlanko} pcs)`, 'error');
+      return;
+    }
+  }
+
+  const blankoCost = useBlanko && blankoProd ? Number(blankoProd.costPrice || 0) : 0;
+  const modalAsli = useBlanko ? (hargaBeli + blankoCost) : hargaBeli;
+
   let itemData = {
     id: 'item_' + Date.now(),
     supplier: supplier,
     qty: qty,
     hargaBeli: hargaBeli,
+    hargaInject: useBlanko ? hargaBeli : 0,
+    useBlanko: useBlanko,
+    blankoId: useBlanko && blankoProd ? blankoProd.id : '',
+    blankoName: useBlanko && blankoProd ? blankoProd.name : '',
+    blankoCost: blankoCost,
+    modalAsli: modalAsli,
     normalPrice: normalPrice,
     resellerPrice: resellerPrice,
     total: qty * hargaBeli,
@@ -8099,6 +8133,7 @@ function addBeliItem() {
   beliItems.push(itemData);
   renderBeliItemsList();
   updateBeliTotalPreview();
+  updateBeliBlankoPreview();
   
   // Reset form input untuk item berikutnya
   document.getElementById('beliQty').value = '';
@@ -8131,6 +8166,7 @@ function renderBeliItemsList() {
     const esc = (v) => String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const safeName = esc(item.productName);
     const safeSupplier = item.supplier && item.supplier !== 'Supplier Umum' ? esc(item.supplier) : '';
+    const safeBlanko = item.useBlanko && item.blankoName ? esc(item.blankoName) : '';
     return `
       <div class="beli-item-row">
         <div class="bi-head">
@@ -8141,7 +8177,8 @@ function renderBeliItemsList() {
         </div>
         <div class="bi-bottom">
           <div class="bi-info">
-            <span class="bi-chip bi-qty">${item.qty} × ${formatRupiah(item.hargaBeli)}</span>
+            <span class="bi-chip bi-qty">${item.qty} × ${formatRupiah(item.hargaBeli)}${item.useBlanko ? ' (Inject)' : ''}</span>
+            ${item.useBlanko ? `<span class="bi-chip" style="background:rgba(99,102,241,0.12);color:var(--primary);font-weight:700;">+ Blanko ${safeBlanko} (${formatRupiah(item.blankoCost)}) → HPP ${formatRupiah(item.modalAsli)}</span>` : ''}
             ${item.normalPrice > 0 ? `<span class="bi-chip">Umum: ${formatRupiah(item.normalPrice)}</span>` : ''}
             ${item.resellerPrice > 0 ? `<span class="bi-chip">Reseller: ${formatRupiah(item.resellerPrice)}</span>` : ''}
             ${safeSupplier ? `<span class="bi-chip">Supplier: ${safeSupplier}</span>` : ''}
@@ -8157,6 +8194,7 @@ function removeBeliItem(index) {
   beliItems.splice(index, 1);
   renderBeliItemsList();
   updateBeliTotalPreview();
+  updateBeliBlankoPreview();
 }
 
 // Search produk existing (tetap sama)
@@ -8191,6 +8229,7 @@ if (beliSearchInput) {
           document.getElementById('beliNormalPrice').value = beliSelectedProduct.normalPrice || '';
           document.getElementById('beliResellerPrice').value = beliSelectedProduct.resellerPrice || '';
           beliSearchList.style.display = 'none';
+          updateBeliBlankoPreview();
           document.getElementById('beliQty').focus();
         });
       });
