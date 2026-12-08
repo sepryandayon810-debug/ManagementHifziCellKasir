@@ -415,6 +415,7 @@
 <script src="js/utils.js"></script>
 <script src="js/sidebar-filter.js"></script>
 <script src="js/role-guard.js"></script>
+<script src="js/nota-scanner.js"></script>
 </head>
 <body>
 
@@ -552,6 +553,10 @@
               </button>
             </div>
             <div class="card-body">
+              <button type="button" id="btnScanNotaPembelian" onclick="window.openScanNotaPembelian()" style="width:100%; margin-bottom:0.85rem; padding:0.7rem 0.9rem; border-radius:var(--radius-md); border:1.5px dashed var(--primary); background:var(--primary-light, rgba(79,70,229,0.08)); color:var(--primary); font-weight:800; font-size:0.84rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
+                <i class="fas fa-camera"></i> Scan Foto Nota Grosir (Otomatis)
+              </button>
+
               <div class="form-group">
                 <label class="form-label">Nama Supplier</label>
                 <input type="text" class="form-input" id="supplierName" placeholder="Contoh: Distributor Utama">
@@ -1191,6 +1196,49 @@
           sorted.map(p => `<option value="${Utils.escapeHtml(p.id)}">${Utils.escapeHtml(p.name)} (Stok: ${Number(p.stock || 0)} • Modal: ${Utils.formatRupiah(Number(p.costPrice || 0))})</option>`).join('');
         if ([...select.options].some(o => o.value === selected)) select.value = selected;
       }
+
+      window.openScanNotaPembelian = function() {
+        if (!window.NotaScanner || typeof window.NotaScanner.open !== 'function') {
+          Utils.showToast('Modul Scan Nota belum siap, muat ulang halaman', 'error');
+          return;
+        }
+        window.NotaScanner.open({
+          products: productsList,
+          categories: categoriesList,
+          onApply: function(result) {
+            const sup = (result && result.supplier) ? String(result.supplier).trim() : '';
+            const supEl = document.getElementById('supplierName');
+            if (sup && supEl && !supEl.value.trim()) {
+              supEl.value = sup;
+            }
+            const scannedItems = (result && Array.isArray(result.items)) ? result.items : [];
+            scannedItems.forEach((it, idx) => {
+              pembelianList.push({
+                productId: it.isNewProduct ? ('NEW_' + Date.now() + '_' + idx) : it.productId,
+                productName: it.productName,
+                qty: it.qty,
+                harga: it.hargaBeli,
+                hargaInject: 0,
+                useBlanko: false,
+                blankoId: '',
+                blankoName: '',
+                blankoCost: 0,
+                modalAsli: it.hargaBeli,
+                total: it.qty * it.hargaBeli,
+                isNewProduct: Boolean(it.isNewProduct),
+                sellingPrice: it.sellingPrice || 0,
+                resellerPrice: it.resellerPrice || 0,
+                categoryId: it.categoryId || '',
+                updateSelling: 0,
+                updateReseller: 0
+              });
+            });
+            totalKasEdited = false;
+            renderPembelianList();
+            Utils.showToast(`${scannedItems.length} barang dari nota masuk ke daftar!`, 'success');
+          }
+        });
+      };
 
       window.toggleBlankoMode = function() {
         const checked = Boolean(document.getElementById('useBlankoCheck')?.checked);
