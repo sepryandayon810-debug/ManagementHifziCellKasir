@@ -400,6 +400,9 @@
         <div class="report-tabs">
           <button class="report-tab active" data-report="penjualan">Penjualan</button>
           <button class="report-tab" data-report="kas">Kas & Mutasi</button>
+          <button class="report-tab" data-report="proyeksi" id="tabProyeksi">
+            <i class="fas fa-chart-line"></i> Proyeksi Laba
+          </button>
           <!-- Tab Log Audit: Default display:none, hanya dimunculkan untuk Owner & Developer -->
           <button class="report-tab" data-report="audit" id="tabAudit" style="display: none;">
             <i class="fas fa-user-shield"></i> Log Audit
@@ -464,7 +467,7 @@
           <div class="stat-card">
             <div class="stat-icon green"><i class="fas fa-receipt"></i></div>
             <div style="min-width: 0; flex: 1;">
-              <div class="stat-label">Jumlah Transaksi</div>
+              <div class="stat-label" id="labelStat2">Jumlah Transaksi</div>
               <div class="stat-value" id="statTransaksi">0</div>
             </div>
           </div>
@@ -484,6 +487,39 @@
           </div>
         </div>
 
+        <!-- Panel Target Balik Modal (BEP) Bulanan - Hanya Tampil di Tab Proyeksi Laba -->
+        <div class="card" id="proyeksiBepCard" style="display: none; margin-bottom: 1.25rem;">
+          <div class="card-header" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+            <h3 class="card-title"><i class="fas fa-bullseye" style="color: var(--primary);"></i> Target Balik Modal (BEP) Bulanan</h3>
+            <span id="proyeksiMonthBadge" style="font-size:0.75rem; font-weight:700; color:var(--text-muted);"></span>
+          </div>
+          <div class="card-body">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; align-items: end;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="bepTargetInput">Biaya Tetap / Target Laba Bulanan (Sewa, Listrik, Gaji)</label>
+                <div style="display:flex; gap:0.5rem;">
+                  <input type="number" class="form-input" id="bepTargetInput" min="0" step="50000" placeholder="Contoh: 3000000">
+                  <button type="button" class="btn btn-primary" id="btnSaveBepTarget" style="white-space:nowrap;">
+                    <i class="fas fa-save"></i> Simpan
+                  </button>
+                </div>
+              </div>
+              <div style="background: var(--bg-subtle, rgba(99,102,241,0.06)); border:1px solid var(--border, var(--border-color)); border-radius: 12px; padding: 0.7rem 0.9rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; margin-bottom:0.35rem;">
+                  <span style="color:var(--text-muted);">Progres BEP Bulan Ini</span>
+                  <span id="bepPercentLabel" style="color:var(--primary);">0%</span>
+                </div>
+                <div style="width:100%; height:10px; border-radius:999px; background:rgba(148,163,184,0.22); overflow:hidden;">
+                  <div id="bepProgressBar" style="height:100%; width:0%; background:linear-gradient(90deg,#4f46e5,#10b981); transition:width 0.3s ease;"></div>
+                </div>
+                <div id="bepStatusText" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.4rem; line-height:1.4;">
+                  Masukkan target biaya tetap bulanan untuk memantau status balik modal.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Report Content (Chart & Summary dengan Rincian Metode Pembayaran) -->
         <div class="report-content">
           <div class="card">
@@ -499,7 +535,7 @@
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title"><i class="fas fa-list" style="color: var(--primary);"></i> Ringkasan & Metode Pembayaran</h3>
+              <h3 class="card-title" id="summaryCardTitle"><i class="fas fa-list" style="color: var(--primary);"></i> Ringkasan & Metode Pembayaran</h3>
             </div>
             <div class="card-body" style="padding: 0;">
               <table class="summary-table">
@@ -522,7 +558,7 @@
         <!-- Transaction List Detail -->
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title"><i class="fas fa-history" style="color: var(--success);"></i> Detail Mutasi & Transaksi</h3>
+            <h3 class="card-title" id="detailCardTitle"><i class="fas fa-history" style="color: var(--success);"></i> Detail Mutasi & Transaksi</h3>
           </div>
           <div class="transaction-list" id="transactionList">
             <div class="empty-state">
@@ -726,26 +762,53 @@
             
             const titleEl = document.getElementById('mainHeaderTitle');
             const chartTitleEl = document.getElementById('chartCardTitle');
+            const summaryTitleEl = document.getElementById('summaryCardTitle');
+            const detailTitleEl = document.getElementById('detailCardTitle');
             const btnImport = document.getElementById('btnImport');
+            const bepCard = document.getElementById('proyeksiBepCard');
+            const filtersEl = document.querySelector('.report-filters');
+            const labelStat2 = document.getElementById('labelStat2');
+
+            if (bepCard) bepCard.style.display = currentReport === 'proyeksi' ? 'block' : 'none';
+            if (filtersEl) filtersEl.style.display = currentReport === 'proyeksi' ? 'none' : '';
             
             if (currentReport === 'penjualan') {
               titleEl.textContent = 'Laporan Penjualan';
               chartTitleEl.innerHTML = '<i class="fas fa-chart-area" style="color: var(--primary);"></i> Grafik Tren Penjualan';
+              if (summaryTitleEl) summaryTitleEl.innerHTML = '<i class="fas fa-list" style="color: var(--primary);"></i> Ringkasan & Metode Pembayaran';
+              if (detailTitleEl) detailTitleEl.innerHTML = '<i class="fas fa-history" style="color: var(--success);"></i> Detail Mutasi & Transaksi';
               document.getElementById('labelStat1').textContent = 'Total Penjualan';
+              if (labelStat2) labelStat2.textContent = 'Jumlah Transaksi';
               document.getElementById('labelStat3').textContent = 'Rata-rata / Transaksi';
               document.getElementById('labelStat4').textContent = 'Total Laba Bersih';
               if (btnImport) btnImport.style.display = 'inline-flex';
             } else if (currentReport === 'kas') {
               titleEl.textContent = 'Laporan Kas & Mutasi';
               chartTitleEl.innerHTML = '<i class="fas fa-wallet" style="color: var(--primary);"></i> Grafik Mutasi Kas Bersih';
+              if (summaryTitleEl) summaryTitleEl.innerHTML = '<i class="fas fa-list" style="color: var(--primary);"></i> Ringkasan & Metode Pembayaran';
+              if (detailTitleEl) detailTitleEl.innerHTML = '<i class="fas fa-history" style="color: var(--success);"></i> Detail Mutasi & Transaksi';
               document.getElementById('labelStat1').textContent = 'Total Mutasi Kas';
+              if (labelStat2) labelStat2.textContent = 'Jumlah Transaksi';
               document.getElementById('labelStat3').textContent = 'Transaksi Masuk';
               document.getElementById('labelStat4').textContent = 'Transaksi Keluar';
               if (btnImport) btnImport.style.display = 'inline-flex';
+            } else if (currentReport === 'proyeksi') {
+              titleEl.textContent = 'Proyeksi Laba & Potensi Stok';
+              chartTitleEl.innerHTML = '<i class="fas fa-chart-bar" style="color: var(--primary);"></i> Perbandingan Realisasi, Proyeksi & Potensi';
+              if (summaryTitleEl) summaryTitleEl.innerHTML = '<i class="fas fa-calculator" style="color: var(--primary);"></i> Ringkasan Proyeksi Bulan Ini';
+              if (detailTitleEl) detailTitleEl.innerHTML = '<i class="fas fa-boxes" style="color: var(--success);"></i> Top Produk Potensi Laba di Etalase';
+              document.getElementById('labelStat1').textContent = 'Proyeksi Laba Akhir Bulan';
+              if (labelStat2) labelStat2.textContent = 'Laba Bersih Bulan Ini';
+              document.getElementById('labelStat3').textContent = 'Potensi Laba Stok Etalase';
+              document.getElementById('labelStat4').textContent = 'Nilai Modal Stok Aktif';
+              if (btnImport) btnImport.style.display = 'none';
             } else if (currentReport === 'audit') {
               titleEl.textContent = 'Laporan & Log Audit Keamanan';
               chartTitleEl.innerHTML = '<i class="fas fa-shield-alt" style="color: var(--primary);"></i> Frekuensi Aktivitas Sensitif';
+              if (summaryTitleEl) summaryTitleEl.innerHTML = '<i class="fas fa-list" style="color: var(--primary);"></i> Ringkasan Aktivitas Audit';
+              if (detailTitleEl) detailTitleEl.innerHTML = '<i class="fas fa-shield-alt" style="color: var(--success);"></i> Detail Log Audit';
               document.getElementById('labelStat1').textContent = 'Total Aktivitas Audit';
+              if (labelStat2) labelStat2.textContent = 'Jumlah Log';
               document.getElementById('labelStat3').textContent = 'Aksi Edit / Update';
               document.getElementById('labelStat4').textContent = 'Aksi Hapus / Void';
               // Sembunyikan import saat di tab audit
@@ -755,6 +818,23 @@
             generateReport();
           };
         });
+
+        const btnSaveBep = document.getElementById('btnSaveBepTarget');
+        const bepInputEl = document.getElementById('bepTargetInput');
+        if (bepInputEl) {
+          try {
+            const savedBep = parseInt(localStorage.getItem('webpos_bep_biaya_bulanan') || '0', 10) || 0;
+            if (savedBep > 0) bepInputEl.value = savedBep;
+          } catch (e) {}
+        }
+        if (btnSaveBep) {
+          btnSaveBep.onclick = () => {
+            const val = Math.max(0, parseInt(document.getElementById('bepTargetInput')?.value || '0', 10) || 0);
+            try { localStorage.setItem('webpos_bep_biaya_bulanan', String(val)); } catch (e) {}
+            Utils.showToast('Target BEP bulanan tersimpan', 'success');
+            if (currentReport === 'proyeksi') renderBepStatusOnly();
+          };
+        }
         
         document.getElementById('periodSelect').addEventListener('change', (e) => {
           const period = e.target.value;
@@ -810,6 +890,12 @@ document.getElementById('btnStartImport').onclick = () => importCSV(importFileSe
 
           if (!dateFrom || !dateTo) {
             Utils.showToast('Pilih tanggal awal dan akhir', 'warning');
+            return;
+          }
+
+          // JIKA TAB PROYEKSI LABA DIPILIH (100% READ-ONLY):
+          if (currentReport === 'proyeksi') {
+            await loadProyeksiLabaReport();
             return;
           }
 
@@ -1295,6 +1381,12 @@ document.getElementById('btnStartImport').onclick = () => importCSV(importFileSe
               csv += `"${t.id}","${t.date_key || t.date || ''}","${cat}","${KasCore.getPaymentMethod(t) || 'tunai'}",${KasCore.getNominal(t)},"${t.note || ''}","${t.userName || ''}"\n`;
             }
           });
+        } else if (currentReport === 'proyeksi') {
+          csv = 'Produk,Stok,Modal Satuan,Harga Jual,Laba Satuan,Potensi Laba Total,Nilai Modal Total\n';
+          reportData.forEach(p => {
+            const safeName = String(p.name || '').replace(/"/g, '""');
+            csv += `"${safeName}",${p.stock},${p.costPrice},${p.sellingPrice},${p.unitProfit},${p.potentialProfit},${p.stockCostValue}\n`;
+          });
         } else if (currentReport === 'audit') {
           // EXPORT LOG AUDIT
           csv = 'ID,Waktu,Pengguna,Role,Aksi,Modul,Detail Keterangan\n';
@@ -1315,7 +1407,244 @@ document.getElementById('btnStartImport').onclick = () => importCSV(importFileSe
         URL.revokeObjectURL(url);
         Utils.showToast('Laporan ' + currentReport + ' berhasil diexport ke CSV', 'success');
       }
-      
+
+      // ==============================================================
+      // ⬇️ LOGIKA KHUSUS TAB PROYEKSI LABA (100% READ-ONLY)
+      // ==============================================================
+      let lastProyeksiSnapshot = null;
+
+      function renderBepStatusOnly() {
+        if (!lastProyeksiSnapshot) return;
+        const { monthProfit, projectedEndMonth, avgDailyProfit, daysElapsed, daysInMonth, stockPotentialProfit } = lastProyeksiSnapshot;
+        const targetBep = Math.max(0, parseInt(document.getElementById('bepTargetInput')?.value || localStorage.getItem('webpos_bep_biaya_bulanan') || '0', 10) || 0);
+        const pctEl = document.getElementById('bepPercentLabel');
+        const barEl = document.getElementById('bepProgressBar');
+        const statusEl = document.getElementById('bepStatusText');
+        const remainingDays = Math.max(0, daysInMonth - daysElapsed);
+
+        if (targetBep <= 0) {
+          if (pctEl) pctEl.textContent = '-';
+          if (barEl) barEl.style.width = '0%';
+          if (statusEl) {
+            statusEl.innerHTML = `Rata-rata laba saat ini <b>${Utils.formatRupiah(Math.round(avgDailyProfit))}/hari</b> (${daysElapsed}/${daysInMonth} hari). Isi target biaya tetap bulanan untuk menghitung BEP.`;
+          }
+        } else {
+          const pct = Math.max(0, Math.round((monthProfit / targetBep) * 100));
+          const barPct = Math.min(100, pct);
+          const diff = monthProfit - targetBep;
+          if (pctEl) {
+            pctEl.textContent = pct + '%';
+            pctEl.style.color = diff >= 0 ? 'var(--success)' : 'var(--primary)';
+          }
+          if (barEl) {
+            barEl.style.width = barPct + '%';
+            barEl.style.background = diff >= 0
+              ? 'linear-gradient(90deg,#10b981,#059669)'
+              : 'linear-gradient(90deg,#4f46e5,#06b6d4)';
+          }
+          if (statusEl) {
+            if (diff >= 0) {
+              statusEl.innerHTML = `<span style="color:var(--success);font-weight:700;"><i class="fas fa-check-circle"></i> Target BEP Tercapai!</span> Surplus laba bersih bulan ini: <b>+${Utils.formatRupiah(diff)}</b>.`;
+            } else {
+              const kurang = Math.abs(diff);
+              const needPerDay = remainingDays > 0 ? Math.ceil(kurang / remainingDays) : kurang;
+              statusEl.innerHTML = `Kurang <b>${Utils.formatRupiah(kurang)}</b> lagi untuk balik modal. ${remainingDays > 0 ? `Perlu rata-rata <b>${Utils.formatRupiah(needPerDay)}/hari</b> selama ${remainingDays} hari tersisa.` : 'Bulan berakhir hari ini.'}`;
+            }
+          }
+        }
+
+        renderProyeksiChart({
+          monthProfit,
+          projectedEndMonth,
+          targetBep,
+          stockPotentialProfit
+        });
+      }
+
+      function renderProyeksiChart(metrics) {
+        const ctx = document.getElementById('reportChart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+
+        const labels = ['Laba Bulan Ini', 'Proyeksi Akhir Bulan', 'Target BEP Bulanan', 'Potensi Laba Stok'];
+        const values = [
+          Math.round(metrics.monthProfit || 0),
+          Math.round(metrics.projectedEndMonth || 0),
+          Math.round(metrics.targetBep || 0),
+          Math.round(metrics.stockPotentialProfit || 0)
+        ];
+
+        chartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Nominal (Rp)',
+              data: values,
+              backgroundColor: [
+                'rgba(16, 185, 129, 0.82)',
+                'rgba(79, 70, 229, 0.82)',
+                'rgba(245, 158, 11, 0.82)',
+                'rgba(14, 165, 233, 0.82)'
+              ],
+              borderRadius: 10,
+              maxBarThickness: 56
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID')
+                }
+              }
+            }
+          }
+        });
+      }
+
+      async function loadProyeksiLabaReport() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const daysElapsed = Math.max(1, now.getDate());
+        const monthStartStr = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+        const todayStr = toLocalDateStr(now);
+        const monthLabel = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+
+        const badgeEl = document.getElementById('proyeksiMonthBadge');
+        if (badgeEl) badgeEl.textContent = `${monthLabel} • Hari ke-${daysElapsed} dari ${daysInMonth}`;
+
+        const curUid = (auth.currentUser && auth.currentUser.uid) || null;
+        const summaryOpts = { startDate: monthStartStr, endDate: todayStr };
+        if (currentUserRole !== 'owner' && currentUserRole !== 'developer' && currentUserRole !== 'admin' && curUid) {
+          summaryOpts.userId = curUid;
+        }
+
+        const [monthSummary, productsSnap] = await Promise.all([
+          KasCore.getPeriodSummary(summaryOpts),
+          db.collection('products').get()
+        ]);
+
+        const txs = monthSummary.validTransactions || [];
+        let monthOmzet = 0;
+        let monthProfit = 0;
+        let monthKasKeluar = 0;
+        let monthTxCount = 0;
+
+        txs.forEach(t => {
+          if (!KasCore.isValidTransaction(t)) return;
+          const cat = KasCore.getCategory(t);
+          if (cat === 'jual') {
+            monthOmzet += KasCore.getNominal(t);
+            monthProfit += KasCore.calculateTransactionProfit(t);
+            monthTxCount += 1;
+          } else if (cat === 'kas_keluar') {
+            monthKasKeluar += KasCore.getNominal(t);
+          }
+        });
+
+        const avgDailyProfit = monthProfit / daysElapsed;
+        const projectedEndMonth = Math.round(avgDailyProfit * daysInMonth);
+
+        const stockRows = [];
+        let stockPotentialProfit = 0;
+        let stockCostValue = 0;
+
+        productsSnap.forEach(doc => {
+          const p = doc.data() || {};
+          if (p.status === 'deleted' || p.isUnlimited === true) return;
+          const stock = Number(p.stock || 0);
+          if (stock <= 0) return;
+          const costPrice = Number(p.costPrice || 0);
+          const sellingPrice = Number(p.sellingPrice || 0);
+          const unitProfit = sellingPrice - costPrice;
+          const potentialProfit = Math.max(0, unitProfit) * stock;
+          const costVal = Math.max(0, costPrice) * stock;
+
+          stockPotentialProfit += potentialProfit;
+          stockCostValue += costVal;
+          stockRows.push({
+            id: doc.id,
+            name: p.name || 'Produk',
+            stock,
+            costPrice,
+            sellingPrice,
+            unitProfit,
+            potentialProfit,
+            stockCostValue: costVal
+          });
+        });
+
+        stockRows.sort((a, b) => b.potentialProfit - a.potentialProfit);
+        reportData = stockRows;
+
+        document.getElementById('statPenjualan').textContent = Utils.formatRupiah(projectedEndMonth);
+        document.getElementById('statTransaksi').textContent = Utils.formatRupiah(monthProfit);
+        document.getElementById('statRataRata').textContent = Utils.formatRupiah(stockPotentialProfit);
+        document.getElementById('statLaba').textContent = Utils.formatRupiah(stockCostValue);
+
+        lastProyeksiSnapshot = {
+          monthOmzet,
+          monthProfit,
+          monthKasKeluar,
+          monthTxCount,
+          avgDailyProfit,
+          projectedEndMonth,
+          daysElapsed,
+          daysInMonth,
+          stockPotentialProfit,
+          stockCostValue
+        };
+
+        renderBepStatusOnly();
+
+        const tbody = document.getElementById('summaryTableBody');
+        if (tbody) {
+          tbody.innerHTML = `
+            <tr><td>Periode Berjalan</td><td style="text-align:right;font-weight:700;">${Utils.escapeHtml(monthLabel)} (${daysElapsed}/${daysInMonth} hari)</td></tr>
+            <tr><td>Realisasi Omzet Bulan Ini (${monthTxCount} trx)</td><td style="text-align:right;font-weight:700;">${Utils.formatRupiah(monthOmzet)}</td></tr>
+            <tr><td>Realisasi Laba Bersih Bulan Ini</td><td style="text-align:right;font-weight:800;color:var(--success);">${Utils.formatRupiah(monthProfit)}</td></tr>
+            <tr><td>Rata-rata Laba / Hari</td><td style="text-align:right;font-weight:700;">${Utils.formatRupiah(Math.round(avgDailyProfit))}/hari</td></tr>
+            <tr><td>Proyeksi Laba Akhir Bulan (Run-Rate)</td><td style="text-align:right;font-weight:800;color:var(--primary);">${Utils.formatRupiah(projectedEndMonth)}</td></tr>
+            <tr><td>Kas Keluar Operasional Bulan Ini</td><td style="text-align:right;font-weight:700;color:var(--danger);">${Utils.formatRupiah(monthKasKeluar)}</td></tr>
+            <tr><td>Potensi Laba Stok Etalase (${stockRows.length} produk)</td><td style="text-align:right;font-weight:800;color:var(--success);">${Utils.formatRupiah(stockPotentialProfit)}</td></tr>
+            <tr><td>Total Nilai Modal Stok Aktif</td><td style="text-align:right;font-weight:700;">${Utils.formatRupiah(stockCostValue)}</td></tr>
+          `;
+        }
+
+        const listEl = document.getElementById('transactionList');
+        if (listEl) {
+          if (stockRows.length === 0) {
+            listEl.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><p>Belum ada produk fisik berstok aktif untuk dihitung potensi labanya</p></div>';
+          } else {
+            listEl.innerHTML = stockRows.slice(0, 25).map((item, idx) => `
+              <div class="transaction-item tx-compact">
+                <div class="tx-row-top">
+                  <div class="tx-row-left">
+                    <div class="tx-row-icon"><span style="font-size:0.72rem;font-weight:800;">#${idx + 1}</span></div>
+                    <div class="transaction-title" title="${Utils.escapeHtml(item.name)}">${Utils.escapeHtml(item.name)}</div>
+                  </div>
+                  <div class="transaction-amount ${item.unitProfit >= 0 ? 'income' : 'expense'}">
+                    +${Utils.formatRupiah(item.potentialProfit)}
+                  </div>
+                </div>
+                <div class="tx-meta-chips">
+                  <span class="tx-chip"><i class="fas fa-cubes"></i> Stok: ${item.stock}</span>
+                  <span class="tx-chip"><i class="fas fa-tag"></i> Modal: ${Utils.formatRupiah(item.costPrice)} → Jual: ${Utils.formatRupiah(item.sellingPrice)}</span>
+                  <span class="tx-chip"><i class="fas fa-coins"></i> Laba/pcs: ${Utils.formatRupiah(item.unitProfit)}</span>
+                </div>
+              </div>
+            `).join('');
+          }
+        }
+
+        Utils.showToast('Proyeksi laba berhasil dimuat', 'success');
+      }      
   let importFileSelected = null;
 
 function downloadTemplate() {
