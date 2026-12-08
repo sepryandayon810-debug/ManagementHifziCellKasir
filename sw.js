@@ -1,5 +1,5 @@
 // Service Worker WebPOS — Cache halaman & aset agar pindah menu cepat & tetap jalan saat offline
-const CACHE_NAME = 'webpos-hifzi-v5.10.36';
+const CACHE_NAME = 'webpos-hifzi-v5.10.37';
 
 const CORE_ASSETS = [
   './',
@@ -38,6 +38,7 @@ const CORE_ASSETS = [
   './js/auth.js',
   './js/printer.js',
   './js/role-guard.js',
+  './js/nota-scanner.js',
   './js/sidebar-filter.js',
   './js/sheets-sync.js',
   './js/cordova-shim.js',
@@ -101,6 +102,7 @@ self.addEventListener('fetch', function(event) {
 
   // JANGAN pernah intercept API database / auth / Google Sheets / Telegram / cek versi update
   if (
+    url.pathname.startsWith('/api/') ||
     url.pathname.endsWith('/sw.js') ||
     url.search.includes('_chk=') ||
     url.search.includes('_v=') ||
