@@ -8998,15 +8998,34 @@ async function loadKasirSaldoModalData() {
       topupListEl.innerHTML = '<small style="color:var(--text-muted);font-size:0.72rem;">Belum ada riwayat top up.</small>';
     }
 
-    // 3. Ambil Nilai Uang Kasir & Uang Tas Terakhir
-    const sisaSnap = await db.collection("saldo_sisa_history").orderBy("timestamp", "desc").limit(10).get();
-    let uangKasir = 0, uangTas = 0;
+    // 3. Ambil Nilai Uang Kasir & Uang Tas Terakhir (query langsung agar tidak terpotong limit 10)
+    const [sisaSnap, kasirSnap, tasSnap] = await Promise.all([
+      db.collection("saldo_sisa_history").orderBy("timestamp", "desc").limit(20).get(),
+      db.collection("saldo_sisa_history").where("toolName", "==", "UANG KASIR").get(),
+      db.collection("saldo_sisa_history").where("toolName", "==", "UANG TAS").get()
+    ]);
+    let latestKasir = null;
+    kasirSnap.forEach(doc => {
+      const d = doc.data() || {};
+      const t = Number(d.timestamp) || (d.createdAt && typeof d.createdAt.toMillis === 'function' ? d.createdAt.toMillis() : 0);
+      if (!latestKasir || t >= latestKasir.timestamp) latestKasir = { nominal: Number(d.nominal || 0), date: d.date || '', timestamp: t };
+    });
+    let latestTas = null;
+    tasSnap.forEach(doc => {
+      const d = doc.data() || {};
+      const t = Number(d.timestamp) || (d.createdAt && typeof d.createdAt.toMillis === 'function' ? d.createdAt.toMillis() : 0);
+      if (!latestTas || t >= latestTas.timestamp) latestTas = { nominal: Number(d.nominal || 0), date: d.date || '', timestamp: t };
+    });
+    const uangKasir = latestKasir ? latestKasir.nominal : 0;
+    const uangTas = latestTas ? latestTas.nominal : 0;
+    try {
+      if (latestKasir) localStorage.setItem("webpos_latest_uang_kasir", JSON.stringify(latestKasir));
+      else localStorage.removeItem("webpos_latest_uang_kasir");
+    } catch (_) {}
+
     const sisaDocs = [];
     sisaSnap.forEach(doc => {
-      const d = doc.data();
-      sisaDocs.push(d);
-      if (d.toolName === "UANG KASIR" && !uangKasir) uangKasir = d.nominal;
-      if (d.toolName === "UANG TAS" && !uangTas) uangTas = d.nominal;
+      sisaDocs.push(doc.data());
     });
 
     document.getElementById('kasirStatUangKasir').textContent = formatRupiah(uangKasir);
@@ -9176,14 +9195,26 @@ async function confirmSaveKasirStatic() {
   const toolName = currentEditingKasirStaticTool;
 
   const now = new Date();
+  const formattedDate = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const nowTs = now.getTime();
   try {
     await firebase.firestore().collection("saldo_sisa_history").add({
       toolName: toolName,
       nominal: nominal,
-      date: now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }),
-      timestamp: now.getTime(),
+      date: formattedDate,
+      timestamp: nowTs,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+
+    if (toolName === "UANG KASIR") {
+      try {
+        localStorage.setItem("webpos_latest_uang_kasir", JSON.stringify({
+          nominal: nominal,
+          date: formattedDate,
+          timestamp: nowTs
+        }));
+      } catch (_) {}
+    }
 
     showToast(`${toolName} berhasil diperbarui jadi ${formatRupiah(nominal)}`, 'success');
     closeKasirStaticEditBox();
