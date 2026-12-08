@@ -108,6 +108,7 @@
     "tab_beli_baru": true,
     "tab_laporan_penjualan": true,
     "tab_laporan_kas": true,
+    "tab_laporan_proyeksi": true,
     "tab_laporan_audit": true,
     "tab_tele_topup": true,
     "tab_tele_sisa": true,
