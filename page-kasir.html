@@ -4085,17 +4085,36 @@ html,body{overflow-x:hidden;max-width:100vw}
       </div>
     </div>
 
+    <!-- Mode Inject Voucher + Blanko -->
+    <div id="beliBlankoBox" style="margin-bottom:0.75rem;padding:0.65rem 0.75rem;border-radius:0.75rem;border:1.5px dashed var(--border-color);background:var(--bg-secondary);">
+      <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.8rem;font-weight:700;color:var(--text-primary);margin:0;">
+        <input type="checkbox" id="beliUseBlanko" onchange="toggleBeliBlankoMode()" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;">
+        <span><i class="fas fa-sim-card" style="color:var(--primary);margin-right:0.25rem;"></i> Inject pakai Blanko Fisik</span>
+      </label>
+      <div id="beliBlankoFields" style="display:none;margin-top:0.6rem;">
+        <div class="form-group" style="margin-bottom:0.45rem;">
+          <label class="form-label" style="font-size:0.75rem;">Pilih Stok Blanko Kosong <span style="color:var(--danger)">*</span></label>
+          <select class="form-select" id="beliBlankoSelect" onchange="updateBeliBlankoPreview()" style="padding:0.55rem 0.75rem;font-size:0.82rem;">
+            <option value="">-- Pilih produk blanko --</option>
+          </select>
+        </div>
+        <div id="beliBlankoPreview" style="font-size:0.74rem;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border-color);border-radius:0.55rem;padding:0.45rem 0.6rem;line-height:1.45;">
+          Pilih blanko &amp; isi harga inject untuk melihat Modal Asli (HPP).
+        </div>
+      </div>
+    </div>
+
     <!-- Qty & Harga Beli -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.75rem;">
       <div class="form-group" style="margin-bottom:0;">
         <label class="form-label" style="font-size:0.8rem;">Qty <span style="color:var(--danger)">*</span></label>
-        <input type="number" class="form-input" id="beliQty" placeholder="Masukkan qty" min="1" style="padding:0.625rem 0.875rem;font-size:0.875rem;" onfocus="this.select()">
+        <input type="number" class="form-input" id="beliQty" placeholder="Masukkan qty" min="1" style="padding:0.625rem 0.875rem;font-size:0.875rem;" onfocus="this.select()" oninput="updateBeliBlankoPreview()">
       </div>
       <div class="form-group" style="margin-bottom:0;">
-        <label class="form-label" style="font-size:0.8rem;">Harga Beli/pcs <span style="color:var(--danger)">*</span></label>
+        <label class="form-label" id="beliHargaLabel" style="font-size:0.8rem;">Harga Beli/pcs <span style="color:var(--danger)">*</span></label>
         <div style="display:flex;">
           <span style="padding:0.625rem 0.75rem;background:var(--bg-secondary);border:1.5px solid var(--border-color);border-right:none;border-radius:0.75rem 0 0 0.75rem;color:var(--text-muted);font-size:0.875rem;">Rp</span>
-          <input type="number" class="form-input" id="beliHarga" placeholder="0" style="border-radius:0 0.75rem 0.75rem 0;padding:0.625rem 0.875rem;font-size:0.875rem;">
+          <input type="number" class="form-input" id="beliHarga" placeholder="0" style="border-radius:0 0.75rem 0.75rem 0;padding:0.625rem 0.875rem;font-size:0.875rem;" oninput="updateBeliBlankoPreview()">
         </div>
       </div>
     </div>
@@ -4287,6 +4306,17 @@ html,body{overflow-x:hidden;max-width:100vw}
       <span>Total</span>
       <span id="total">Rp 0</span>
     </div>
+
+    <div id="cartProfitPreviewBox" style="display:none;margin-top:0.45rem;padding:0.5rem 0.65rem;border-radius:0.65rem;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);font-size:0.74rem;line-height:1.4;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+        <span style="color:var(--text-secondary);font-weight:600;"><i class="fas fa-chart-line" id="cartProfitIcon" style="color:var(--success);margin-right:0.25rem;"></i>Estimasi Laba</span>
+        <span id="cartProfitValue" style="font-weight:800;color:var(--success);">Rp 0</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-top:0.18rem;font-size:0.7rem;color:var(--text-muted);flex-wrap:wrap;">
+        <span id="cartProfitMeta">Modal: Rp 0 • Margin 0%</span>
+        <span id="cartProfitTodayProj">Proyeksi Hari Ini: Rp 0</span>
+      </div>
+    </div>
   </div>  <!-- ✅ BENAR: ditutup di sini setelah semua rows selesai -->
   
     <div class="cart-actions">
@@ -4399,6 +4429,17 @@ html,body{overflow-x:hidden;max-width:100vw}
                 <option value="down_1000">Turun Rp 1.000</option>
               </select>
             </div>
+         </div>
+        </div>
+
+        <div id="checkoutProfitBox" style="display:none;flex-shrink:0;margin-bottom:0.35rem;padding:0.45rem 0.7rem;border-radius:10px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.28);font-size:0.74rem;line-height:1.35;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <span style="font-weight:700;color:var(--text-secondary);"><i class="fas fa-coins" id="checkoutProfitIcon" style="color:var(--success);margin-right:0.25rem;"></i>Estimasi Laba Transaksi</span>
+            <span id="checkoutProfitValue" style="font-weight:800;color:var(--success);">Rp 0</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-top:0.15rem;font-size:0.69rem;color:var(--text-muted);flex-wrap:wrap;">
+            <span id="checkoutProfitMeta">Modal: Rp 0 • Margin 0%</span>
+            <span id="checkoutProfitTodayProj">Proyeksi Hari Ini: Rp 0</span>
           </div>
         </div>
         
@@ -4956,6 +4997,8 @@ async function loadHeaderStats() {
     document.getElementById('headerPenjualan').textContent = formatRupiah(totalSalesOffline);
     document.getElementById('headerTransaksi').textContent = totalTxOffline.toLocaleString('id-ID');
     document.getElementById('headerLaba').textContent = formatRupiah(totalProfitOffline);
+    currentHeaderProfitToday = totalProfitOffline;
+    if (typeof updateCartProfitPreview === 'function') updateCartProfitPreview();
     return;
   }
 
@@ -4975,6 +5018,8 @@ async function loadHeaderStats() {
     document.getElementById('headerPenjualan').textContent = formatRupiah(totalSales);
     document.getElementById('headerTransaksi').textContent = totalTx.toLocaleString('id-ID');
     document.getElementById('headerLaba').textContent = formatRupiah(totalProfit);
+    currentHeaderProfitToday = totalProfit;
+    if (typeof updateCartProfitPreview === 'function') updateCartProfitPreview();
 
     try {
       localStorage.setItem('header_penjualan', formatRupiah(totalSales));
@@ -4996,6 +5041,7 @@ async function loadHeaderStats() {
     let products = [];
     let categories = [];
     let cart = [];
+    let currentHeaderProfitToday = 0;
 let discount = 0;
 let discountType = 'nominal'; // 'nominal' atau 'percent'
 let discountPercent = 0;
@@ -5772,7 +5818,101 @@ function renderCart() {
 
   const totalEl = document.getElementById('total');
   if (totalEl) totalEl.textContent = formatRupiah(total);
+
+  updateCartProfitPreview();
 }
+
+    function updateCartProfitPreview() {
+      const cartBox = document.getElementById('cartProfitPreviewBox');
+      const checkoutBox = document.getElementById('checkoutProfitBox');
+      const allowProfit = (typeof canViewProfitKasir === 'function') ? canViewProfitKasir() : false;
+
+      if (!allowProfit || !Array.isArray(cart) || cart.length === 0) {
+        if (cartBox) cartBox.style.display = 'none';
+        if (checkoutBox) checkoutBox.style.display = 'none';
+        return;
+      }
+
+      const total = calculateTotal();
+      const modal = (typeof getCartModal === 'function') ? getCartModal() : cart.reduce((s, item) => s + (toMoney(item.cost || 0) * Number(item.qty || 0)), 0);
+      const isOwnerTake = Boolean(discount > 0 && discountNote && discountNote.toLowerCase().includes('owner'));
+
+      let profit = 0;
+      if (typeof KasCore !== 'undefined' && typeof KasCore.mapTransactionMutation === 'function') {
+        const mapped = KasCore.mapTransactionMutation({
+          kategori: 'jual',
+          metode_pembayaran: 'tunai',
+          nominal: total,
+          modal_produk: modal,
+          isOwnerTake: isOwnerTake
+        });
+        profit = Number(mapped && mapped.laba != null ? mapped.laba : 0);
+      } else {
+        profit = isOwnerTake ? 0 : (total - modal);
+      }
+
+      let baseTodayProfit = Number(currentHeaderProfitToday || 0);
+      if (!baseTodayProfit) {
+        try {
+          const now = new Date();
+          const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+          if (localStorage.getItem('raw_header_date') === todayKey) {
+            baseTodayProfit = parseInt(localStorage.getItem('raw_header_laba') || '0', 10) || 0;
+          }
+        } catch (e) {}
+      }
+
+      const marginPct = total > 0 ? ((profit / total) * 100) : 0;
+      const marginText = (Math.round(marginPct * 10) / 10).toLocaleString('id-ID') + '%';
+      const projectedToday = baseTodayProfit + profit;
+
+      let valueText = '';
+      let accentColor = 'var(--success)';
+      let bgStyle = 'rgba(16,185,129,0.08)';
+      let borderStyle = 'rgba(16,185,129,0.28)';
+
+      if (isOwnerTake) {
+        valueText = 'Rp 0 (Ambil Owner)';
+        accentColor = 'var(--warning, #d97706)';
+        bgStyle = 'rgba(245,158,11,0.10)';
+        borderStyle = 'rgba(245,158,11,0.32)';
+      } else if (profit < 0) {
+        valueText = '-' + formatRupiah(Math.abs(profit)) + ' (RUGI)';
+        accentColor = 'var(--danger, #ef4444)';
+        bgStyle = 'rgba(239,68,68,0.10)';
+        borderStyle = 'rgba(239,68,68,0.32)';
+      } else {
+        valueText = (profit > 0 ? '+' : '') + formatRupiah(profit);
+      }
+
+      const metaText = isOwnerTake
+        ? `Modal: ${formatRupiah(modal)} • Tanpa laba (Owner)`
+        : `Modal: ${formatRupiah(modal)} • Margin ${marginText}`;
+      const projText = `Proyeksi Hari Ini: ${formatRupiah(projectedToday)}`;
+
+      const targets = [
+        { box: cartBox, val: 'cartProfitValue', meta: 'cartProfitMeta', proj: 'cartProfitTodayProj', icon: 'cartProfitIcon' },
+        { box: checkoutBox, val: 'checkoutProfitValue', meta: 'checkoutProfitMeta', proj: 'checkoutProfitTodayProj', icon: 'checkoutProfitIcon' }
+      ];
+
+      targets.forEach(t => {
+        if (!t.box) return;
+        t.box.style.display = 'block';
+        t.box.style.background = bgStyle;
+        t.box.style.borderColor = borderStyle;
+        const valEl = document.getElementById(t.val);
+        if (valEl) {
+          valEl.textContent = valueText;
+          valEl.style.color = accentColor;
+        }
+        const iconEl = document.getElementById(t.icon);
+        if (iconEl) iconEl.style.color = accentColor;
+        const metaEl = document.getElementById(t.meta);
+        if (metaEl) metaEl.textContent = metaText;
+        const projEl = document.getElementById(t.proj);
+        if (projEl) projEl.textContent = projText;
+      });
+    }
 
    let kasirRoundingMode = '0';
 
@@ -5811,8 +5951,9 @@ function renderCart() {
       }
       const payTot = document.getElementById('paymentTotal');
       if (payTot) payTot.textContent = formatRupiah(calculateTotal());
+      updateCartProfitPreview();
     }
-
+  
     window.onKasirRoundingChange = function(val) {
       kasirRoundingMode = val || '0';
       updateKasirRoundingUI();
@@ -5860,7 +6001,8 @@ function renderCart() {
 
       const profitDisp = document.getElementById('profitDisplay');
       if (profitDisp) profitDisp.style.display = canViewProfitKasir() ? '' : 'none';
-
+      if (typeof updateCartProfitPreview === 'function') updateCartProfitPreview();
+      
       document.querySelectorAll('.reseller-manage-btn').forEach(b => {
         b.style.display = canManageResellerKasir() ? '' : 'none';
       });
@@ -6149,9 +6291,10 @@ function renderCart() {
       const total = calculateTotal();
       document.getElementById('paymentTotal').textContent = formatRupiah(total);
       renderPaymentItemsSummary();
+      updateCartProfitPreview();
       paymentModal.classList.add('active');
     });
-
+  
     function closeAndCancelPaymentModal() {
       kasirRoundingMode = '0';
       const rndSel = document.getElementById('kasirRoundingMode');
@@ -7752,6 +7895,69 @@ function canAccessBeliBarang() {
   return role !== 'kasir' || perms.pembelian === true;
 }
 
+function populateBeliBlankoOptions() {
+  const select = document.getElementById('beliBlankoSelect');
+  if (!select) return;
+  const selected = select.value;
+  const physicalProducts = (products || []).filter(p => p && p.isUnlimited !== true && p.status !== 'deleted');
+  const sorted = [...physicalProducts].sort((a, b) => {
+    const aName = String(a.name || '').toLowerCase();
+    const bName = String(b.name || '').toLowerCase();
+    const aScore = (aName.includes('blanko') || aName.includes('kosong')) ? 0 : (aName.includes('voucher') || aName.includes('axis') ? 1 : 2);
+    const bScore = (bName.includes('blanko') || bName.includes('kosong')) ? 0 : (bName.includes('voucher') || bName.includes('axis') ? 1 : 2);
+    if (aScore !== bScore) return aScore - bScore;
+    return aName.localeCompare(bName);
+  });
+  const esc = (v) => String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  select.innerHTML = '<option value="">-- Pilih produk blanko --</option>' +
+    sorted.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (Stok: ${Number(p.stock || 0)} • Modal: ${formatRupiah(Number(p.costPrice || 0))})</option>`).join('');
+  if ([...select.options].some(o => o.value === selected)) select.value = selected;
+}
+
+function toggleBeliBlankoMode() {
+  const checked = Boolean(document.getElementById('beliUseBlanko')?.checked);
+  const fields = document.getElementById('beliBlankoFields');
+  const hargaLabel = document.getElementById('beliHargaLabel');
+  if (fields) fields.style.display = checked ? 'block' : 'none';
+  if (hargaLabel) {
+    hargaLabel.innerHTML = checked
+      ? 'Harga Inject/pcs <span style="color:var(--danger)">*</span>'
+      : 'Harga Beli/pcs <span style="color:var(--danger)">*</span>';
+  }
+  if (checked) populateBeliBlankoOptions();
+  updateBeliBlankoPreview();
+}
+
+function updateBeliBlankoPreview() {
+  const preview = document.getElementById('beliBlankoPreview');
+  const checked = Boolean(document.getElementById('beliUseBlanko')?.checked);
+  if (!preview || !checked) return;
+  const blankoId = document.getElementById('beliBlankoSelect')?.value || '';
+  const blankoProd = (products || []).find(p => p.id === blankoId);
+  const qty = parseInt(document.getElementById('beliQty')?.value, 10) || 0;
+  const hargaInject = parseInt(document.getElementById('beliHarga')?.value, 10) || 0;
+
+  if (!blankoProd) {
+    preview.innerHTML = 'Pilih produk blanko kosong &amp; isi harga inject untuk menghitung Modal Asli (HPP).';
+    preview.style.color = 'var(--text-secondary)';
+    return;
+  }
+
+  const blankoCost = Number(blankoProd.costPrice || 0);
+  const blankoStock = Number(blankoProd.stock || 0);
+  const alreadyQueued = beliItems.filter(it => it.useBlanko && it.blankoId === blankoId).reduce((s, it) => s + Number(it.qty || 0), 0);
+  const sisaStok = blankoStock - alreadyQueued;
+  const modalAsli = hargaInject + blankoCost;
+  const stockWarn = qty > sisaStok
+    ? `<div style="color:var(--danger);font-weight:700;margin-top:0.2rem;"><i class="fas fa-exclamation-triangle"></i> Stok blanko kurang! Sisa tersedia: ${sisaStok} pcs</div>`
+    : `<div style="color:var(--text-muted);margin-top:0.15rem;">Stok blanko terpotong: <b>${qty || 0} pcs</b> (sisa ${Math.max(0, sisaStok - qty)} pcs) • Kas hanya terpotong biaya inject.</div>`;
+
+  preview.innerHTML = `
+    <div>Inject <b>${formatRupiah(hargaInject)}</b> + Blanko <b>${formatRupiah(blankoCost)}</b> = <strong style="color:var(--primary);">Modal Asli (HPP) ${formatRupiah(modalAsli)}/pcs</strong></div>
+    ${stockWarn}
+  `;
+}
+
 function openModalBeli() {
   if (!canAccessBeliBarang()) {
     showToast('Anda tidak memiliki izin akses Pembelian / Restock', 'error');
@@ -7759,6 +7965,7 @@ function openModalBeli() {
   }
   
   populateBeliCategoryOptions();
+  populateBeliBlankoOptions();
   document.getElementById('modalBeliBarang').classList.add('active');
   setTimeout(() => document.getElementById('beliSearch')?.focus(), 100);
 }
@@ -7790,6 +7997,7 @@ function setBeliMode(mode) {
   beliTotalKasEdited = false;
   document.getElementById('beliSearchList').style.display = 'none';
   beliSelectedProduct = null;
+  updateBeliBlankoPreview();
 }
 
 function resetBeliBarang() {
@@ -7798,11 +8006,16 @@ function resetBeliBarang() {
   document.getElementById('toggleKurangiSaldo').checked = false;
   const elBeliKonter = document.getElementById('togglePotongSaldoKonter');
   if (elBeliKonter) elBeliKonter.checked = false;
+  const elBlanko = document.getElementById('beliUseBlanko');
+  if (elBlanko) elBlanko.checked = false;
+  const selBlanko = document.getElementById('beliBlankoSelect');
+  if (selBlanko) selBlanko.value = '';
+  toggleBeliBlankoMode();
   document.getElementById('beliItemsList').style.display = 'none';
   document.getElementById('beliItemsList').innerHTML = '';
   updateBeliTotalPreview();
 }
-
+  
 function getBeliRounding() {
   const base = beliItems.reduce((sum, item) => sum + item.total, 0);
   const step = parseInt(document.getElementById('beliPembulatan')?.value, 10) || 0;
@@ -8034,12 +8247,13 @@ async function saveBeliBarang() {
     const savedItems = [];
     for (const item of beliItems) {
       let productId;
+      const finalCostPrice = item.useBlanko ? Number(item.modalAsli || item.hargaBeli) : Number(item.hargaBeli || 0);
       
       if (item.mode === 'existing') {
         productId = item.productId;
         const existingUpdates = {
           stock: firebase.firestore.FieldValue.increment(Number(item.qty) || 0),
-          costPrice: item.hargaBeli,
+          costPrice: finalCostPrice,
           updatedAt: timestamp
         };
         if (item.normalPrice > 0) existingUpdates.sellingPrice = item.normalPrice;
@@ -8050,7 +8264,7 @@ async function saveBeliBarang() {
         productId = newRef.key;
         await newRef.set({
           name: item.productName,
-          costPrice: item.hargaBeli,
+          costPrice: finalCostPrice,
           sellingPrice: item.normalPrice || item.sellingPrice,
           resellerPrice: item.resellerPrice || 0,
           stock: item.qty,
@@ -8061,12 +8275,28 @@ async function saveBeliBarang() {
           status: 'active'
         });
       }
+
+      // Jika mode Inject pakai Blanko, potong stok blanko otomatis
+      if (item.useBlanko && item.blankoId) {
+        await firebase.firestore().collection('products').doc(item.blankoId).update({
+          stock: firebase.firestore.FieldValue.increment(-(Number(item.qty) || 0)),
+          updatedAt: timestamp
+        });
+        const localBlanko = (products || []).find(p => p.id === item.blankoId);
+        if (localBlanko) localBlanko.stock = Number(localBlanko.stock || 0) - (Number(item.qty) || 0);
+      }
       
       savedItems.push({
         productId: productId,
         productName: item.productName,
         qty: item.qty,
         harga: item.hargaBeli,
+        hargaInject: item.useBlanko ? item.hargaBeli : 0,
+        useBlanko: Boolean(item.useBlanko),
+        blankoId: item.blankoId || '',
+        blankoName: item.blankoName || '',
+        blankoCost: Number(item.blankoCost || 0),
+        modalAsli: finalCostPrice,
         sellingPrice: item.normalPrice || item.sellingPrice || 0,
         resellerPrice: item.resellerPrice || 0,
         categoryId: item.categoryId || null,
@@ -8115,8 +8345,12 @@ if (kurangiSaldo || potongSaldoKonter) {
       const sumberLabel = kurangiSaldo ? " (Potong Kas Laci)" : (potongSaldoKonter ? " (Potong Saldo Konter - Simulasi)" : " (Tanpa Potong Kas)");
       await AuditLogger.log("INPUT_PEMBELIAN", `Pembelian cepat ${beliItems.length} item senilai ${formatRupiah(grandTotal)}${sumberLabel}`, "Kasir", purchaseId);
     }
-   // Hapus cache produk lama lalu paksa ambil stok terbaru dari server
-    try { localStorage.removeItem('webpos_cache_timestamp'); } catch(e) {}
+   // Hapus 3 lapis cache produk lama lalu paksa ambil stok terbaru dari server
+    try {
+      localStorage.removeItem('webpos_cache_timestamp');
+      localStorage.removeItem('webpos_offline_products');
+      localStorage.removeItem('webpos_cache_products_v1');
+    } catch(e) {}
     await Promise.all([loadProducts(true), loadHeaderStats(), loadUangGlobal()]);
 
     closeModalBeli();
