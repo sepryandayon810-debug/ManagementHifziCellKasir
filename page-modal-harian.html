@@ -1918,34 +1918,45 @@ document.getElementById("btnFilterModalRange").onclick = () => {
     syncTelegramModalSourceUI();
     if (!canUseTelegramModalSource()) return;
     const badge = document.getElementById("badgeTelegramKasir");
+    let latest = null;
     try {
-      let latest = null;
       const snap = await db.collection("saldo_sisa_history").where("toolName", "==", "UANG KASIR").get();
       snap.forEach(doc => {
         const d = doc.data();
-        const t = d.timestamp || 0;
+        const t = Number(d.timestamp || (d.createdAt && typeof d.createdAt.toMillis === "function" ? d.createdAt.toMillis() : 0));
         if (!latest || t > (latest.timestamp || 0)) latest = { id: doc.id, ...d, timestamp: t };
       });
+      if (latest && latest.nominal !== undefined) {
+        try {
+          localStorage.setItem("webpos_latest_uang_kasir", JSON.stringify({
+            nominal: Number(latest.nominal || 0),
+            date: latest.date || "",
+            timestamp: Number(latest.timestamp || 0)
+          }));
+        } catch (_) {}
+      }
+    } catch (e) {
+      console.warn("Gagal ambil UANG KASIR dari Firestore, fallback cache lokal:", e);
+    }
 
-      if (!latest) {
+    if (!latest) {
+      try {
         const cached = localStorage.getItem("webpos_latest_uang_kasir");
         if (cached) latest = JSON.parse(cached);
-      }
+      } catch (_) {}
+    }
 
-      if (latest && latest.nominal !== undefined) {
-        latestTelegramData = latest;
-        if (badge) badge.innerHTML = `<i class="fas fa-check-circle"></i> ${formatRupiah(latest.nominal)}`;
-        if (new URLSearchParams(window.location.search).get("source") === "telegram") {
-          setModalSource("telegram");
-        }
-      } else {
-        if (badge) badge.innerHTML = `Rp 0 (Belum ada catatan)`;
+    if (latest && latest.nominal !== undefined) {
+      latestTelegramData = latest;
+      if (badge) badge.innerHTML = `<i class="fas fa-check-circle"></i> ${formatRupiah(latest.nominal)}`;
+      if (new URLSearchParams(window.location.search).get("source") === "telegram") {
+        setModalSource("telegram");
       }
-    } catch(e) {
-      if (badge) badge.innerHTML = `Gunakan Saldo Telegram`;
+    } else {
+      if (badge) badge.innerHTML = `Rp 0 (Belum ada catatan)`;
     }
   }
-
+  
   // 2. Fungsi Tombol Pengganti Sumber Modal
   window.setModalSource = function(source) {
     if (window._isModalFormLocked) return;
