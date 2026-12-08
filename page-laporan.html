@@ -766,11 +766,13 @@
             const detailTitleEl = document.getElementById('detailCardTitle');
             const btnImport = document.getElementById('btnImport');
             const bepCard = document.getElementById('proyeksiBepCard');
-            const filtersEl = document.querySelector('.report-filters');
+            const filterGridEl = document.querySelector('.report-filters .filter-grid');
+            const btnResetEl = document.getElementById('btnReset');
             const labelStat2 = document.getElementById('labelStat2');
 
             if (bepCard) bepCard.style.display = currentReport === 'proyeksi' ? 'block' : 'none';
-            if (filtersEl) filtersEl.style.display = currentReport === 'proyeksi' ? 'none' : '';
+            if (filterGridEl) filterGridEl.style.display = currentReport === 'proyeksi' ? 'none' : '';
+            if (btnResetEl) btnResetEl.style.display = currentReport === 'proyeksi' ? 'none' : '';
             
             if (currentReport === 'penjualan') {
               titleEl.textContent = 'Laporan Penjualan';
@@ -1530,23 +1532,12 @@ document.getElementById('btnStartImport').onclick = () => importCSV(importFileSe
           db.collection('products').get()
         ]);
 
-        const txs = monthSummary.validTransactions || [];
-        let monthOmzet = 0;
-        let monthProfit = 0;
-        let monthKasKeluar = 0;
-        let monthTxCount = 0;
-
-        txs.forEach(t => {
-          if (!KasCore.isValidTransaction(t)) return;
-          const cat = KasCore.getCategory(t);
-          if (cat === 'jual') {
-            monthOmzet += KasCore.getNominal(t);
-            monthProfit += KasCore.calculateTransactionProfit(t);
-            monthTxCount += 1;
-          } else if (cat === 'kas_keluar') {
-            monthKasKeluar += KasCore.getNominal(t);
-          }
-        });
+        const monthOmzet = Number(monthSummary.totalSales || 0);
+        const monthProfit = Number(monthSummary.totalProfit || 0);
+        const monthSalesProfit = Number(monthSummary.salesProfit || 0);
+        const monthAdminProfit = Number(monthSummary.topupProfit || 0) + Number(monthSummary.withdrawalProfit || 0);
+        const monthKasKeluar = Number(monthSummary.operationalCashOut || monthSummary.cashOut || 0);
+        const monthTxCount = Number(monthSummary.transactionCount || monthSummary.salesCount || 0);
 
         const avgDailyProfit = monthProfit / daysElapsed;
         const projectedEndMonth = Math.round(avgDailyProfit * daysInMonth);
@@ -1607,8 +1598,10 @@ document.getElementById('btnStartImport').onclick = () => importCSV(importFileSe
         if (tbody) {
           tbody.innerHTML = `
             <tr><td>Periode Berjalan</td><td style="text-align:right;font-weight:700;">${Utils.escapeHtml(monthLabel)} (${daysElapsed}/${daysInMonth} hari)</td></tr>
-            <tr><td>Realisasi Omzet Bulan Ini (${monthTxCount} trx)</td><td style="text-align:right;font-weight:700;">${Utils.formatRupiah(monthOmzet)}</td></tr>
-            <tr><td>Realisasi Laba Bersih Bulan Ini</td><td style="text-align:right;font-weight:800;color:var(--success);">${Utils.formatRupiah(monthProfit)}</td></tr>
+            <tr><td>Realisasi Omzet Penjualan (${monthTxCount} trx)</td><td style="text-align:right;font-weight:700;">${Utils.formatRupiah(monthOmzet)}</td></tr>
+            <tr><td style="padding-left:1.1rem;font-size:0.82rem;color:var(--text-muted);">• Laba Jual Produk</td><td style="text-align:right;font-weight:600;font-size:0.82rem;">${Utils.formatRupiah(monthSalesProfit)}</td></tr>
+            <tr><td style="padding-left:1.1rem;font-size:0.82rem;color:var(--text-muted);">• Laba Admin Top Up &amp; Tarik Tunai</td><td style="text-align:right;font-weight:600;font-size:0.82rem;">${Utils.formatRupiah(monthAdminProfit)}</td></tr>
+            <tr><td>Total Laba Bersih Bulan Ini</td><td style="text-align:right;font-weight:800;color:var(--success);">${Utils.formatRupiah(monthProfit)}</td></tr>
             <tr><td>Rata-rata Laba / Hari</td><td style="text-align:right;font-weight:700;">${Utils.formatRupiah(Math.round(avgDailyProfit))}/hari</td></tr>
             <tr><td>Proyeksi Laba Akhir Bulan (Run-Rate)</td><td style="text-align:right;font-weight:800;color:var(--primary);">${Utils.formatRupiah(projectedEndMonth)}</td></tr>
             <tr><td>Kas Keluar Operasional Bulan Ini</td><td style="text-align:right;font-weight:700;color:var(--danger);">${Utils.formatRupiah(monthKasKeluar)}</td></tr>
