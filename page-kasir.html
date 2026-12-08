@@ -5004,6 +5004,7 @@ async function loadHeaderStats() {
     document.getElementById('headerTransaksi').textContent = totalTxOffline.toLocaleString('id-ID');
     document.getElementById('headerLaba').textContent = formatRupiah(totalProfitOffline);
     currentHeaderProfitToday = totalProfitOffline;
+    headerProfitLoaded = true;
     if (typeof updateCartProfitPreview === 'function') updateCartProfitPreview();
     return;
   }
@@ -5025,6 +5026,7 @@ async function loadHeaderStats() {
     document.getElementById('headerTransaksi').textContent = totalTx.toLocaleString('id-ID');
     document.getElementById('headerLaba').textContent = formatRupiah(totalProfit);
     currentHeaderProfitToday = totalProfit;
+    headerProfitLoaded = true;
     if (typeof updateCartProfitPreview === 'function') updateCartProfitPreview();
 
     try {
@@ -5048,6 +5050,7 @@ async function loadHeaderStats() {
     let categories = [];
     let cart = [];
     let currentHeaderProfitToday = 0;
+    let headerProfitLoaded = false;
 let discount = 0;
 let discountType = 'nominal'; // 'nominal' atau 'percent'
 let discountPercent = 0;
@@ -5858,7 +5861,7 @@ function renderCart() {
       }
 
       let baseTodayProfit = Number(currentHeaderProfitToday || 0);
-      if (!baseTodayProfit) {
+      if (!headerProfitLoaded) {
         try {
           const now = new Date();
           const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
@@ -7996,9 +7999,9 @@ function openScanNotaKasir() {
           blankoName: '',
           blankoCost: 0,
           modalAsli: it.hargaBeli,
-          normalPrice: it.sellingPrice || 0,
-          sellingPrice: it.sellingPrice || 0,
-          resellerPrice: it.resellerPrice || 0,
+          normalPrice: it.isNewProduct ? (it.sellingPrice || 0) : 0,
+          sellingPrice: it.isNewProduct ? (it.sellingPrice || 0) : 0,
+          resellerPrice: it.isNewProduct ? (it.resellerPrice || 0) : 0,
           categoryId: it.categoryId || null,
           categoryName: it.categoryName || '',
           productId: it.isNewProduct ? null : it.productId,
