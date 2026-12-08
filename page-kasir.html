@@ -4002,6 +4002,11 @@ html,body{overflow-x:hidden;max-width:100vw}
             </div>
             <div class="modal-body" style="padding:1.25rem;">
 
+  <!-- Tombol Scan Foto Nota Grosir -->
+  <button type="button" id="btnScanNotaKasir" onclick="openScanNotaKasir()" style="width:100%;margin-bottom:0.75rem;padding:0.65rem 0.85rem;border-radius:0.75rem;border:1.5px dashed var(--primary);background:rgba(79,70,229,0.08);color:var(--primary);font-weight:800;font-size:0.82rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.45rem;">
+    <i class="fas fa-camera"></i> Scan Foto Nota Grosir (Otomatis)
+  </button>
+
   <!-- Toggle Mode -->
   <div class="mode-toggle">
     <button type="button" class="mode-btn active" id="btnModeExisting" onclick="setBeliMode('existing')">
@@ -4726,6 +4731,7 @@ html,body{overflow-x:hidden;max-width:100vw}
   <script src="js/db-offline.js"></script>
   <script src="js/sidebar-filter.js"></script>
   <script src="js/role-guard.js"></script>
+  <script src="js/nota-scanner.js"></script>
 
 <script>
     /* ============================================================
@@ -7956,6 +7962,57 @@ function updateBeliBlankoPreview() {
     <div>Inject <b>${formatRupiah(hargaInject)}</b> + Blanko <b>${formatRupiah(blankoCost)}</b> = <strong style="color:var(--primary);">Modal Asli (HPP) ${formatRupiah(modalAsli)}/pcs</strong></div>
     ${stockWarn}
   `;
+}
+
+function openScanNotaKasir() {
+  if (!canAccessBeliBarang()) {
+    showToast('Anda tidak memiliki izin akses Pembelian / Restock', 'error');
+    return;
+  }
+  if (!window.NotaScanner || typeof window.NotaScanner.open !== 'function') {
+    showToast('Modul Scan Nota belum siap, muat ulang halaman', 'error');
+    return;
+  }
+  window.NotaScanner.open({
+    products: products,
+    categories: categories,
+    onApply: function(result) {
+      const sup = (result && result.supplier) ? String(result.supplier).trim() : '';
+      const supInput = document.getElementById('beliSupplier');
+      if (sup && supInput && !supInput.value.trim()) {
+        supInput.value = sup;
+      }
+      const supplierFinal = sup || (supInput ? supInput.value.trim() : '') || 'Supplier Umum';
+      const scannedItems = (result && Array.isArray(result.items)) ? result.items : [];
+      scannedItems.forEach((it, idx) => {
+        beliItems.push({
+          id: 'item_' + Date.now() + '_' + idx,
+          supplier: supplierFinal,
+          qty: it.qty,
+          hargaBeli: it.hargaBeli,
+          hargaInject: 0,
+          useBlanko: false,
+          blankoId: '',
+          blankoName: '',
+          blankoCost: 0,
+          modalAsli: it.hargaBeli,
+          normalPrice: it.sellingPrice || 0,
+          sellingPrice: it.sellingPrice || 0,
+          resellerPrice: it.resellerPrice || 0,
+          categoryId: it.categoryId || null,
+          categoryName: it.categoryName || '',
+          productId: it.isNewProduct ? null : it.productId,
+          productName: it.productName,
+          isNewProduct: Boolean(it.isNewProduct),
+          total: it.qty * it.hargaBeli,
+          mode: it.isNewProduct ? 'new' : 'existing'
+        });
+      });
+      renderBeliItemsList();
+      updateBeliTotalPreview();
+      showToast(`${scannedItems.length} barang dari nota masuk ke daftar!`, 'success');
+    }
+  });
 }
 
 function openModalBeli() {
