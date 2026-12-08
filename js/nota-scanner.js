@@ -13,6 +13,7 @@
     rows: [],
     supplier: '',
     engineLabel: '',
+    rawOcrText: '',
     isScanning: false,
     previewUrl: '',
     cameraStream: null,
@@ -139,6 +140,10 @@
       '      <div class="ns-status-box">',
       '        <div id="nsStatusBadge"></div>',
       '        <div id="nsStatusText" style="margin-top:0.25rem;color:var(--text-muted,#64748b);">Pilih atau foto nota kertas dari supplier untuk membaca daftar barang otomatis.</div>',
+      '        <details id="nsRawOcrWrap" style="display:none;margin-top:0.4rem;font-size:0.7rem;color:var(--text-muted,#64748b);">',
+      '          <summary style="cursor:pointer;font-weight:700;color:var(--primary,#4f46e5);">Lihat teks mentah hasil baca OCR</summary>',
+      '          <pre id="nsRawOcrPre" style="margin:0.35rem 0 0;padding:0.45rem;border-radius:8px;background:rgba(15,23,42,.06);white-space:pre-wrap;word-break:break-word;max-height:140px;overflow:auto;font-family:monospace;font-size:0.68rem;"></pre>',
+      '        </details>',
       '      </div>',
       '    </div>',
       '    <div id="nsResultSection" style="display:none;flex-direction:column;gap:0.75rem;">',
@@ -366,7 +371,15 @@
   function normalizeText(str) {
     return String(str || '')
       .toLowerCase()
-      .replace(/\bvcr\b|\bvch\b/g, 'voucher')
+      .replace(/\b(\d+)\s*(?:h|hr)\b/g, '$1 hari')
+      .replace(/\b(\d+)\s*g\b/g, '$1gb')
+      .replace(/\btsel\b|\btlkmsl\b/g, 'telkomsel')
+      .replace(/\bisat\b|\bim3\b|\bm3\b/g, 'indosat')
+      .replace(/\btri\b/g, 'three')
+      .replace(/\bsf\b|\bsmart\b/g, 'smartfren')
+      .replace(/\bax\b/g, 'axis')
+      .replace(/\bby\.?u\b/g, 'byu')
+      .replace(/\bvcr\b|\bvch\b|\bvc\b/g, 'voucher')
       .replace(/\bkbl\b/g, 'kabel')
       .replace(/\bchg\b|\bcas\b/g, 'charger')
       .replace(/\bhf\b|\bhs\b/g, 'headset')
@@ -381,6 +394,7 @@
       return { product: null, score: 0 };
     }
     var rawTokens = normRaw.split(/\s+/).filter(Boolean);
+    var rawNums = rawTokens.filter(function (t) { return /\d/.test(t); });
     var best = null;
     var bestScore = 0;
 
@@ -394,18 +408,22 @@
         return;
       }
       var prodTokens = normProd.split(/\s+/).filter(Boolean);
+      var prodNums = prodTokens.filter(function (t) { return /\d/.test(t); });
       var overlap = 0;
       var digitBonus = 0;
+      var numMismatchPenalty = 0;
       rawTokens.forEach(function (t) {
         if (prodTokens.indexOf(t) !== -1) {
           overlap += 1;
-          if (/\d/.test(t)) digitBonus += 0.12;
+          if (/\d/.test(t)) digitBonus += 0.16;
+        } else if (/\d/.test(t)) {
+          if (prodNums.length > 0) numMismatchPenalty += 0.22;
         } else if (t.length >= 3 && normProd.indexOf(t) !== -1) {
           overlap += 0.6;
         }
       });
       var union = Math.max(1, rawTokens.length + prodTokens.length - overlap);
-      var score = (overlap / union) + digitBonus;
+      var score = (overlap / union) + digitBonus - numMismatchPenalty;
       if (normProd.indexOf(normRaw) !== -1 || normRaw.indexOf(normProd) !== -1) {
         score += 0.25;
       }
@@ -462,9 +480,115 @@
     });
   }
 
+  function preprocessImageForOCR(dataUrl, strongMode) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onerror = function () { resolve(dataUrl); };
+      img.onload = function () {
+        try {
+          var srcW = img.naturalWidth || img.width;
+          var srcH = img.naturalHeight || img.height;
+          if (!srcW || !srcH) { resolve(dataUrl); return; }
+
+          // Normalisasi resolusi optimal agar teks struk thermal tajam untuk Tesseract
+          var targetMax = 1600;
+          var scale = 1;
+          if (Math.max(srcW, srcH) > targetMax) {
+            scale = targetMax / Math.max(srcW, srcH);
+          } else if (Math.max(srcW, srcH) < 1000) {
+            scale = Math.min(2, 1200 / Math.max(srcW, srcH));
+          }
+          var w = Math.max(1, Math.round(srcW * scale));
+          var h = Math.max(1, Math.round(srcH * scale));
+
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          var imgData = ctx.getImageData(0, 0, w, h);
+          var d = imgData.data;
+          var len = w * h;
+          var gray = new Uint8Array(len);
+          for (var i = 0; i < len; i++) {
+            var p = i * 4;
+            gray[i] = Math.round(0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]);
+          }
+
+          // Estimasi peta pencahayaan latar lokal (menghilangkan bayangan HP pada kertas struk)
+          var r = Math.max(12, Math.min(36, Math.round(Math.min(w, h) * 0.032)));
+          var tmp = new Float32Array(len);
+          var bg = new Float32Array(len);
+
+          // Box blur horizontal (prefix sum O(1) per piksel)
+          var rowPrefix = new Float32Array(w + 1);
+          for (var y = 0; y < h; y++) {
+            var rowOff = y * w;
+            rowPrefix[0] = 0;
+            for (var x = 0; x < w; x++) {
+              rowPrefix[x + 1] = rowPrefix[x] + gray[rowOff + x];
+            }
+            for (var x2 = 0; x2 < w; x2++) {
+              var x0 = Math.max(0, x2 - r);
+              var x1 = Math.min(w - 1, x2 + r);
+              tmp[rowOff + x2] = (rowPrefix[x1 + 1] - rowPrefix[x0]) / (x1 - x0 + 1);
+            }
+          }
+
+          // Box blur vertikal
+          var colPrefix = new Float32Array(h + 1);
+          for (var cx = 0; cx < w; cx++) {
+            colPrefix[0] = 0;
+            for (var cy = 0; cy < h; cy++) {
+              colPrefix[cy + 1] = colPrefix[cy] + tmp[cy * w + cx];
+            }
+            for (var cy2 = 0; cy2 < h; cy2++) {
+              var y0 = Math.max(0, cy2 - r);
+              var y1 = Math.min(h - 1, cy2 + r);
+              bg[cy2 * w + cx] = (colPrefix[y1 + 1] - colPrefix[y0]) / (y1 - y0 + 1);
+            }
+          }
+
+          // Normalisasi rasio piksel/latar + penajaman kontras tinta thermal pudar
+          var lowCut = strongMode ? 148 : 135;
+          var highCut = strongMode ? 216 : 226;
+          var span = Math.max(1, highCut - lowCut);
+          for (var k = 0; k < len; k++) {
+            var localBg = bg[k] < 24 ? 24 : bg[k];
+            var norm = (gray[k] / localBg) * 244;
+            var val;
+            if (norm <= lowCut) {
+              val = 0;
+            } else if (norm >= highCut) {
+              val = 255;
+            } else {
+              val = Math.round(((norm - lowCut) / span) * 255);
+            }
+            var idx = k * 4;
+            d[idx] = val;
+            d[idx + 1] = val;
+            d[idx + 2] = val;
+            d[idx + 3] = 255;
+          }
+
+          ctx.putImageData(imgData, 0, 0);
+          resolve(canvas.toDataURL('image/png'));
+        } catch (err) {
+          resolve(dataUrl);
+        }
+      };
+      img.src = dataUrl;
+    });
+  }
+
   function parseIndoMoney(token) {
-    var s = String(token || '').toLowerCase().replace(/rp/g, '').trim();
+    var s = String(token || '').toLowerCase().replace(/rp\.?/g, '').trim();
     if (!s) return 0;
+    // Perbaiki salah baca OCR umum di dalam token nominal (O->0, l/I->1)
+    s = s.replace(/[oO]/g, '0').replace(/[lI|]/g, '1');
     var mult = 1;
     if (/(k|rb|ribu)$/.test(s)) {
       mult = 1000;
@@ -474,56 +598,148 @@
       var f = parseFloat(s.replace(',', '.'));
       return isNaN(f) ? 0 : Math.round(f * 1000);
     }
-    var digits = s.replace(/[.,\s]/g, '');
+    var digits = s.replace(/[.,;'\s]/g, '');
     var n = parseInt(digits, 10);
     return isNaN(n) ? 0 : n;
   }
 
+  function cleanOcrLineForParsing(rawLine) {
+    return String(rawLine || '')
+      .replace(/[×✕✖]/g, ' x ')
+      // Gabungkan ribuan/angka berspasi pada struk thermal: "8. 200" -> "8.200", "13. 30" -> "13.30"
+      .replace(/(\d{1,3})\s*[.,;']\s+(\d{2,3})(?!\d)/g, '$1.$2')
+      .replace(/(\d{1,3})\s*[.,;']\s+(\d{2,3})(?!\d)/g, '$1.$2')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function stripItemNumberPrefix(text) {
+    return String(text || '')
+      .replace(/^\s*\d{1,2}\s*[.)\-:]\s+/, '')
+      .replace(/^\s*[-•*]\s+/, '')
+      .trim();
+  }
+
   function parseReceiptTextFallback(rawText) {
-    var lines = String(rawText || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
-    var ignoreRe = /\b(total|sub\s*total|grand\s*total|tunai|cash|kembalian|kembali|bayar|diskon|discount|terima\s*kasih|nota\s*no|invoice|tanggal|tgl|telp|wa|whatsapp|jl\.|jalan|alamat|hormat\s*kami|tanda\s*terima)\b/i;
+    var lines = String(rawText || '')
+      .split(/\r?\n/)
+      .map(cleanOcrLineForParsing)
+      .filter(Boolean);
+
+    var ignoreRe = /\b(total|sub\s*total|grand\s*total|tunai|cash|kembalian|kembali|bayar|diskon|discount|terima\s*kasih|nota\s*no|nomor|no\.?\s*inv|inv\s*\d+|invoice|tanggal|tgl|customer|pelanggan|kasir|cashier|operator|telp|hp\.?|wa\b|whatsapp|jl\.|jalan|alamat|pasar|hormat\s*kami|tanda\s*terima|harga\s*sewaktu|dapat\s*berubah|program\s*provider|sesuai\s*program)\b/i;
+    var itemTotalLineRe = /^item\s*[:=]?\s*\d+\s*$/i;
+    var storeHintRe = /\b(cell|cel|konter|counter|grosir|toko|reload|server|pulsa|mart|store|kom|comm|jaya|abadi|makmur)\b/i;
+
     var supplier = '';
+    var fallbackSupplier = '';
     var items = [];
+    var pendingItemName = '';
 
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i];
-      if (!supplier && i < 3 && line.length >= 4 && !/\d{4,}/.test(line) && !ignoreRe.test(line)) {
-        supplier = line.replace(/[^a-zA-Z0-9\s.&-]/g, '').trim();
-      }
-      if (ignoreRe.test(line)) continue;
 
-      // Pattern A: "20 x 6.000 Voucher Axis 2GB" atau "Voucher Axis 2GB 20 x 6000"
-      var mMult = line.match(/(\d{1,4})\s*(?:pcs|bh|box|kotak|lsn|pak|strip)?\s*[xX*×@]\s*(?:rp\.?\s*)?(\d[\d.,]*(?:k|rb)?)/i);
+      // Deteksi nama supplier di bagian atas struk (sebelum daftar barang)
+      if (!supplier && i < 6 && items.length === 0) {
+        var cleanHeader = line.replace(/[^a-zA-Z0-9\s.&-]/g, '').trim();
+        var alphaCount = (cleanHeader.match(/[a-zA-Z]/g) || []).length;
+        var hasLongNum = /\d{4,}/.test(cleanHeader);
+        if (cleanHeader.length >= 4 && alphaCount >= 4 && !hasLongNum && !ignoreRe.test(cleanHeader)) {
+          if (storeHintRe.test(cleanHeader)) {
+            supplier = cleanHeader;
+          } else if (!fallbackSupplier && (alphaCount / cleanHeader.length) >= 0.65 && cleanHeader.split(/\s+/).every(function (w) { return w.length >= 2; })) {
+            fallbackSupplier = cleanHeader;
+          }
+        }
+      }
+
+      if (ignoreRe.test(line) || itemTotalLineRe.test(line)) {
+        pendingItemName = '';
+        continue;
+      }
+      // Lewati garis pemisah dekoratif (=====, -----, .....)
+      if (/^[\s=\-_*.:~#+=]{4,}$/.test(line)) {
+        pendingItemName = '';
+        continue;
+      }
+
+      // Pattern A: Format perkalian 1 baris ATAU 2 baris thermal ("6 pcs X 8.200  49.200" dengan nama di baris sebelumnya "1. TSEL 7GB 1H")
+      var mMult = line.match(/(?:^|\s)(\d{1,4})\s*(?:pcs|pes|pos|pc|bh|biji|box|kotak|lsn|pak|pack|strip|lbr|krt)?\s*[xX*@]\s*(?:rp\.?\s*)?(\d[\d.,;']*(?:k|rb)?)(?:\s*[=:]?\s*(?:rp\.?\s*)?(\d[\d.,;']*(?:k|rb)?))?/i);
       if (mMult) {
-        var qty = parseInt(mMult[1], 10) || 1;
+        var qty = Math.max(1, parseInt(mMult[1], 10) || 1);
         var price = parseIndoMoney(mMult[2]);
-        var namePart = line.replace(mMult[0], ' ').replace(/(?:rp\.?\s*)?\d[\d.,]{2,}(?:k|rb)?\s*$/i, '').replace(/[=:\-]+/g, ' ').trim();
-        if (namePart.length >= 2 && price >= 100) {
+        var lineSubtotal = mMult[3] ? parseIndoMoney(mMult[3]) : 0;
+
+        // Validasi silang qty * price = subtotal (pulihkan harga jika salah satu digit agak pudar)
+        if (lineSubtotal >= 500) {
+          var expected = qty * price;
+          if (price < 100 || Math.abs(expected - lineSubtotal) > Math.max(500, lineSubtotal * 0.05)) {
+            if (lineSubtotal % qty === 0 && (lineSubtotal / qty) >= 500) {
+              price = Math.round(lineSubtotal / qty);
+            } else if (price >= 500 && lineSubtotal % price === 0) {
+              qty = Math.max(1, Math.round(lineSubtotal / price));
+            }
+          }
+        }
+
+        var namePart = stripItemNumberPrefix(
+          line
+            .replace(mMult[0], ' ')
+            .replace(/(?:rp\.?\s*)?\d[\d.,;']{2,}(?:k|rb)?\s*$/i, '')
+            .replace(/[=:\-]+/g, ' ')
+            .trim()
+        );
+        var nameAlpha = (namePart.match(/[a-zA-Z]/g) || []).length;
+
+        // Jika baris perkalian tidak memuat nama barang (format struk thermal 2 baris), ambil dari baris atasnya
+        if (nameAlpha < 2 && pendingItemName) {
+          namePart = pendingItemName;
+          nameAlpha = (namePart.match(/[a-zA-Z]/g) || []).length;
+        }
+
+        if (nameAlpha >= 2 && price >= 100) {
           items.push({ rawName: namePart, qty: qty, unitPrice: price, subtotal: qty * price });
+          pendingItemName = '';
           continue;
         }
       }
 
-      // Pattern B: "Nama Barang   10   6.000   60.000" atau "Nama Barang 10 60.000"
-      var mCols = line.match(/^([a-zA-Z0-9][a-zA-Z0-9\s\/.+_-]{2,}?)\s+(\d{1,4})\s+(?:pcs|bh|box|lsn|pak)?\s*(?:rp\.?\s*)?(\d[\d.,]{2,}(?:k|rb)?)(?:\s+(?:rp\.?\s*)?(\d[\d.,]{2,}(?:k|rb)?))?$/i);
-      if (mCols) {
-        var nameB = mCols[1].trim();
+      // Pattern B: Format kolom 1 baris ("Nama Barang   10   6.000   60.000")
+      var mCols = line.match(/^([a-zA-Z0-9][a-zA-Z0-9\s\/.+_-]{2,}?)\s+(\d{1,4})\s+(?:pcs|pes|bh|box|lsn|pak)?\s*(?:rp\.?\s*)?(\d[\d.,;']{2,}(?:k|rb)?)(?:\s+(?:rp\.?\s*)?(\d[\d.,;']{2,}(?:k|rb)?))?$/i);
+      if (mCols && !/^\d{1,4}\s*(?:pcs|pes|pos|pc|bh|box|pak)?\s*[xX*@]/i.test(mCols[1].trim())) {
+        var nameB = stripItemNumberPrefix(mCols[1].trim());
         var qtyB = Math.max(1, parseInt(mCols[2], 10) || 1);
         var p1 = parseIndoMoney(mCols[3]);
         var p2 = mCols[4] ? parseIndoMoney(mCols[4]) : 0;
         var unitB = p1;
         if (p2 > 0 && Math.abs(qtyB * p1 - p2) <= Math.max(500, p2 * 0.05)) {
           unitB = p1;
+        } else if (p2 > 0 && p2 % qtyB === 0 && (p2 / qtyB) >= 500) {
+          unitB = Math.round(p2 / qtyB);
         } else if (p2 === 0 && qtyB > 1 && p1 >= qtyB * 500 && p1 % qtyB === 0) {
           unitB = Math.round(p1 / qtyB);
         }
-        if (nameB.length >= 2 && unitB >= 100) {
+        if ((nameB.match(/[a-zA-Z]/g) || []).length >= 2 && unitB >= 100) {
           items.push({ rawName: nameB, qty: qtyB, unitPrice: unitB, subtotal: qtyB * unitB });
+          pendingItemName = '';
+          continue;
         }
+      }
+
+      // Simpan kandidat nama barang untuk struk format 2 baris (contoh: "1. TSEL 7GB 1H")
+      var cand = stripItemNumberPrefix(line);
+      var candAlpha = (cand.match(/[a-zA-Z]/g) || []).length;
+      var looksNumbered = /^\s*\d{1,2}\s*[.)\-:]\s+/.test(line);
+      if (candAlpha >= 3 && cand.length <= 60 && !/^\d{2,4}[\/\-]\d{1,2}[\/\-]\d{2,4}/.test(cand) && (looksNumbered || !/\d{5,}/.test(cand))) {
+        pendingItemName = cand;
       }
     }
 
-    return { engine: 'ocr-browser', supplier: supplier, items: items };
+    return {
+      engine: 'ocr-browser',
+      supplier: supplier || fallbackSupplier,
+      items: items,
+      rawText: String(rawText || '').trim()
+    };
   }
 
   async function scanWithServerOrStaticOCR(dataUrl) {
@@ -556,20 +772,37 @@
       }
     }
 
-    // 2. Jalur OCR Browser nyata (Tesseract.js) khusus hosting statis
-    setStatus('<span class="ns-badge warn"><i class="fas fa-spinner fa-spin"></i> OCR Browser</span>', 'Menjalankan pembacaan teks nota langsung di browser (hosting statis)...');
+    // 2. Jalur OCR Browser nyata (Tesseract.js) khusus hosting statis dengan penajaman anti-bayangan
+    setStatus('<span class="ns-badge warn"><i class="fas fa-spinner fa-spin"></i> OCR Browser</span>', 'Menajamkan tulisan & mengurangi bayangan pada foto nota...');
     var Tesseract = await loadTesseractScript();
-    var result = await Tesseract.recognize(dataUrl, 'ind+eng', {
-      logger: function (m) {
-        if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
-          setStatus(
-            '<span class="ns-badge warn"><i class="fas fa-spinner fa-spin"></i> OCR Browser ' + Math.round(m.progress * 100) + '%</span>',
-            'Sedang membaca baris barang dan angka dari foto nota...'
-          );
+    var enhancedUrl = await preprocessImageForOCR(dataUrl, false);
+
+    var runOcrPass = async function (imgSrc, passLabel) {
+      var result = await Tesseract.recognize(imgSrc, 'ind+eng', {
+        logger: function (m) {
+          if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+            setStatus(
+              '<span class="ns-badge warn"><i class="fas fa-spinner fa-spin"></i> OCR Browser ' + Math.round(m.progress * 100) + '%</span>',
+              passLabel
+            );
+          }
         }
+      });
+      return parseReceiptTextFallback(result && result.data ? result.data.text : '');
+    };
+
+    var parsed = await runOcrPass(enhancedUrl, 'Membaca teks struk (tahap 1 — anti bayangan)...');
+    if (!parsed.items || parsed.items.length === 0) {
+      var strongUrl = await preprocessImageForOCR(dataUrl, true);
+      var parsed2 = await runOcrPass(strongUrl, 'Mencoba ulang dengan kontras tinggi (tahap 2)...');
+      if (parsed2.items && parsed2.items.length > 0) {
+        return parsed2;
       }
-    });
-    return parseReceiptTextFallback(result && result.data ? result.data.text : '');
+      if (parsed2.rawText && parsed2.rawText.length > (parsed.rawText || '').length) {
+        parsed.rawText = parsed2.rawText;
+      }
+    }
+    return parsed;
   }
 
   async function processImageDataUrl(dataUrl) {
@@ -587,8 +820,21 @@
       var data = await scanWithServerOrStaticOCR(dataUrl);
 
       state.supplier = data.supplier || '';
+      state.rawOcrText = data.rawText || '';
       var supEl = document.getElementById('nsSupplierInput');
       if (supEl) supEl.value = state.supplier;
+      var rawWrap = document.getElementById('nsRawOcrWrap');
+      var rawPre = document.getElementById('nsRawOcrPre');
+      if (rawWrap && rawPre) {
+        if (state.rawOcrText) {
+          rawPre.textContent = state.rawOcrText;
+          rawWrap.style.display = 'block';
+          rawWrap.open = false;
+        } else {
+          rawPre.textContent = '';
+          rawWrap.style.display = 'none';
+        }
+      }
 
       var rawItems = Array.isArray(data.items) ? data.items : [];
       state.rows = rawItems.map(createRowFromScanned);
@@ -602,7 +848,7 @@
       } else {
         setStatus(
           '<span class="ns-badge warn"><i class="fas fa-exclamation-circle"></i> ' + escapeHtml(engineText) + '</span>',
-          'Tidak ada baris barang yang terbaca jelas. Coba foto lebih dekat & terang, atau klik "Tambah Baris".'
+          'Tidak ada baris barang yang terbaca jelas. Coba foto tegak lurus tanpa bayangan HP, atau klik "Tambah Baris".'
         );
       }
 
@@ -913,15 +1159,18 @@
     state.onApply = typeof opts.onApply === 'function' ? opts.onApply : null;
     state.rows = [];
     state.supplier = '';
+    state.rawOcrText = '';
     state.isScanning = false;
 
     var modal = ensureModal();
     var previewWrap = document.getElementById('nsPreviewWrap');
     var resSec = document.getElementById('nsResultSection');
     var supInput = document.getElementById('nsSupplierInput');
+    var rawWrap = document.getElementById('nsRawOcrWrap');
     if (previewWrap) previewWrap.classList.remove('show');
     if (resSec) resSec.style.display = 'none';
     if (supInput) supInput.value = '';
+    if (rawWrap) rawWrap.style.display = 'none';
     renderRows();
     modal.classList.add('active');
   }
