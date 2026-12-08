@@ -619,20 +619,39 @@
                 </div>
               </div>
 
-              <div class="form-grid">
-                <div class="form-group">
-                  <label class="form-label">Qty *</label>
-                  <input type="number" class="form-input" id="qty" placeholder="0" min="1" onfocus="this.select()">
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Harga Beli/pcs *</label>
-                  <div class="input-group">
-                    <span class="input-group-text">Rp</span>
-                    <input type="number" class="form-input" id="hargaBeli" placeholder="0" onfocus="this.select()">
+              <!-- Mode Inject Voucher + Blanko -->
+              <div id="blankoInjectBox" style="margin-bottom: 0.85rem; padding: 0.7rem 0.8rem; background: var(--bg-subtle); border-radius: var(--radius-md); border: 1.5px dashed var(--border);">
+                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--text-main); margin:0;">
+                  <input type="checkbox" id="useBlankoCheck" onchange="window.toggleBlankoMode()" style="width:16px; height:16px; accent-color:var(--primary); cursor:pointer;">
+                  <span><i class="fas fa-sim-card" style="color:var(--primary); margin-right:0.25rem;"></i> Inject pakai Blanko Fisik</span>
+                </label>
+                <div id="blankoFieldsWrap" style="display:none; margin-top:0.6rem;">
+                  <div class="form-group" style="margin-bottom:0.45rem;">
+                    <label class="form-label" style="font-size:0.75rem;">Pilih Stok Blanko Kosong *</label>
+                    <select class="form-select" id="blankoProductSelect" onchange="window.updateBlankoPreview()">
+                      <option value="">-- Pilih produk blanko --</option>
+                    </select>
+                  </div>
+                  <div id="blankoPreviewBox" style="font-size:0.74rem; color:var(--text-muted); background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:0.45rem 0.65rem; line-height:1.45;">
+                    Pilih blanko &amp; isi harga inject untuk melihat Modal Asli (HPP).
                   </div>
                 </div>
               </div>
 
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Qty *</label>
+                  <input type="number" class="form-input" id="qty" placeholder="0" min="1" onfocus="this.select()" oninput="window.updateBlankoPreview()">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" id="hargaBeliLabel">Harga Beli/pcs *</label>
+                  <div class="input-group">
+                    <span class="input-group-text">Rp</span>
+                    <input type="number" class="form-input" id="hargaBeli" placeholder="0" onfocus="this.select()" oninput="window.updateBlankoPreview()">
+                  </div>
+                </div>
+              </div>
+              
               <div class="form-group">
                 <label class="form-label">Catatan</label>
                 <textarea class="form-textarea" id="catatan" placeholder="Catatan pembelian..."></textarea>
@@ -1088,6 +1107,7 @@
                 document.getElementById('updateSellingPrice').value = selectedProduct.sellingPrice || '';
                 document.getElementById('updateResellerPrice').value = selectedProduct.resellerPrice || '';
                 productList.classList.remove('active');
+                window.updateBlankoPreview();
                 document.getElementById('qty').focus();
               };
             });
@@ -1105,10 +1125,15 @@
         document.getElementById('btnSimpanPembelian').onclick = simpanPembelian;
         document.getElementById('btnNewPembelian').onclick = () => {
           pembelianList = [];
+          const chkBlanko = document.getElementById('useBlankoCheck');
+          if (chkBlanko) chkBlanko.checked = false;
+          const selBlanko = document.getElementById('blankoProductSelect');
+          if (selBlanko) selBlanko.value = '';
+          window.toggleBlankoMode();
           renderPembelianList();
           Utils.showToast('Form pembelian direset', 'info');
         };
-
+        
         document.querySelectorAll('.filter-btn').forEach(btn => {
           if (btn.dataset.filter !== 'custom') {
             btn.onclick = function() {
@@ -1145,8 +1170,66 @@
           snap.forEach(doc => {
             productsList.push({ id: doc.id, ...doc.data() });
           });
+          populateBlankoOptions();
         } catch(e) {}
       }
+
+      function populateBlankoOptions() {
+        const select = document.getElementById('blankoProductSelect');
+        if (!select) return;
+        const selected = select.value;
+        const physicalProducts = (productsList || []).filter(p => p && p.isUnlimited !== true && p.status !== 'deleted');
+        const sorted = [...physicalProducts].sort((a, b) => {
+          const aName = String(a.name || '').toLowerCase();
+          const bName = String(b.name || '').toLowerCase();
+          const aScore = (aName.includes('blanko') || aName.includes('kosong')) ? 0 : (aName.includes('voucher') || aName.includes('axis') ? 1 : 2);
+          const bScore = (bName.includes('blanko') || bName.includes('kosong')) ? 0 : (bName.includes('voucher') || bName.includes('axis') ? 1 : 2);
+          if (aScore !== bScore) return aScore - bScore;
+          return aName.localeCompare(bName);
+        });
+        select.innerHTML = '<option value="">-- Pilih produk blanko --</option>' +
+          sorted.map(p => `<option value="${Utils.escapeHtml(p.id)}">${Utils.escapeHtml(p.name)} (Stok: ${Number(p.stock || 0)} • Modal: ${Utils.formatRupiah(Number(p.costPrice || 0))})</option>`).join('');
+        if ([...select.options].some(o => o.value === selected)) select.value = selected;
+      }
+
+      window.toggleBlankoMode = function() {
+        const checked = Boolean(document.getElementById('useBlankoCheck')?.checked);
+        const wrap = document.getElementById('blankoFieldsWrap');
+        const label = document.getElementById('hargaBeliLabel');
+        if (wrap) wrap.style.display = checked ? 'block' : 'none';
+        if (label) label.textContent = checked ? 'Harga Inject/pcs *' : 'Harga Beli/pcs *';
+        if (checked) populateBlankoOptions();
+        window.updateBlankoPreview();
+      };
+
+      window.updateBlankoPreview = function() {
+        const box = document.getElementById('blankoPreviewBox');
+        const checked = Boolean(document.getElementById('useBlankoCheck')?.checked);
+        if (!box || !checked) return;
+        const blankoId = document.getElementById('blankoProductSelect')?.value || '';
+        const blankoProd = (productsList || []).find(p => p.id === blankoId);
+        const qty = parseInt(document.getElementById('qty')?.value, 10) || 0;
+        const hargaInject = parseInt(document.getElementById('hargaBeli')?.value, 10) || 0;
+
+        if (!blankoProd) {
+          box.innerHTML = 'Pilih blanko &amp; isi harga inject untuk melihat Modal Asli (HPP).';
+          return;
+        }
+
+        const blankoCost = Number(blankoProd.costPrice || 0);
+        const blankoStock = Number(blankoProd.stock || 0);
+        const alreadyQueued = pembelianList.filter(it => it.useBlanko && it.blankoId === blankoId).reduce((s, it) => s + Number(it.qty || 0), 0);
+        const sisaStok = blankoStock - alreadyQueued;
+        const modalAsli = hargaInject + blankoCost;
+        const warnHtml = qty > sisaStok
+          ? `<div style="color:var(--danger); font-weight:700; margin-top:0.2rem;"><i class="fas fa-exclamation-triangle"></i> Stok blanko kurang! Sisa tersedia: ${sisaStok} pcs</div>`
+          : `<div style="color:var(--text-muted); margin-top:0.15rem;">Stok blanko terpotong: <b>${qty || 0} pcs</b> (sisa ${Math.max(0, sisaStok - qty)} pcs) • Kas hanya terpotong biaya inject.</div>`;
+
+        box.innerHTML = `
+          <div>Inject <b>${Utils.formatRupiah(hargaInject)}</b> + Blanko <b>${Utils.formatRupiah(blankoCost)}</b> = <strong style="color:var(--primary);">Modal Asli (HPP) ${Utils.formatRupiah(modalAsli)}/pcs</strong></div>
+          ${warnHtml}
+        `;
+      };
 
       // ===== FUNGSI PEMBULATAN KAS & EDIT MANUAL TOTAL =====
       function getPembulatan() {
@@ -1218,6 +1301,34 @@
           return;
         }
 
+        const useBlanko = Boolean(document.getElementById('useBlankoCheck')?.checked);
+        let blankoProd = null;
+        if (useBlanko) {
+          const blankoId = document.getElementById('blankoProductSelect')?.value || '';
+          if (!blankoId) {
+            Utils.showToast('Pilih produk blanko kosong terlebih dahulu', 'warning');
+            return;
+          }
+          blankoProd = (productsList || []).find(p => p.id === blankoId);
+          if (!blankoProd) {
+            Utils.showToast('Produk blanko tidak ditemukan', 'error');
+            return;
+          }
+          if (!isManualMode && selectedProduct && selectedProduct.id === blankoId) {
+            Utils.showToast('Produk jadi tidak boleh sama dengan produk blanko', 'error');
+            return;
+          }
+          const alreadyQueued = pembelianList.filter(it => it.useBlanko && it.blankoId === blankoId).reduce((s, it) => s + Number(it.qty || 0), 0);
+          const availableBlanko = Number(blankoProd.stock || 0) - alreadyQueued;
+          if (qty > availableBlanko) {
+            Utils.showToast(`Stok blanko tidak cukup (sisa tersedia: ${availableBlanko} pcs)`, 'error');
+            return;
+          }
+        }
+
+        const blankoCost = useBlanko && blankoProd ? Number(blankoProd.costPrice || 0) : 0;
+        const modalAsli = useBlanko ? (harga + blankoCost) : harga;
+
         let itemData = null;
 
         if (isManualMode) {
@@ -1236,6 +1347,12 @@
             productName: name,
             qty,
             harga,
+            hargaInject: useBlanko ? harga : 0,
+            useBlanko,
+            blankoId: useBlanko && blankoProd ? blankoProd.id : '',
+            blankoName: useBlanko && blankoProd ? blankoProd.name : '',
+            blankoCost,
+            modalAsli,
             total: qty * harga,
             isNewProduct: true,
             sellingPrice,
@@ -1256,6 +1373,12 @@
             productName: selectedProduct.name,
             qty,
             harga,
+            hargaInject: useBlanko ? harga : 0,
+            useBlanko,
+            blankoId: useBlanko && blankoProd ? blankoProd.id : '',
+            blankoName: useBlanko && blankoProd ? blankoProd.name : '',
+            blankoCost,
+            modalAsli,
             total: qty * harga,
             isNewProduct: false,
             updateSelling,
@@ -1266,6 +1389,7 @@
         pembelianList.push(itemData);
         totalKasEdited = false;
         renderPembelianList();
+        window.updateBlankoPreview();
         
         document.getElementById('qty').value = '';
         document.getElementById('hargaBeli').value = '';
@@ -1287,6 +1411,7 @@
       window.hapusItem = function(index) {
         pembelianList.splice(index, 1);
         renderPembelianList();
+        window.updateBlankoPreview();
         Utils.showToast('Item dihapus', 'info');
       };
 
@@ -1316,14 +1441,18 @@
         let totalQty = 0;
         tbody.innerHTML = pembelianList.map((item, idx) => {
           totalQty += item.qty;
+          const blankoBadge = item.useBlanko
+            ? `<div style="font-size:0.68rem; color:var(--primary); font-weight:700; margin-top:2px;">+ Blanko ${Utils.escapeHtml(item.blankoName || '')} (${Utils.formatRupiah(item.blankoCost || 0)}) → HPP ${Utils.formatRupiah(item.modalAsli || item.harga)}</div>`
+            : '';
           return `
             <tr>
               <td>
-                <div style="font-weight: 700; color: var(--text-main);">${item.productName}</div>
+                <div style="font-weight: 700; color: var(--text-main);">${Utils.escapeHtml(item.productName)}</div>
                 ${item.isNewProduct ? '<span style="font-size:0.65rem; font-weight:700; color:var(--warning); background:var(--warning-light); padding:2px 6px; border-radius:4px;">Baru</span>' : ''}
+                ${blankoBadge}
               </td>
               <td style="font-weight: 600;">${item.qty}</td>
-              <td>${Utils.formatRupiah(item.harga)}</td>
+              <td>${Utils.formatRupiah(item.harga)}${item.useBlanko ? '<div style="font-size:0.65rem; color:var(--text-muted);">Inject</div>' : ''}</td>
               <td style="font-weight: 800; color: var(--primary);">${Utils.formatRupiah(item.total)}</td>
               <td style="text-align: center;">
                 <button class="btn btn-danger btn-sm" onclick="hapusItem(${idx})" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;"><i class="fas fa-trash"></i></button>
@@ -1331,7 +1460,7 @@
             </tr>
           `;
         }).join('');
-
+        
         totalItemEl.textContent = totalQty;
         updatePembulatanDisplay(); // Update angka subtotal & grand total beserta pembulatan
         btnSimpan.disabled = false;
@@ -1368,10 +1497,11 @@
           }
 
           for (const item of pembelianList) {
+            const finalCostPrice = item.useBlanko ? Number(item.modalAsli || item.harga) : Number(item.harga || 0);
             if (item.isNewProduct) {
               const newProdRef = await db.collection("products").add({
                 name: item.productName,
-                costPrice: item.harga,
+                costPrice: finalCostPrice,
                 sellingPrice: item.sellingPrice,
                 resellerPrice: item.resellerPrice || 0,
                 stock: item.qty,
@@ -1386,13 +1516,21 @@
               const prodRef = db.collection("products").doc(item.productId);
               const updatePayload = {
                 stock: firebase.firestore.FieldValue.increment(Number(item.qty) || 0),
-                costPrice: item.harga,
+                costPrice: finalCostPrice,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
               };
               if (item.updateSelling > 0) updatePayload.sellingPrice = item.updateSelling;
               if (item.updateReseller > 0) updatePayload.resellerPrice = item.updateReseller;
 
               await prodRef.update(updatePayload);
+            }
+
+            // Jika mode Inject pakai Blanko, potong stok blanko otomatis
+            if (item.useBlanko && item.blankoId) {
+              await db.collection("products").doc(item.blankoId).update({
+                stock: firebase.firestore.FieldValue.increment(-(Number(item.qty) || 0)),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
             }
           }
 
@@ -1409,8 +1547,15 @@
               productName: i.productName,
               qty: i.qty,
               harga: i.harga,
+              hargaInject: i.useBlanko ? i.harga : 0,
+              useBlanko: Boolean(i.useBlanko),
+              blankoId: i.blankoId || '',
+              blankoName: i.blankoName || '',
+              blankoCost: Number(i.blankoCost || 0),
+              modalAsli: i.useBlanko ? Number(i.modalAsli || i.harga) : Number(i.harga || 0),
               total: i.total
             })),
+            
             subtotal: rounding.base,
             rounding: rounding.amount,
             totalItem,
@@ -1495,7 +1640,16 @@ await db
           document.getElementById('toggleKurangiSaldo').checked = false;
           const elKonterReset = document.getElementById('togglePotongSaldoKonter');
           if (elKonterReset) elKonterReset.checked = false;
-          try { localStorage.removeItem('webpos_cache_timestamp'); } catch(e) {}
+          const chkBlankoReset = document.getElementById('useBlankoCheck');
+          if (chkBlankoReset) chkBlankoReset.checked = false;
+          const selBlankoReset = document.getElementById('blankoProductSelect');
+          if (selBlankoReset) selBlankoReset.value = '';
+          window.toggleBlankoMode();
+          try {
+            localStorage.removeItem('webpos_cache_timestamp');
+            localStorage.removeItem('webpos_offline_products');
+            localStorage.removeItem('webpos_cache_products_v1');
+          } catch(e) {}
           renderPembelianList();
           loadProducts();
           loadRiwayat('today');
