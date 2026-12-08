@@ -14,7 +14,9 @@
     supplier: '',
     engineLabel: '',
     isScanning: false,
-    previewUrl: ''
+    previewUrl: '',
+    cameraStream: null,
+    facingMode: 'environment'
   };
 
   function escapeHtml(val) {
@@ -52,6 +54,18 @@
       '.ns-upload-btn{display:flex;align-items:center;justify-content:center;gap:0.45rem;padding:0.72rem 0.85rem;border-radius:12px;border:1.5px dashed var(--primary,#4f46e5);background:rgba(79,70,229,.08);color:var(--primary,#4f46e5);font-weight:700;font-size:0.84rem;cursor:pointer;transition:transform .15s,background .15s;}',
       '.ns-upload-btn:hover{background:rgba(79,70,229,.14);}',
       '.ns-upload-btn.secondary{border-color:var(--border-color,var(--border,#cbd5e1));background:var(--bg-secondary,var(--bg-subtle,#f8fafc));color:var(--text-primary,var(--text-main,#0f172a));}',
+      '.ns-hidden-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;}',
+      '.ns-camera-wrap{display:none;flex-direction:column;gap:0.55rem;padding:0.65rem;border-radius:14px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,.28);}',
+      '.ns-camera-wrap.active{display:flex;}',
+      '.ns-video-box{position:relative;width:100%;border-radius:10px;overflow:hidden;background:#020617;aspect-ratio:4/3;max-height:52vh;display:flex;align-items:center;justify-content:center;}',
+      '.ns-video-box video{width:100%;height:100%;object-fit:cover;display:block;}',
+      '.ns-video-guide{position:absolute;inset:8%;border:2px dashed rgba(255,255,255,.55);border-radius:10px;pointer-events:none;}',
+      '.ns-video-hint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:rgba(2,6,23,.72);color:#e2e8f0;font-size:0.7rem;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;}',
+      '.ns-cam-controls{display:flex;gap:0.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap;}',
+      '.ns-cam-btn{flex:1;min-width:96px;padding:0.62rem 0.75rem;border-radius:10px;border:none;font-weight:700;font-size:0.8rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;}',
+      '.ns-cam-btn.snap{background:linear-gradient(135deg,#10b981,#059669);color:#fff;flex:1.6;}',
+      '.ns-cam-btn.alt{background:rgba(255,255,255,.12);color:#f8fafc;}',
+      '.ns-cam-btn.danger{background:rgba(239,68,68,.2);color:#fca5a5;}',
       '.ns-preview-wrap{display:none;align-items:center;gap:0.75rem;padding:0.65rem;border-radius:12px;border:1px solid var(--border-color,var(--border,#e2e8f0));background:var(--bg-secondary,var(--bg-subtle,#f8fafc));}',
       '.ns-preview-wrap.show{display:flex;}',
       '.ns-preview-img{width:64px;height:64px;object-fit:cover;border-radius:9px;border:1px solid var(--border-color,var(--border,#cbd5e1));flex-shrink:0;}',
@@ -103,10 +117,22 @@
       '  </div>',
       '  <div class="ns-body">',
       '    <div class="ns-upload-grid">',
-      '      <label class="ns-upload-btn" for="nsInputCamera"><i class="fas fa-camera"></i> Foto Nota (Kamera)</label>',
+      '      <button type="button" class="ns-upload-btn" id="nsBtnOpenCamera"><i class="fas fa-camera"></i> Foto Nota (Kamera)</button>',
       '      <label class="ns-upload-btn secondary" for="nsInputGallery"><i class="fas fa-image"></i> Pilih Foto dari Galeri</label>',
-      '      <input type="file" id="nsInputCamera" accept="image/*" capture="environment" style="display:none;">',
-      '      <input type="file" id="nsInputGallery" accept="image/*" style="display:none;">',
+      '      <input type="file" id="nsInputCamera" class="ns-hidden-file" accept="image/*" capture="environment">',
+      '      <input type="file" id="nsInputGallery" class="ns-hidden-file" accept="image/*">',
+      '    </div>',
+      '    <div class="ns-camera-wrap" id="nsCameraWrap">',
+      '      <div class="ns-video-box">',
+      '        <video id="nsCameraVideo" autoplay playsinline muted></video>',
+      '        <div class="ns-video-guide"></div>',
+      '        <div class="ns-video-hint">Posisikan nota di dalam kotak agar tulisan jelas</div>',
+      '      </div>',
+      '      <div class="ns-cam-controls">',
+      '        <button type="button" class="ns-cam-btn snap" id="nsBtnSnapPhoto"><i class="fas fa-camera"></i> Jepret Foto Nota</button>',
+      '        <button type="button" class="ns-cam-btn alt" id="nsBtnSwitchCam" title="Ganti kamera depan/belakang"><i class="fas fa-sync-alt"></i> Balik</button>',
+      '        <button type="button" class="ns-cam-btn danger" id="nsBtnCloseCam"><i class="fas fa-times"></i> Tutup</button>',
+      '      </div>',
       '    </div>',
       '    <div class="ns-preview-wrap" id="nsPreviewWrap">',
       '      <img class="ns-preview-img" id="nsPreviewImg" alt="Preview nota">',
@@ -147,6 +173,16 @@
     });
     document.getElementById('nsBtnClose').onclick = closeModal;
     document.getElementById('nsBtnCancel').onclick = closeModal;
+    document.getElementById('nsBtnOpenCamera').onclick = function () {
+      if (state.isScanning) return;
+      startLiveCamera(state.facingMode || 'environment');
+    };
+    document.getElementById('nsBtnSnapPhoto').onclick = snapCameraPhoto;
+    document.getElementById('nsBtnSwitchCam').onclick = function () {
+      var nextFacing = state.facingMode === 'environment' ? 'user' : 'environment';
+      startLiveCamera(nextFacing);
+    };
+    document.getElementById('nsBtnCloseCam').onclick = stopCamera;
     document.getElementById('nsInputCamera').onchange = handleFileSelect;
     document.getElementById('nsInputGallery').onchange = handleFileSelect;
     document.getElementById('nsSupplierInput').oninput = function () {
@@ -161,7 +197,101 @@
     return wrap;
   }
 
+  function stopCamera() {
+    if (state.cameraStream) {
+      try {
+        state.cameraStream.getTracks().forEach(function (track) { track.stop(); });
+      } catch (e) {}
+      state.cameraStream = null;
+    }
+    var video = document.getElementById('nsCameraVideo');
+    if (video) {
+      try { video.pause(); } catch (e) {}
+      video.srcObject = null;
+    }
+    var camWrap = document.getElementById('nsCameraWrap');
+    if (camWrap) camWrap.classList.remove('active');
+  }
+
+  async function startLiveCamera(preferredFacing) {
+    stopCamera();
+    var targetFacing = preferredFacing || 'environment';
+    state.facingMode = targetFacing;
+
+    var hasMedia = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+    if (!hasMedia) {
+      var fallbackInput = document.getElementById('nsInputCamera');
+      if (fallbackInput) fallbackInput.click();
+      return;
+    }
+
+    var camWrap = document.getElementById('nsCameraWrap');
+    var video = document.getElementById('nsCameraVideo');
+    try {
+      var stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: targetFacing },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          audio: false
+        });
+      } catch (firstErr) {
+        if (firstErr && (firstErr.name === 'NotAllowedError' || firstErr.name === 'SecurityError')) {
+          throw firstErr;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+
+      state.cameraStream = stream;
+      if (video) {
+        video.srcObject = stream;
+        video.setAttribute('playsinline', 'true');
+        await video.play().catch(function () {});
+      }
+      if (camWrap) camWrap.classList.add('active');
+    } catch (err) {
+      stopCamera();
+      var fallback = document.getElementById('nsInputCamera');
+      showMsg('Kamera langsung tidak tersedia/diizinkan, membuka pemilih kamera perangkat...', 'warning');
+      if (fallback) fallback.click();
+    }
+  }
+
+  function snapCameraPhoto() {
+    var video = document.getElementById('nsCameraVideo');
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      showMsg('Kamera sedang menyiapkan gambar, coba klik lagi sebentar...', 'warning');
+      return;
+    }
+    var maxDim = 1500;
+    var w = video.videoWidth;
+    var h = video.videoHeight;
+    if (w > maxDim || h > maxDim) {
+      if (w >= h) {
+        h = Math.round((h * maxDim) / w);
+        w = maxDim;
+      } else {
+        w = Math.round((w * maxDim) / h);
+        h = maxDim;
+      }
+    }
+    var canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(video, 0, 0, w, h);
+    var dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+    stopCamera();
+    processImageDataUrl(dataUrl);
+  }
+
   function closeModal() {
+    stopCamera();
     var modal = document.getElementById(MODAL_ID);
     if (modal) modal.classList.remove('active');
     state.isScanning = false;
@@ -420,18 +550,13 @@
     return parseReceiptTextFallback(result && result.data ? result.data.text : '');
   }
 
-  async function handleFileSelect(ev) {
-    var file = ev.target && ev.target.files && ev.target.files[0];
-    ev.target.value = '';
-    if (!file) return;
-
+  async function processImageDataUrl(dataUrl) {
+    if (!dataUrl) return;
     state.isScanning = true;
     var applyBtn = document.getElementById('nsBtnApply');
     if (applyBtn) applyBtn.disabled = true;
 
     try {
-      setStatus('<span class="ns-badge warn"><i class="fas fa-spinner fa-spin"></i> Memproses Foto</span>', 'Mengompres & menyiapkan foto nota agar tajam...');
-      var dataUrl = await compressImageToDataUrl(file);
       state.previewUrl = dataUrl;
       var imgEl = document.getElementById('nsPreviewImg');
       if (imgEl) imgEl.src = dataUrl;
@@ -470,6 +595,31 @@
       showMsg((err && err.message) ? err.message : 'Gagal membaca foto nota', 'error');
     } finally {
       state.isScanning = false;
+      updateFooterSummary();
+    }
+  }
+
+  async function handleFileSelect(ev) {
+    var file = ev.target && ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    stopCamera();
+
+    state.isScanning = true;
+    var applyBtn = document.getElementById('nsBtnApply');
+    if (applyBtn) applyBtn.disabled = true;
+
+    try {
+      setStatus('<span class="ns-badge warn"><i class="fas fa-spinner fa-spin"></i> Memproses Foto</span>', 'Mengompres & menyiapkan foto nota agar tajam...');
+      var dataUrl = await compressImageToDataUrl(file);
+      await processImageDataUrl(dataUrl);
+    } catch (err) {
+      state.isScanning = false;
+      setStatus(
+        '<span class="ns-badge err"><i class="fas fa-times-circle"></i> Gagal Foto</span>',
+        (err && err.message) ? err.message : 'Gagal membaca file gambar.'
+      );
+      showMsg((err && err.message) ? err.message : 'Gagal membaca file gambar', 'error');
       updateFooterSummary();
     }
   }
@@ -735,6 +885,7 @@
 
   function open(options) {
     var opts = options || {};
+    stopCamera();
     state.products = Array.isArray(opts.products) ? opts.products : [];
     state.categories = Array.isArray(opts.categories) ? opts.categories : [];
     state.onApply = typeof opts.onApply === 'function' ? opts.onApply : null;
