@@ -2603,6 +2603,18 @@ window.saveStaticBalance = async function(toolName) {
             allSisa.push({ id: doc.id, ...data });
           });
           allSisa.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          try {
+            const latestKasir = allSisa.find(h => h.toolName === "UANG KASIR");
+            if (latestKasir) {
+              localStorage.setItem("webpos_latest_uang_kasir", JSON.stringify({
+                nominal: Number(latestKasir.nominal || 0),
+                date: latestKasir.date || '',
+                timestamp: Number(latestKasir.timestamp || 0)
+              }));
+            } else {
+              localStorage.removeItem("webpos_latest_uang_kasir");
+            }
+          } catch (_) {}
           renderSisaTable();
           updateStaticBalance();
           if (showSpinner) {
