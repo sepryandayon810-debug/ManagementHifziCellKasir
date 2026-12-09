@@ -1,5 +1,5 @@
 // Service Worker WebPOS — Cache halaman & aset agar pindah menu cepat & tetap jalan saat offline
-const CACHE_NAME = 'webpos-hifzi-v5.10.45';
+const CACHE_NAME = 'webpos-hifzi-v5.10.46';
 
 const CORE_ASSETS = [
   './',
