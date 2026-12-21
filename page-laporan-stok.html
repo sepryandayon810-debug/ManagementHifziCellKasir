@@ -784,7 +784,7 @@
           snap.forEach(doc => {
             const data = doc.data();
             categoriesMap[doc.id] = data.name;
-            html += `<option value="${doc.id}">${data.name}</option>`;
+            html += `<option value="${Utils.escapeHtml(doc.id)}">${Utils.escapeHtml(data.name || '')}</option>`;
           });
           document.getElementById('filterCategory').innerHTML = html;
         } catch(e) {
@@ -856,17 +856,17 @@
           return `
             <tr>
               <td>
-                <div style="font-weight: 600;">${p.name}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Kode: ${p.code || '-'}</div>
+                <div style="font-weight: 600;">${Utils.escapeHtml(p.name || '')}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Kode: ${Utils.escapeHtml(p.code || '-')}</div>
               </td>
-              <td>${catName}</td>
+              <td>${Utils.escapeHtml(catName)}</td>
               <td style="text-align: center; font-weight: 700;">${stock.toLocaleString('id-ID')}</td>
-              <td>${p.unit || 'pcs'}</td>
+              <td>${Utils.escapeHtml(p.unit || 'pcs')}</td>
               <td>${badge}</td>
               <td style="text-align: center;">
                 <div class="action-btns">
-                  ${(typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_produk_edit', true, false)) ? `<button class="btn-action btn-edit" onclick="openAdjustModal('${p.id}', '${p.name.replace(/'/g, "\\'")}', ${stock})" title="Sesuaikan Stok"><i class="fas fa-edit"></i></button>` : ''}
-                  <button class="btn-action btn-history" onclick="openHistoryModal('${p.id}', '${p.name.replace(/'/g, "\\'")}')" title="Riwayat Stok"><i class="fas fa-history"></i></button>
+                  ${(typeof RoleGuard === 'undefined' || RoleGuard.hasPerm('aksi_produk_edit', true, false)) ? `<button class="btn-action btn-edit" data-id="${Utils.escapeHtml(p.id)}" data-name="${Utils.escapeHtml(p.name || '')}" onclick="openAdjustModal(this.dataset.id, this.dataset.name, ${stock})" title="Sesuaikan Stok"><i class="fas fa-edit"></i></button>` : ''}
+                  <button class="btn-action btn-history" data-id="${Utils.escapeHtml(p.id)}" data-name="${Utils.escapeHtml(p.name || '')}" onclick="openHistoryModal(this.dataset.id, this.dataset.name)" title="Riwayat Stok"><i class="fas fa-history"></i></button>
                 </div>
               </td>
             </tr>
@@ -1057,7 +1057,7 @@
           snap.forEach(doc => history.push(doc.data()));
 
           if (history.length === 0) {
-            body.innerHTML = `<div class="empty-state"><i class="fas fa-history"></i><p>Belum ada riwayat perubahan stok untuk <b>${name}</b></p></div>`;
+            body.innerHTML = `<div class="empty-state"><i class="fas fa-history"></i><p>Belum ada riwayat perubahan stok untuk <b>${Utils.escapeHtml(name || '')}</b></p></div>`;
             return;
           }
 
@@ -1073,7 +1073,7 @@
                   <span>${typeLabel}</span>
                 </div>
                 <div style="font-size: 0.85rem; margin-top: 2px;">Stok: ${h.previousStock} &rarr; <b>${h.newStock}</b></div>
-                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">Catatan: ${h.note} (Oleh: ${h.userName || 'Admin'})</div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">Catatan: ${Utils.escapeHtml(h.note || '-')} (Oleh: ${Utils.escapeHtml(h.userName || 'Admin')})</div>
               </div>
             `;
           }).join('');
