@@ -123,7 +123,10 @@
 
   function renderDevTenantBanner(realRole) {
     var existing = document.getElementById("devTenantBanner");
-    if (realRole !== "developer" || !window.WebPOSTenant || !window.WebPOSTenant.isTenantMode()) {
+    var storedRole = "";
+    try { storedRole = String(localStorage.getItem("webpos_user_role") || "").toLowerCase(); } catch (e) {}
+    var isActualDev = (realRole === "developer" || storedRole === "developer");
+    if (!isActualDev || !window.WebPOSTenant || !window.WebPOSTenant.isTenantMode()) {
       if (existing) existing.remove();
       return;
     }
@@ -141,12 +144,13 @@
     btnBack.textContent = "Kembali ke Hifzi Cell";
     btnBack.style.cssText = "background:#facc15; color:#0f172a; border:none; border-radius:8px; padding:0.35rem 0.65rem; font-weight:800; font-size:0.72rem; cursor:pointer; white-space:nowrap;";
     btnBack.onclick = function() {
+      if (typeof window.WebPOSTenant.clearTenantCaches === "function") {
+        window.WebPOSTenant.clearTenantCaches();
+      }
       window.WebPOSTenant.setDevViewStore("legacy_root", "konter", "");
-      try {
-        ["webpos_store_name", "header_uang_global", "header_penjualan", "header_transaksi", "header_laba", "kasir_cart"].forEach(function(k) { localStorage.removeItem(k); });
-      } catch (e) {}
       window.location.href = "index.html";
     };
+    
     bar.appendChild(info);
     bar.appendChild(btnBack);
     if (document.body) document.body.appendChild(bar);
