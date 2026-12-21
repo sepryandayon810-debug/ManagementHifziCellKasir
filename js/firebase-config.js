@@ -131,6 +131,37 @@ if (!window.firebaseConfigInitialized) {
       } catch (e) {}
     }
 
+    function clearTenantCaches() {
+      try {
+        [
+          "webpos_cache_products_v1", "webpos_cache_categories_v1", "webpos_cache_timestamp",
+          "webpos_offline_products", "kasir_categories", "kasir_cart", "kasir_note",
+          "kasir_reseller_name", "webpos_reseller_counters",
+          "receiptHeader", "webpos_receipt_header", "webpos_store_name",
+          "webpos_store_address", "webpos_store_phone", "webpos_store_footer_note",
+          "webpos_store_logo", "webpos_store_logo_mode", "webpos_store_logo_shape",
+          "header_uang_global", "header_penjualan", "header_transaksi", "header_laba",
+          "raw_header_uang_global", "raw_header_penjualan", "raw_header_transaksi",
+          "raw_header_laba", "raw_header_date", "webpos_debts_cache",
+          "webpos_latest_uang_kasir", "temp_hitung_kasir",
+          "webpos_shift_status_cache", "active_shift_id"
+        ].forEach(function(k) { localStorage.removeItem(k); });
+        try {
+          sessionStorage.removeItem("webpos_brand_synced_v2");
+          sessionStorage.removeItem("webpos_backup_cache");
+          var sKeys = [];
+          for (var i = 0; i < sessionStorage.length; i++) {
+            var sk = sessionStorage.key(i);
+            if (sk && sk.indexOf("wpos_bgref_") === 0) sKeys.push(sk);
+          }
+          sKeys.forEach(function(k) { sessionStorage.removeItem(k); });
+        } catch (se) {}
+        if (window.indexedDB && typeof window.indexedDB.deleteDatabase === "function") {
+          window.indexedDB.deleteDatabase("webpos_riwayat_cache_v1");
+        }
+      } catch (e) {}
+    }
+
     function resolveCollectionPath(path) {
       if (typeof path !== "string") return path;
       var trimmed = path.replace(/^\/+/, "");
@@ -150,6 +181,7 @@ if (!window.firebaseConfigInitialized) {
       setStoreContext: setStoreContext,
       setDevViewStore: setDevViewStore,
       clearStoreContext: clearStoreContext,
+      clearTenantCaches: clearTenantCaches,
       resolveCollectionPath: resolveCollectionPath,
       sanitizeStoreId: sanitizeStoreId
     };
@@ -516,8 +548,9 @@ if (!window.firebaseConfigInitialized) {
           'webpos_active_store_id', 'webpos_store_business_type', 'webpos_active_store_name',
           'webpos_dev_view_store_id', 'webpos_dev_view_business_type', 'webpos_dev_view_store_name'
         ].forEach(function(k) { localStorage.removeItem(k); });
-        if (window.WebPOSTenant && typeof window.WebPOSTenant.clearStoreContext === 'function') {
-          window.WebPOSTenant.clearStoreContext();
+        if (window.WebPOSTenant) {
+          if (typeof window.WebPOSTenant.clearTenantCaches === 'function') window.WebPOSTenant.clearTenantCaches();
+          if (typeof window.WebPOSTenant.clearStoreContext === 'function') window.WebPOSTenant.clearStoreContext();
         }
         sessionStorage.removeItem('webpos_backup_cache');
         if (window.indexedDB && typeof window.indexedDB.deleteDatabase === 'function') {
@@ -597,9 +630,17 @@ if (!window.firebaseConfigInitialized) {
   }
 
   // 2. OTOMATIS UPLOAD SEMUA TRANSAKSI PENDING KE FIRESTORE SAAT ONLINE (SATU PINTU UNTUK SEMUA HALAMAN)
+  function _getPendingTxStorageKey() {
+    if (window.WebPOSTenant && typeof window.WebPOSTenant.getActiveStoreId === 'function') {
+      var sid = window.WebPOSTenant.getActiveStoreId();
+      if (sid) return 'webpos_pending_transactions__' + sid;
+    }
+    return 'webpos_pending_transactions';
+  }
+
   function _getPendingOfflineList() {
     try {
-      var list = JSON.parse(localStorage.getItem('webpos_pending_transactions') || '[]');
+      var list = JSON.parse(localStorage.getItem(_getPendingTxStorageKey()) || '[]');
       return Array.isArray(list) ? list : [];
     } catch (e) {
       return [];
@@ -609,10 +650,10 @@ if (!window.firebaseConfigInitialized) {
   function _removePendingOfflineById(localId) {
     try {
       var list = _getPendingOfflineList().filter(function(x) { return x && x.localId !== localId; });
-      localStorage.setItem('webpos_pending_transactions', JSON.stringify(list));
+      localStorage.setItem(_getPendingTxStorageKey(), JSON.stringify(list));
     } catch (e) {}
   }
-
+  
   window.syncPendingTransactionsToFirestore = async function() {
     if (!navigator.onLine || !window.db) return { total: 0, synced: 0, failed: 0 };
     if (window.__isSyncingOfflineTx) return { total: 0, synced: 0, failed: 0, busy: true };
@@ -3830,8 +3871,11 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     var stAddr = localStorage.getItem('webpos_store_address');
     var stPhone = localStorage.getItem('webpos_store_phone');
     var stNote = localStorage.getItem('webpos_store_footer_note');
+    var tenantFallback = (window.WebPOSTenant && window.WebPOSTenant.isTenantMode && window.WebPOSTenant.isTenantMode())
+      ? (window.WebPOSTenant.getStoreName() || 'TOKO')
+      : 'HIFZI CELL';
     return {
-      storeName: (stName || hdr.storeName || 'HIFZI CELL').trim(),
+      storeName: (stName || hdr.storeName || tenantFallback).trim(),
       address: (stAddr !== null ? stAddr : (hdr.address || '')).trim(),
       phone: (stPhone !== null ? stPhone : (hdr.phone || '')).trim(),
       note: (stNote || hdr.note || 'Terima kasih telah berbelanja').trim(),
