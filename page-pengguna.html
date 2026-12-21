@@ -1178,16 +1178,17 @@
           allUsers.push({ id: myDoc.id, ...d });
         }
       } else {
-        const snap = await db.collection("users").get();
+        const snap = (currentUserRole !== "developer" && currentUserStoreId && currentUserStoreId !== "legacy_root")
+          ? await db.collection("users").where("storeId", "==", currentUserStoreId).get()
+          : await db.collection("users").get();
         const emptyStatusIds = [];
         snap.forEach(doc => {
           const d = doc.data() || {};
-          if (!d.status || !String(d.status).trim()) {
-            d.status = "active";
-            emptyStatusIds.push(doc.id);
-          }
+          const wasEmptyStatus = (!d.status || !String(d.status).trim());
+          if (wasEmptyStatus) d.status = "active";
           const item = { id: doc.id, ...d };
           if (canViewUser(item)) {
+            if (wasEmptyStatus) emptyStatusIds.push(doc.id);
             allUsers.push(item);
           }
         });
