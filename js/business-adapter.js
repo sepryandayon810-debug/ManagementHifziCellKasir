@@ -307,8 +307,21 @@
         var srchIn = document.getElementById("searchResellerModalInput");
         if (srchIn) srchIn.placeholder = "Cari pelanggan tersimpan...";
       }
+      var syncGrosirBadges = function() {
+        document.querySelectorAll(".reseller-price-note").forEach(function(el) {
+          if (el.textContent && el.textContent.toLowerCase().indexOf("reseller") !== -1) {
+            el.textContent = "Harga grosir";
+          }
+        });
+      };
+      syncGrosirBadges();
+      var pGrid = document.getElementById("productGrid");
+      if (pGrid && !pGrid.__wposGrosirObs && typeof MutationObserver === "function") {
+        pGrid.__wposGrosirObs = true;
+        new MutationObserver(syncGrosirBadges).observe(pGrid, { childList: true, subtree: true });
+      }
     }
-
+    
     mountKasirOrderPanel(preset, biz);
 
     var cartCountEl = document.getElementById("cartCount");
