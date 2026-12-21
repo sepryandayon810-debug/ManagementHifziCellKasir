@@ -70,7 +70,10 @@
   }
 
   function hideEl(el) {
-    if (el && el.style) el.style.display = "none";
+    if (el && el.style) {
+      if (typeof el.style.setProperty === "function") el.style.setProperty("display", "none", "important");
+      else el.style.display = "none";
+    }
   }
 
   function setButtonIconAndText(btn, iconClass, text) {
@@ -236,7 +239,16 @@
   }
 
   function adaptKasirPage(preset, biz) {
-    document.querySelectorAll(".kas-rekap, .kas-topup, .kas-tarik, #linkSaldoTelegramKasir").forEach(hideEl);
+    if (!document.getElementById("wposBizKasirHideStyle")) {
+      var kSt = document.createElement("style");
+      kSt.id = "wposBizKasirHideStyle";
+      kSt.textContent =
+        ".quick-actions-bar .qa-topup, .quick-actions-bar .qa-tarik, .kas-action-bar .kas-rekap { display: none !important; }" +
+        ".quick-actions-bar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }" +
+        ".kas-action-bar { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }";
+      (document.head || document.documentElement).appendChild(kSt);
+    }
+    document.querySelectorAll(".qa-topup, .qa-tarik, .kas-rekap, .kas-topup, .kas-tarik, #linkSaldoTelegramKasir").forEach(hideEl);
 
     var uangTasVal = document.getElementById("kasirStatUangTas");
     if (uangTasVal && uangTasVal.parentElement) hideEl(uangTasVal.parentElement);
