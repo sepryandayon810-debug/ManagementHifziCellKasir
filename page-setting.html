@@ -1723,7 +1723,8 @@
         localStorage.setItem("webpos_store_logo_mode", modeSel ? modeSel.value : "icon_text");
         localStorage.setItem("webpos_store_logo_shape", shapeSel ? shapeSel.value : "rounded");
       } else {
-        document.getElementById("storeName").value = localStorage.getItem("webpos_store_name") || "HIFZI CELL";
+        const isTenant = !!(window.WebPOSTenant && window.WebPOSTenant.isTenantMode && window.WebPOSTenant.isTenantMode());
+        document.getElementById("storeName").value = localStorage.getItem("webpos_store_name") || (isTenant ? (window.WebPOSTenant.getStoreName() || "Toko Saya") : "HIFZI CELL");
       }
     } catch(err) {
       console.error(err);
@@ -1755,11 +1756,26 @@
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
 
     try {
-      await firebase.firestore().collection("settings").doc("store").set({
+     await firebase.firestore().collection("settings").doc("store").set({
         name, address, phone, footerNote,
         logoDataUrl, logoMode, logoShape,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
+      if (window.WebPOSTenant && window.WebPOSTenant.isTenantMode && window.WebPOSTenant.isTenantMode()) {
+        const activeSid = window.WebPOSTenant.getActiveStoreId();
+        const activeBiz = window.WebPOSTenant.getBusinessType ? window.WebPOSTenant.getBusinessType() : "konter";
+        if (activeSid) {
+          if (String(localStorage.getItem("webpos_user_role") || "").toLowerCase() === "developer") {
+            window.WebPOSTenant.setDevViewStore(activeSid, activeBiz, name);
+          } else {
+            window.WebPOSTenant.setStoreContext(activeSid, activeBiz, name);
+          }
+          firebase.firestore().collection("stores").doc(activeSid).set({
+            name: name,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true }).catch(() => {});
+        }
+      }
 
      localStorage.setItem("webpos_store_name", name);
       localStorage.setItem("webpos_store_address", address);
