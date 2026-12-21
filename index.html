@@ -3212,13 +3212,18 @@ async function healLocalUserTransactions(user, displayName, roleName) {
   document.getElementById("modalStaffTxDetail")?.classList.remove("active");
   };
 
+  let unsubShiftStatus = null;
   function listenShiftStatus(user) {
+    if (typeof unsubShiftStatus === "function") { try { unsubShiftStatus(); } catch (e) {} }
     const today = getTodayString();
-    db.collection("shifts").doc(`${today}_${user.uid}`).onSnapshot(doc => {
+    unsubShiftStatus = db.collection("shifts").doc(`${today}_${user.uid}`).onSnapshot(doc => {
       isShiftOpen = doc.exists && doc.data().status === "open";
       updateShiftUI();
     });
   }
+  window.addEventListener("pagehide", () => {
+    if (typeof unsubShiftStatus === "function") { try { unsubShiftStatus(); } catch (e) {} unsubShiftStatus = null; }
+  });
 
   function updateShiftUI() {
     const statusBox = document.getElementById("shiftStatus");
@@ -3713,13 +3718,16 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       const isZero = item.stock <= 0;
       const badgeBg = isZero ? "#ef4444" : "#f97316";
       const badgeTxt = isZero ? "HABIS (0)" : `Sisa ${item.stock} pcs`;
+      const safeEsc = (v) => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      const safeItemName = safeEsc(item.name || "-");
+      const safeCatName = safeEsc(item.categoryName || "Umum");
       const metaSub = canSeeModalLowStock
-        ? `${item.categoryName} • Modal: ${formatRupiah(item.costPrice)}`
-        : `${item.categoryName}`;
+        ? `${safeCatName} • Modal: ${formatRupiah(item.costPrice)}`
+        : safeCatName;
       return `
         <div style="display:flex; align-items:center; justify-content:space-between; gap:0.65rem; padding:0.68rem 0.85rem; border-radius:12px; background:var(--bg-surface); border:1px solid var(--border); border-left:4px solid ${badgeBg};">
           <div style="min-width:0; flex:1;">
-            <div style="font-weight:800; font-size:0.84rem; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
+            <div style="font-weight:800; font-size:0.84rem; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${safeItemName}</div>
             <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">${metaSub}</div>
           </div>
           <span style="flex-shrink:0; padding:0.28rem 0.6rem; border-radius:8px; background:${badgeBg}; color:#fff; font-size:0.72rem; font-weight:800; white-space:nowrap;">${badgeTxt}</span>
@@ -3733,7 +3741,8 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     if (!box) return;
     const el = document.createElement("div");
     el.className = `toast-pill ${type}`;
-    el.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'circle-exclamation'}"></i><span>${msg}</span>`;
+    el.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'circle-exclamation'}"></i><span></span>`;
+    el.querySelector("span").textContent = String(msg == null ? "" : msg);
     box.appendChild(el);
     setTimeout(() => el.remove(), 3500);
   }
