@@ -19,8 +19,13 @@
     }
   }
 
+  function isTenantActive() {
+    return !!(window.WebPOSTenant && typeof window.WebPOSTenant.isTenantMode === 'function' && window.WebPOSTenant.isTenantMode());
+  }
+
   function getConfig() {
     try {
+      if (isTenantActive()) return null;
       if (!isPrivilegedRole()) return null;
       var raw = localStorage.getItem(CONFIG_KEY);
       if (!raw) return null;
@@ -313,7 +318,7 @@
   async function syncFromFirestoreSettings() {
     try {
       if (!window.db) return;
-      if (!isPrivilegedRole()) {
+      if (isTenantActive() || !isPrivilegedRole()) {
         try { localStorage.removeItem(CONFIG_KEY); } catch (e) {}
         return;
       }
