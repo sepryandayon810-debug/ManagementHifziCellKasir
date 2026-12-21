@@ -236,6 +236,15 @@
     hideEl(document.getElementById("btnOpenTopUpDetail"));
     hideEl(document.getElementById("btnOpenTarikDetail"));
     document.querySelectorAll('[onclick*="openNonTunaiModal(\'in\')"], [onclick*="openNonTunaiModal(\'out\')"]').forEach(hideEl);
+    document.querySelectorAll('[onclick*="executeOpenWithTelegram"]').forEach(hideEl);
+    var modalCard = document.getElementById("modalAwal");
+    if (modalCard) {
+      var statCard = modalCard.closest(".stat-card");
+      if (statCard && String(statCard.getAttribute("onclick") || "").indexOf("page-saldo-telegram.html") !== -1) {
+        statCard.setAttribute("onclick", "window.location.href='page-modal-harian.html';");
+        statCard.title = "Buka Modal Harian";
+      }
+    }
   }
 
   function adaptKasirPage(preset, biz) {
@@ -258,7 +267,9 @@
       searchInput.placeholder = preset.searchPlaceholder;
     }
 
-    hideEl(document.getElementById("beliBlankoBox"));
+   hideEl(document.getElementById("beliBlankoBox"));
+    var kasirPotongKonter = document.getElementById("togglePotongSaldoKonter");
+    if (kasirPotongKonter) hideEl(kasirPotongKonter.closest(".toggle-group") || kasirPotongKonter.parentElement);
 
     var beliResEl = document.getElementById("beliResellerPrice");
     var quickResEl = document.getElementById("quickEditResellerPrice");
@@ -358,15 +369,31 @@
     }
   }
 
+  function hideCounterBreakdownRows() {
+    document.querySelectorAll(".laci-breakdown-item").forEach(function(item) {
+      var txt = (item.textContent || "").toLowerCase();
+      if (txt.indexOf("top up") !== -1 || txt.indexOf("tarik tunai") !== -1) hideEl(item);
+    });
+  }
+
   function adaptRiwayatPage(preset) {
+    var srch = document.getElementById("searchRiwayat");
+    if (srch) srch.placeholder = preset.renameResellerToGrosir ? "Cari keterangan, pelanggan grosir, kasir..." : "Cari keterangan, catatan, kasir...";
     if (preset.renameResellerToGrosir) {
       var tabRes = document.querySelector('.category-tab[data-category="reseller"]');
       if (tabRes) setButtonIconAndText(tabRes, "fas fa-boxes-stacked", "Penjualan Grosir");
+    }
+    hideCounterBreakdownRows();
+    if (!document.__wposRiwayatObs && typeof MutationObserver === "function" && document.body) {
+      document.__wposRiwayatObs = true;
+      new MutationObserver(hideCounterBreakdownRows).observe(document.body, { childList: true, subtree: true });
     }
   }
 
   function adaptPembelianPage(preset) {
     hideEl(document.getElementById("blankoInjectBox"));
+    var potongKonter = document.getElementById("togglePotongSaldoKonter");
+    if (potongKonter) hideEl(potongKonter.closest(".kas-toggle-box") || potongKonter.parentElement);
     ["updateResellerPrice", "manualResellerPrice"].forEach(function(id) {
       var el = document.getElementById(id);
       if (!el) return;
@@ -389,13 +416,62 @@
     });
   }
 
-  function adaptPrinterPage() {
+ function adaptPrinterPage() {
     var ocr = document.getElementById("ocrUploadArea");
     if (ocr && ocr.closest(".card")) hideEl(ocr.closest(".card"));
     var manual = document.getElementById("manualFormContainer");
     if (manual && manual.closest(".card")) hideEl(manual.closest(".card"));
     var nameIn = document.getElementById("receiptStoreName");
-    if (nameIn) nameIn.placeholder = "Masukkan nama toko Anda...";
+    if (nameIn) {
+      nameIn.placeholder = "Masukkan nama toko Anda...";
+      var nameLbl = nameIn.closest(".form-group") && nameIn.closest(".form-group").querySelector(".form-label");
+      if (nameLbl) nameLbl.textContent = "Nama Toko / Usaha *";
+    }
+    var addrIn = document.getElementById("receiptAddress");
+    if (addrIn) addrIn.placeholder = "Alamat lengkap toko / usaha...";
+  }
+
+  function adaptModalHarianPage() {
+    hideEl(document.getElementById("cardSourceTelegram"));
+  }
+
+  function adaptBackupPage(preset) {
+    document.querySelectorAll('.viewer-tab-btn[data-tab="saldo"]').forEach(hideEl);
+    if (preset.renameResellerToGrosir) {
+      document.querySelectorAll("th").forEach(function(th) {
+        if ((th.textContent || "").trim() === "Harga Reseller") th.textContent = "Harga Grosir";
+      });
+    }
+  }
+
+  function adaptLaporanPage() {
+    function hideCounterRows() {
+      document.querySelectorAll("tr").forEach(function(tr) {
+        var firstTd = tr.querySelector("td");
+        if (!firstTd) return;
+        var t = (firstTd.textContent || "").trim().toLowerCase();
+        if (t === "top up" || t === "tarik tunai" || t.indexOf("laba admin top up") !== -1) {
+          hideEl(tr);
+        }
+      });
+    }
+    hideCounterRows();
+    if (!document.__wposLapObs && typeof MutationObserver === "function" && document.body) {
+      document.__wposLapObs = true;
+      new MutationObserver(hideCounterRows).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  function adaptSettingAndKasKeluarPage(page) {
+    if (page === "page-setting.html") {
+      var stName = document.getElementById("storeName");
+      if (stName) stName.placeholder = "Masukkan nama toko Anda...";
+      var optIcon = document.querySelector('#storeLogoMode option[value="icon_text"]');
+      if (optIcon) optIcon.textContent = "Ikon Logo + Nama Toko";
+    } else if (page === "page-kas-keluar.html") {
+      var kNote = document.getElementById("keluarNote");
+      if (kNote) kNote.placeholder = "Contoh: Beli bahan, bayar listrik, kemasan...";
+    }
   }
 
   function adaptReceiptText(rawText, tx, biz) {
@@ -478,6 +554,14 @@
       adaptClosingAndShiftPage();
     } else if (page === "page-printer.html") {
       adaptPrinterPage();
+    } else if (page === "page-modal-harian.html") {
+      adaptModalHarianPage();
+    } else if (page === "page-backup.html") {
+      adaptBackupPage(preset);
+    } else if (page === "page-laporan.html") {
+      adaptLaporanPage();
+    } else if (page === "page-setting.html" || page === "page-kas-keluar.html") {
+      adaptSettingAndKasKeluarPage(page);
     }
 
     wrapReceiptEngine();
