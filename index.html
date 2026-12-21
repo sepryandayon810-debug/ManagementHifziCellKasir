@@ -3426,9 +3426,10 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     select.innerHTML = '<option value="">Pilih rekan sesama role...</option>';
 
     try {
-      const usersSnap = await db.collection("users").where("status", "==", "active").get();
+      const usersSnap = (window.WebPOSTenant && window.WebPOSTenant.getStoreUsers)
+        ? await window.WebPOSTenant.getStoreUsers(true)
+        : await db.collection("users").where("status", "==", "active").get();
       availableTransferUsers = [];
-
       usersSnap.forEach(doc => {
         const u = { uid: doc.id, ...doc.data() };
         const uRole = (u.role || "kasir").toLowerCase();
