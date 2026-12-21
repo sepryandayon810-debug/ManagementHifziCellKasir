@@ -20,6 +20,155 @@ if (!window.firebaseConfigInitialized) {
   window.auth = firebase.auth();
   window.db = firebase.firestore();
 
+  // 0. MULTI-TENANT CORE ROUTER (Tahap 1 — 100% PASIF untuk Hifzi Cell Legacy)
+  // Jika akun tidak punya storeId (atau storeId === "legacy_root"), seluruh query berjalan persis ke root Firestore tanpa perubahan.
+  (function initWebPOSTenantCore() {
+    if (window.WebPOSTenant) return;
+    var KEY_STORE_ID = "webpos_active_store_id";
+    var KEY_BIZ_TYPE = "webpos_store_business_type";
+    var KEY_STORE_NAME = "webpos_active_store_name";
+    var KEY_DEV_STORE_ID = "webpos_dev_view_store_id";
+    var KEY_DEV_BIZ_TYPE = "webpos_dev_view_business_type";
+    var KEY_DEV_STORE_NAME = "webpos_dev_view_store_name";
+    var GLOBAL_COLS = { users: 1, stores: 1, app_meta: 1, system_config: 1, _wpos: 1 };
+    var VALID_BIZ = { konter: 1, kuliner: 1, retail: 1 };
+
+    function sanitizeStoreId(val) {
+      var s = String(val || "").trim();
+      if (!s || s === "legacy_root") return "";
+      return /^[a-zA-Z0-9_-]{3,40}$/.test(s) ? s : "";
+    }
+
+    function sanitizeBizType(val) {
+      var b = String(val || "").trim().toLowerCase();
+      return VALID_BIZ[b] ? b : "konter";
+    }
+
+    function getActiveStoreId() {
+      try {
+        var role = String(localStorage.getItem("webpos_user_role") || "").toLowerCase();
+        if (role === "developer") {
+          var devSid = localStorage.getItem(KEY_DEV_STORE_ID);
+          if (devSid === "legacy_root") return "";
+          var cleanDev = sanitizeStoreId(devSid);
+          if (cleanDev) return cleanDev;
+        }
+        return sanitizeStoreId(localStorage.getItem(KEY_STORE_ID));
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function isTenantMode() {
+      return !!getActiveStoreId();
+    }
+
+    function getBusinessType() {
+      try {
+        var role = String(localStorage.getItem("webpos_user_role") || "").toLowerCase();
+        if (role === "developer" && localStorage.getItem(KEY_DEV_STORE_ID)) {
+          if (localStorage.getItem(KEY_DEV_STORE_ID) === "legacy_root") return "konter";
+          return sanitizeBizType(localStorage.getItem(KEY_DEV_BIZ_TYPE));
+        }
+        if (!getActiveStoreId()) return "konter";
+        return sanitizeBizType(localStorage.getItem(KEY_BIZ_TYPE));
+      } catch (e) {
+        return "konter";
+      }
+    }
+
+    function getStoreName() {
+      try {
+        var role = String(localStorage.getItem("webpos_user_role") || "").toLowerCase();
+        if (role === "developer" && localStorage.getItem(KEY_DEV_STORE_ID)) {
+          if (localStorage.getItem(KEY_DEV_STORE_ID) === "legacy_root") return "";
+          return String(localStorage.getItem(KEY_DEV_STORE_NAME) || "");
+        }
+        if (!getActiveStoreId()) return "";
+        return String(localStorage.getItem(KEY_STORE_NAME) || "");
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function setStoreContext(storeId, businessType, storeName) {
+      try {
+        var sid = sanitizeStoreId(storeId);
+        if (!sid) {
+          localStorage.removeItem(KEY_STORE_ID);
+          localStorage.removeItem(KEY_BIZ_TYPE);
+          localStorage.removeItem(KEY_STORE_NAME);
+          return;
+        }
+        localStorage.setItem(KEY_STORE_ID, sid);
+        localStorage.setItem(KEY_BIZ_TYPE, sanitizeBizType(businessType));
+        if (typeof storeName === "string") localStorage.setItem(KEY_STORE_NAME, storeName.trim());
+      } catch (e) {}
+    }
+
+    function setDevViewStore(storeId, businessType, storeName) {
+      try {
+        if (!storeId || storeId === "legacy_root") {
+          localStorage.setItem(KEY_DEV_STORE_ID, "legacy_root");
+          localStorage.removeItem(KEY_DEV_BIZ_TYPE);
+          localStorage.removeItem(KEY_DEV_STORE_NAME);
+          return;
+        }
+        var sid = sanitizeStoreId(storeId);
+        if (!sid) return;
+        localStorage.setItem(KEY_DEV_STORE_ID, sid);
+        localStorage.setItem(KEY_DEV_BIZ_TYPE, sanitizeBizType(businessType));
+        if (typeof storeName === "string") localStorage.setItem(KEY_DEV_STORE_NAME, storeName.trim());
+      } catch (e) {}
+    }
+
+    function clearStoreContext() {
+      try {
+        [
+          KEY_STORE_ID, KEY_BIZ_TYPE, KEY_STORE_NAME,
+          KEY_DEV_STORE_ID, KEY_DEV_BIZ_TYPE, KEY_DEV_STORE_NAME
+        ].forEach(function(k) { localStorage.removeItem(k); });
+      } catch (e) {}
+    }
+
+    function resolveCollectionPath(path) {
+      if (typeof path !== "string") return path;
+      var trimmed = path.replace(/^\/+/, "");
+      if (!trimmed) return path;
+      var sid = getActiveStoreId();
+      if (!sid) return path;
+      var rootCol = trimmed.split("/")[0];
+      if (GLOBAL_COLS[rootCol]) return path;
+      return "stores/" + sid + "/" + trimmed;
+    }
+
+    window.WebPOSTenant = {
+      getActiveStoreId: getActiveStoreId,
+      isTenantMode: isTenantMode,
+      getBusinessType: getBusinessType,
+      getStoreName: getStoreName,
+      setStoreContext: setStoreContext,
+      setDevViewStore: setDevViewStore,
+      clearStoreContext: clearStoreContext,
+      resolveCollectionPath: resolveCollectionPath,
+      sanitizeStoreId: sanitizeStoreId
+    };
+
+    try {
+      var fsProto = Object.getPrototypeOf(window.db);
+      if (fsProto && typeof fsProto.collection === "function" && !fsProto.__wposTenantRouted) {
+        fsProto.__wposTenantRouted = true;
+        var _origCollection = fsProto.collection;
+        fsProto.collection = function(collectionPath) {
+          var targetPath = resolveCollectionPath(collectionPath);
+          return _origCollection.call(this, targetPath);
+        };
+      }
+    } catch (e) {
+      console.warn("WebPOSTenant router init warning:", e);
+    }
+  })();
+
   // Pastikan sesi login tersimpan lokal permanen di HP/WebView
   try {
     window.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
@@ -48,10 +197,15 @@ if (!window.firebaseConfigInitialized) {
       function getColName(ref) {
         try {
           if (ref && typeof ref.path === 'string' && ref.path) {
-            return ref.path.split('/')[0];
+            var parts = ref.path.split('/');
+            if (parts[0] === 'stores' && parts.length >= 3) return parts[2];
+            return parts[0];
           }
           var segs = ref && ref._delegate && ref._delegate._query && ref._delegate._query.path && ref._delegate._query.path.segments;
-          if (segs && segs.length) return segs[0];
+          if (segs && segs.length) {
+            if (segs[0] === 'stores' && segs.length >= 3) return segs[2];
+            return segs[0];
+          }
         } catch (e) {}
         return '';
       }
@@ -358,8 +512,13 @@ if (!window.firebaseConfigInitialized) {
           'raw_header_laba', 'raw_header_date', 'kasir_cart', 'kasir_note',
           'kasir_reseller_name', 'webpos_gas_webhook_url', 'webpos_spreadsheet_url',
           'webpos_gas_secret_key', 'webpos_latest_uang_kasir', 'webpos_debts_cache',
-          'temp_hitung_kasir', 'webpos_supabase_config', 'webpos_supabase_pending_queue'
+          'temp_hitung_kasir', 'webpos_supabase_config', 'webpos_supabase_pending_queue',
+          'webpos_active_store_id', 'webpos_store_business_type', 'webpos_active_store_name',
+          'webpos_dev_view_store_id', 'webpos_dev_view_business_type', 'webpos_dev_view_store_name'
         ].forEach(function(k) { localStorage.removeItem(k); });
+        if (window.WebPOSTenant && typeof window.WebPOSTenant.clearStoreContext === 'function') {
+          window.WebPOSTenant.clearStoreContext();
+        }
         sessionStorage.removeItem('webpos_backup_cache');
         if (window.indexedDB && typeof window.indexedDB.deleteDatabase === 'function') {
           window.indexedDB.deleteDatabase('webpos_riwayat_cache_v1');
@@ -400,6 +559,11 @@ if (!window.firebaseConfigInitialized) {
           if (window.WebPOSSupabase && !window.__wposSbBootSynced) {
             window.__wposSbBootSynced = true;
             setTimeout(function() {
+              var inTenant = !!(window.WebPOSTenant && window.WebPOSTenant.isTenantMode && window.WebPOSTenant.isTenantMode());
+              if (inTenant) {
+                try { localStorage.removeItem('webpos_supabase_config'); } catch (e) {}
+                return;
+              }
               var cachedRole = String(localStorage.getItem('webpos_user_role') || '').toLowerCase();
               if (cachedRole === 'owner' || cachedRole === 'developer') {
                 window.WebPOSSupabase.syncFromFirestoreSettings();
