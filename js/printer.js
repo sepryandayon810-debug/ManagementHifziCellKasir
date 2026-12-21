@@ -96,7 +96,10 @@
     tx = tx || {};
     const money = n => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
     const lines = [];
-    lines.push(localStorage.getItem("webpos_store_name") || "HIFZI CELL");
+    const defaultPrinterStore = (global.WebPOSTenant && typeof global.WebPOSTenant.isTenantMode === "function" && global.WebPOSTenant.isTenantMode())
+      ? (global.WebPOSTenant.getStoreName() || "TOKO SAYA")
+      : "HIFZI CELL";
+    lines.push(localStorage.getItem("webpos_store_name") || defaultPrinterStore);
     lines.push("================================");
     lines.push("No: " + (tx.id || "-"));
     lines.push("Kasir: " + (tx.cashierName || tx.userName || "-"));
