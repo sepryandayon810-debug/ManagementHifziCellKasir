@@ -1441,7 +1441,7 @@
         db.collection('products').get(),
         db.collection('customer_directory_v2').get(),
         db.collection('categories').get(),
-        db.collection('users').get(),
+        (window.WebPOSTenant && window.WebPOSTenant.getStoreUsers ? window.WebPOSTenant.getStoreUsers(false) : db.collection('users').get()),
         db.collection('transactions').where('date', '==', today).get(),
         db.collection('debts').where('status', '==', 'active').get(),
         db.collection('backup').doc('lastLog').get(),
@@ -2215,6 +2215,11 @@
   }
 
   async function initSupabaseBackupUI() {
+    if (window.WebPOSTenant && typeof window.WebPOSTenant.isTenantMode === 'function' && window.WebPOSTenant.isTenantMode()) {
+      const sbCard = document.getElementById('sbPendingBadge')?.closest('.card');
+      if (sbCard) sbCard.style.display = 'none';
+      return;
+    }
     if (!window.WebPOSSupabase) return;
     await window.WebPOSSupabase.syncFromFirestoreSettings();
     const cfg = window.WebPOSSupabase.getConfig();
