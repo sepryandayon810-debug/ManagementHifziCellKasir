@@ -34,7 +34,8 @@
   function getBizLabel(biz) {
     var b = String(biz || "konter").toLowerCase();
     if (b === "kuliner") return "Kuliner / F&B";
-    if (b === "retail") return "Retail / Umum";
+    if (b === "retail") return "Retail / Grosir";
+    if (b === "jasa") return "Usaha Jasa";
     return "Konter / PPOB";
   }
 
@@ -213,7 +214,8 @@
                 '<select class="form-control" id="storeBizTypeInput">' +
                   '<option value="konter">Konter HP &amp; PPOB (Semua Fitur)</option>' +
                   '<option value="kuliner">Makanan / Minuman / Cafe (Kuliner)</option>' +
-                  '<option value="retail">Toko Retail / Kelontong / Umum</option>' +
+                  '<option value="retail">Toko Retail / Kelontong / Grosir / Fashion</option>' +
+                  '<option value="jasa">Usaha Jasa (Laundry / Bengkel / Salon / Fotokopi)</option>' +
                 '</select>' +
               '</div>' +
             '</div>' +
