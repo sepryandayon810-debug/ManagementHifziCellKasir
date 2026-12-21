@@ -693,12 +693,10 @@
   function switchDevToStore(storeId) {
     if (!isDev() || !window.WebPOSTenant) return;
     var sid = normalizeStoreId(storeId);
-    try {
-      ["webpos_store_name", "header_uang_global", "header_penjualan", "header_transaksi", "header_laba", "raw_header_uang_global", "raw_header_penjualan", "raw_header_transaksi", "raw_header_laba", "raw_header_date", "kasir_cart", "webpos_shift_status_cache", "active_shift_id"].forEach(function(k) {
-        localStorage.removeItem(k);
-      });
-    } catch (e) {}
-
+    if (typeof window.WebPOSTenant.clearTenantCaches === "function") {
+      window.WebPOSTenant.clearTenantCaches();
+    }
+    
     if (sid === "legacy_root") {
       window.WebPOSTenant.setDevViewStore("legacy_root", "konter", "");
       if (ctx && ctx.toast) ctx.toast("Beralih ke Hifzi Cell (Toko Utama)...", "success");
