@@ -29,7 +29,8 @@
     "backup": "page-backup.html",
     "log-aktivitas": "page-log-aktivitas.html",
     "printer": "page-printer.html",
-    "reset": "page-reset.html"
+    "reset": "page-reset.html",
+    "kantor_agen": "page-kantor-agen.html"
   };
 
   var PAGE_TO_PERM_KEY = {
@@ -57,7 +58,8 @@
     "page-backup.html": "backup",
     "page-log-aktivitas.html": "log-aktivitas",
     "page-printer.html": "printer",
-    "page-reset.html": "reset"
+    "page-reset.html": "reset",
+    "page-kantor-agen.html": "kantor_agen"
   };
 
   var ADMIN_DEFAULT_DENIED = {
@@ -65,8 +67,12 @@
     "reset": true,
     "log-aktivitas": true,
     "backup": true,
-    "setting": true
+    "setting": true,
+    "kantor_agen": true
   };
+
+ var KASIR_DEFAULT_DENIED = {
+    "kantor_agen": true,
 
  var KASIR_DEFAULT_DENIED = {
     "pembelian": true,
@@ -400,17 +406,16 @@
       var rawRole = (userRole || "kasir").toLowerCase();
       var role = (typeof window.getEffectiveUserRole === "function") ? window.getEffectiveUserRole(rawRole) : rawRole;
       window.__webposLastRole = role;
-      if (role === "owner" || role === "developer") return;
-
-      this.applyDefaults(role);
-
-      try {
-        var isSimNow = (typeof window.isDevRoleSimActive === "function" && window.isDevRoleSimActive());
-        var cached = isSimNow ? {} : JSON.parse(localStorage.getItem("webpos_user_permissions") || "{}");
-        window.__webposLastPerms = cached;
-        applyExplicitPermissions(cached, role);
-      } catch (e) {
-        applyPageTabsPermissions({}, role);
+      if (role !== "owner" && role !== "developer") {
+        this.applyDefaults(role);
+        try {
+          var isSimNow = (typeof window.isDevRoleSimActive === "function" && window.isDevRoleSimActive());
+          var cached = isSimNow ? {} : JSON.parse(localStorage.getItem("webpos_user_permissions") || "{}");
+          window.__webposLastPerms = cached;
+          applyExplicitPermissions(cached, role);
+        } catch (e) {
+          applyPageTabsPermissions({}, role);
+        }
       }
       if (typeof firebase !== "undefined" && firebase.auth && firebase.firestore) {
         if (!window.__webposRouteGuardBound) {
