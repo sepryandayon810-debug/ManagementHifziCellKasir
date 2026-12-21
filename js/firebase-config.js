@@ -144,7 +144,9 @@ if (!window.firebaseConfigInitialized) {
           "raw_header_uang_global", "raw_header_penjualan", "raw_header_transaksi",
           "raw_header_laba", "raw_header_date", "webpos_debts_cache",
           "webpos_latest_uang_kasir", "temp_hitung_kasir",
-          "webpos_shift_status_cache", "active_shift_id"
+          "webpos_shift_status_cache", "active_shift_id",
+          "webpos_gas_webhook_url", "webpos_spreadsheet_url", "webpos_gas_secret_key",
+          "last_backup", "webpos_supabase_config", "webpos_supabase_pending_queue"
         ].forEach(function(k) { localStorage.removeItem(k); });
         try {
           sessionStorage.removeItem("webpos_brand_synced_v2");
@@ -173,6 +175,34 @@ if (!window.firebaseConfigInitialized) {
       return "stores/" + sid + "/" + trimmed;
     }
 
+    function belongsToActiveStore(userData) {
+      var activeSid = getActiveStoreId();
+      var userSid = sanitizeStoreId(userData && userData.storeId);
+      return userSid === activeSid;
+    }
+
+    function getStoreUsers(onlyActive) {
+      var activeSid = getActiveStoreId();
+      var q = activeSid
+        ? window.db.collection("users").where("storeId", "==", activeSid)
+        : (onlyActive ? window.db.collection("users").where("status", "==", "active") : window.db.collection("users"));
+      return q.get().then(function(snap) {
+        var docs = [];
+        snap.forEach(function(doc) {
+          var d = doc.data() || {};
+          if (!belongsToActiveStore(d)) return;
+          if (onlyActive && String(d.status || "active").toLowerCase() !== "active") return;
+          docs.push(doc);
+        });
+        return {
+          empty: docs.length === 0,
+          size: docs.length,
+          docs: docs,
+          forEach: function(cb) { docs.forEach(cb); }
+        };
+      });
+    }
+
     window.WebPOSTenant = {
       getActiveStoreId: getActiveStoreId,
       isTenantMode: isTenantMode,
@@ -183,9 +213,10 @@ if (!window.firebaseConfigInitialized) {
       clearStoreContext: clearStoreContext,
       clearTenantCaches: clearTenantCaches,
       resolveCollectionPath: resolveCollectionPath,
-      sanitizeStoreId: sanitizeStoreId
+      sanitizeStoreId: sanitizeStoreId,
+      belongsToActiveStore: belongsToActiveStore,
+      getStoreUsers: getStoreUsers
     };
-
     try {
       var fsProto = Object.getPrototypeOf(window.db);
       if (fsProto && typeof fsProto.collection === "function" && !fsProto.__wposTenantRouted) {
@@ -3075,7 +3106,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     // 3. Favicon browser & Sinkron Splash Screen APK Android
     if (hasValidLogo) applyFavicon(logoUrl);
     if (window.AndroidBrand && typeof window.AndroidBrand.saveBrand === 'function') {
-      try { window.AndroidBrand.saveBrand(hasValidLogo ? logoUrl : '', storeName || 'HIFZI CELL'); } catch (e) {}
+      var fallbackBrand = (window.WebPOSTenant && window.WebPOSTenant.isTenantMode && window.WebPOSTenant.isTenantMode())
+        ? (window.WebPOSTenant.getStoreName() || 'TOKO SAYA')
+        : 'HIFZI CELL';
+      try { window.AndroidBrand.saveBrand(hasValidLogo ? logoUrl : '', storeName || fallbackBrand); } catch (e) {}
     }
   }
 
