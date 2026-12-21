@@ -920,11 +920,21 @@
             await auth.signOut();
             throw new Error("Toko Anda sedang dinonaktifkan sementara. Silakan hubungi pengelola aplikasi.");
           }
+          let resolvedStoreName = storeInfo.name || "";
           if (window.WebPOSTenant) {
-            window.WebPOSTenant.setStoreContext(cleanStoreId, storeInfo.businessType || "konter", storeInfo.name || "");
+            window.WebPOSTenant.setStoreContext(cleanStoreId, storeInfo.businessType || "konter", resolvedStoreName);
           }
           try {
-            if (storeInfo.name) localStorage.setItem("webpos_store_name", storeInfo.name);
+            const stSettingDoc = await db.collection("settings").doc("store").get().catch(() => null);
+            if (stSettingDoc && stSettingDoc.exists && stSettingDoc.data() && stSettingDoc.data().name) {
+              resolvedStoreName = String(stSettingDoc.data().name).trim() || resolvedStoreName;
+              if (window.WebPOSTenant) {
+                window.WebPOSTenant.setStoreContext(cleanStoreId, storeInfo.businessType || "konter", resolvedStoreName);
+              }
+            }
+          } catch (e) {}
+          try {
+            if (resolvedStoreName) localStorage.setItem("webpos_store_name", resolvedStoreName);
             else localStorage.removeItem("webpos_store_name");
           } catch (e) {}
         } else {
