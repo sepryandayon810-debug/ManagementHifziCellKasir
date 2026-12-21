@@ -360,14 +360,33 @@
       if (linkTele) linkTele.style.display = disp;
     }
 
-    // Sinkronkan tombol cepat di halaman Kasir
-    if (menuKey === "kas_masuk") document.querySelectorAll(".kas-masuk").forEach(function(b) { b.style.display = disp; });
-    if (menuKey === "kas_keluar") document.querySelectorAll(".kas-keluar").forEach(function(b) { b.style.display = disp; });
-    if (menuKey === "kas_topup") document.querySelectorAll(".kas-topup").forEach(function(b) { b.style.display = disp; });
-    if (menuKey === "kas_tarik") document.querySelectorAll(".kas-tarik").forEach(function(b) { b.style.display = disp; });
-    if (menuKey === "hutang") document.querySelectorAll(".kas-hutang").forEach(function(b) { b.style.display = disp; });
-    if (menuKey === "pembelian") document.querySelectorAll(".kas-beli").forEach(function(b) { b.style.display = disp; });
-    if (menuKey === "kasir_rekap") document.querySelectorAll(".kas-rekap").forEach(function(b) { b.style.display = disp; });
+    // Sinkronkan tombol cepat di halaman Kasir (pakai !important agar menimpa display:flex !important CSS)
+    function setKasirQuickBtn(sel, show) {
+      var nodes = document.querySelectorAll(sel);
+      if (!nodes.length) return;
+      nodes.forEach(function(b) {
+        if (show) b.style.removeProperty("display");
+        else b.style.setProperty("display", "none", "important");
+      });
+      [".quick-actions-bar", ".kas-action-bar"].forEach(function(barSel) {
+        var bar = document.querySelector(barSel);
+        if (!bar) return;
+        var visibleCount = 0;
+        Array.prototype.forEach.call(bar.children, function(ch) {
+          if (ch.style.display !== "none") visibleCount++;
+        });
+        if (visibleCount > 0) {
+          bar.style.setProperty("grid-template-columns", "repeat(" + visibleCount + ", minmax(0, 1fr))", "important");
+        }
+      });
+    }
+    if (menuKey === "kas_masuk") setKasirQuickBtn(".kas-masuk", visible);
+    if (menuKey === "kas_keluar") setKasirQuickBtn(".kas-keluar", visible);
+    if (menuKey === "kas_topup") setKasirQuickBtn(".qa-topup, .kas-topup", visible);
+    if (menuKey === "kas_tarik") setKasirQuickBtn(".qa-tarik, .kas-tarik", visible);
+    if (menuKey === "hutang") setKasirQuickBtn(".kas-hutang", visible);
+    if (menuKey === "pembelian") setKasirQuickBtn(".kas-beli", visible);
+    if (menuKey === "kasir_rekap") setKasirQuickBtn(".kas-rekap", visible);
   }
 
   function syncDropdownAndSections() {
