@@ -449,12 +449,51 @@
     </button>
     <div class="auth-footer-link" style="display: flex; justify-content: space-between; margin-top: 1rem;">
       <a onclick="switchMode('forgot')">Lupa kata sandi?</a>
-      <a onclick="switchMode('register')" style="color: var(--success);">Daftar Akun Staf</a>
+      <a onclick="switchMode('register')" style="color: var(--success);">Daftar Toko / Akun</a>
     </div>
   </form>
 
-  <!-- FORM PENDAFTARAN -->
+ <!-- FORM PENDAFTARAN -->
   <form id="formRegister" style="display:none;">
+    <div class="form-group">
+      <label class="form-label">Jenis Pendaftaran</label>
+      <div class="input-wrap">
+        <i class="fas fa-store field-icon"></i>
+        <select class="form-control" id="regMode" onchange="toggleRegisterMode()">
+          <option value="new_store" selected>Buka Toko Baru (Daftar Mandiri jadi Owner)</option>
+          <option value="join_store">Gabung Toko yang Sudah Ada (Kasir / Admin / Co-Owner)</option>
+        </select>
+      </div>
+    </div>
+    <div id="regNewStoreFields">
+      <div class="form-group">
+        <label class="form-label">Nama Toko / Usaha</label>
+        <div class="input-wrap">
+          <i class="fas fa-shop field-icon"></i>
+          <input type="text" class="form-control" id="regStoreName" placeholder="Contoh: Warung Kopi Nusantara">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Jenis Usaha</label>
+        <div class="input-wrap">
+          <i class="fas fa-tags field-icon"></i>
+          <select class="form-control" id="regBizType">
+            <option value="kuliner">Makanan / Minuman / Cafe (Kuliner)</option>
+            <option value="retail">Toko Retail / Kelontong / Umum</option>
+            <option value="konter">Konter HP &amp; PPOB (Semua Fitur)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="regJoinStoreFields" style="display:none;">
+      <div class="form-group">
+        <label class="form-label">ID Toko Tujuan (Minta ke Owner Toko)</label>
+        <div class="input-wrap">
+          <i class="fas fa-fingerprint field-icon"></i>
+          <input type="text" class="form-control" id="regJoinStoreId" placeholder="Contoh: warung_kopi_7k2m (kosongkan jika staf Hifzi Cell)">
+        </div>
+      </div>
+    </div>
     <div class="form-group">
       <label class="form-label">Nama Lengkap</label>
       <div class="input-wrap">
@@ -476,15 +515,15 @@
         <input type="email" class="form-control" id="regEmail" placeholder="admin@toko.com" required>
       </div>
     </div>
-    <div class="form-group">
+    <div class="form-group" id="regRoleGroup" style="display:none;">
       <label class="form-label">Pengajuan Role / Akses</label>
       <div class="input-wrap">
         <i class="fas fa-shield-halved field-icon"></i>
         <select class="form-control" id="regRole">
           <option value="kasir" selected>Kasir (Transaksi Penjualan)</option>
           <option value="admin">Admin (Operasional & Stok)</option>
-          <!-- Opsi Owner & Developer tersembunyi secara default -->
-          <option value="owner" id="optOwner" style="display:none;">Owner (Pemilik Toko)</option>
+          <option value="owner" id="optOwner">Owner / Co-Owner (Butuh Persetujuan Owner Toko)</option>
+          <!-- Opsi Developer tersembunyi secara default -->
           <option value="developer" id="optDev" style="display:none;">Developer (Full Akses)</option>
         </select>
       </div>
@@ -582,7 +621,7 @@
 
     const targetMap = {
       login: { id: "formLogin", title: "Selamat Datang 👋", desc: "Silakan masuk untuk melanjutkan transaksi" },
-      register: { id: "formRegister", title: "Buat Akun Baru 🚀", desc: "Pendaftaran akun baru memerlukan persetujuan Owner" },
+      register: { id: "formRegister", title: "Daftar Toko / Akun 🚀", desc: "Buka toko baru langsung aktif, atau gabung ke toko yang sudah ada" },
       forgot: { id: "formForgot", title: "Reset Kata Sandi 🔑", desc: "Masukkan email untuk menerima tautan pemulihan" }
     };
     const cfg = targetMap[mode];
@@ -593,8 +632,22 @@
       activeForm.style.display = "block";
       void activeForm.offsetWidth;
       activeForm.classList.add("form-active");
+      if (mode === "register") toggleRegisterMode();
     }
   }
+
+  window.toggleRegisterMode = function() {
+    const mode = document.getElementById("regMode")?.value || "new_store";
+    const newWrap = document.getElementById("regNewStoreFields");
+    const joinWrap = document.getElementById("regJoinStoreFields");
+    const roleWrap = document.getElementById("regRoleGroup");
+    const btnText = document.querySelector("#btnSubmitRegister span");
+    const isNewStore = (mode === "new_store");
+    if (newWrap) newWrap.style.display = isNewStore ? "block" : "none";
+    if (joinWrap) joinWrap.style.display = isNewStore ? "none" : "block";
+    if (roleWrap) roleWrap.style.display = isNewStore ? "none" : "block";
+    if (btnText) btnText.textContent = isNewStore ? "Buat Toko & Langsung Masuk" : "Ajukan Pendaftaran Staf";
+  };
 
   // Tombol rahasia: Klik 5 kali pada teks "Selamat Datang" untuk membuka opsi Owner & Developer
   let clickCount = 0;
@@ -850,8 +903,34 @@
           throw new Error("Akun Anda telah dinonaktifkan atau ditolak.");
         }
 
+        const userRoleLower = String(userData.role || "kasir").toLowerCase();
+        const rawStoreId = String(userData.storeId || "").trim();
+        const cleanStoreId = (window.WebPOSTenant && typeof window.WebPOSTenant.sanitizeStoreId === "function")
+          ? window.WebPOSTenant.sanitizeStoreId(rawStoreId)
+          : "";
+
+        if (cleanStoreId && userRoleLower !== "developer") {
+          const storeSnap = await db.collection("stores").doc(cleanStoreId).get();
+          const storeInfo = storeSnap.exists ? (storeSnap.data() || {}) : {};
+          if (storeSnap.exists && String(storeInfo.status || "active").toLowerCase() === "suspended") {
+            await auth.signOut();
+            throw new Error("Toko Anda sedang dinonaktifkan sementara. Silakan hubungi pengelola aplikasi.");
+          }
+          if (window.WebPOSTenant) {
+            window.WebPOSTenant.setStoreContext(cleanStoreId, storeInfo.businessType || "konter", storeInfo.name || "");
+          }
+          try {
+            if (storeInfo.name) localStorage.setItem("webpos_store_name", storeInfo.name);
+            else localStorage.removeItem("webpos_store_name");
+          } catch (e) {}
+        } else {
+          // Akun Hifzi Cell (legacy_root) atau Developer -> bersihkan konteks tenant agar 100% aman di database utama
+          if (window.WebPOSTenant) window.WebPOSTenant.clearStoreContext();
+          try { localStorage.removeItem("webpos_store_name"); } catch (e) {}
+        }
+
         try {
-          localStorage.setItem("webpos_user_role", String(userData.role || "kasir").toLowerCase());
+          localStorage.setItem("webpos_user_role", userRoleLower);
           localStorage.setItem("webpos_user_name", String(userData.name || userData.username || ""));
           localStorage.setItem("webpos_user_permissions", JSON.stringify(userData.permissions || {}));
           localStorage.setItem("webpos_last_uid", uid);
@@ -896,75 +975,157 @@
 
   document.getElementById("formRegister").onsubmit = async (e) => {
     e.preventDefault();
+    const regMode = document.getElementById("regMode")?.value || "new_store";
     const name = document.getElementById("regName").value.trim();
     const username = document.getElementById("regUsername").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
     const email = document.getElementById("regEmail").value.trim();
     const rawRequestedRole = String(document.getElementById("regRole").value || "kasir").toLowerCase();
-    const secretUnlocked = document.getElementById("optOwner")?.style.display === "block";
-    const allowedRegRoles = secretUnlocked ? ["kasir", "admin", "owner", "developer"] : ["kasir", "admin"];
-    const requestedRole = allowedRegRoles.includes(rawRequestedRole) ? rawRequestedRole : "kasir";
+    const devSecretUnlocked = document.getElementById("optDev")?.style.display === "block";
+    const allowedJoinRoles = devSecretUnlocked ? ["kasir", "admin", "owner", "developer"] : ["kasir", "admin", "owner"];
+    const requestedRole = allowedJoinRoles.includes(rawRequestedRole) ? rawRequestedRole : "kasir";
     const pass = document.getElementById("regPassword").value;
     const btn = document.getElementById("btnSubmitRegister");
 
+    const storeNameInput = (document.getElementById("regStoreName")?.value || "").trim();
+    const bizTypeInput = (document.getElementById("regBizType")?.value || "kuliner").toLowerCase();
+    const joinStoreIdRaw = (document.getElementById("regJoinStoreId")?.value || "").trim().toLowerCase();
+
     clearAlerts();
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mendaftarkan akun...';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses pendaftaran...';
 
     try {
       if (username.length < 3) {
         throw new Error("Username minimal 3 karakter (huruf atau angka).");
       }
+      if (regMode === "new_store" && storeNameInput.length < 3) {
+        throw new Error("Nama toko minimal 3 karakter.");
+      }
+
       const checkUsername = await db.collection("users")
         .where("username", "==", username)
         .limit(1)
         .get();
-
       if (!checkUsername.empty) {
         throw new Error("Username sudah digunakan. Pilih yang lain.");
+      }
+
+      // Validasi ID Toko jika mode Gabung Toko dan ID diisi
+      let targetJoinStoreId = "";
+      if (regMode === "join_store" && joinStoreIdRaw && joinStoreIdRaw !== "legacy_root") {
+        if (!/^[a-z0-9_-]{3,40}$/.test(joinStoreIdRaw)) {
+          throw new Error("Format ID Toko tidak valid. Minta ID Toko yang benar dari Owner toko Anda.");
+        }
+        const joinSnap = await db.collection("stores").doc(joinStoreIdRaw).get();
+        if (!joinSnap.exists) {
+          throw new Error("ID Toko '" + joinStoreIdRaw + "' tidak ditemukan. Periksa kembali penulisan ID Toko.");
+        }
+        if (String((joinSnap.data() || {}).status || "active").toLowerCase() === "suspended") {
+          throw new Error("Toko tersebut sedang tidak aktif.");
+        }
+        targetJoinStoreId = joinStoreIdRaw;
       }
 
       const allUsersSnap = await db.collection("users").limit(1).get();
       const isFirstAccount = allUsersSnap.empty;
 
-      let finalStatus = "pending";
-      let finalRole = requestedRole;
-
-      if (isFirstAccount) {
-        finalStatus = "active";
-        finalRole = "developer";
-      }
-
       const cred = await auth.createUserWithEmailAndPassword(email, pass);
       const uid = cred.user.uid;
 
-      await db.collection("users").doc(uid).set({
-        name: name,
-        username: username,
-        email: email,
-        role: finalRole,
-        status: finalStatus,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-
       if (isFirstAccount) {
+        await db.collection("users").doc(uid).set({
+          name: name, username: username, email: email,
+          role: "developer", status: "active",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
         await recordUserLogin(uid);
         succBox.textContent = "Akun pertama terdeteksi. Masuk sebagai Developer Utama...";
         succBox.style.display = "block";
-        setTimeout(() => {
-          window.location.href = "index.html";
-        }, 1200);
-      } else {
-        await auth.signOut();
-        warnBox.textContent = `Pendaftaran berhasil! Akun @${username} menunggu persetujuan (approval) dari Owner.`;
-        warnBox.style.display = "block";
-        btn.disabled = false;
-        btn.innerHTML = '<span>Ajukan Pendaftaran Akun</span> <i class="fas fa-user-plus"></i>';
-        document.getElementById("formRegister").reset();
+        setTimeout(() => { window.location.href = "index.html"; }, 1200);
+        return;
       }
 
+      // MODE 1: BUKA TOKO BARU MANDIRI (LANGSUNG AKTIF DI RUANG DATA TERPISAH, 0% SENTUH HIFZI CELL)
+      if (regMode === "new_store") {
+        const baseSlug = storeNameInput.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 22) || "toko";
+        const randSuffix = Date.now().toString(36).slice(-3) + Math.random().toString(36).slice(2, 5);
+        const newStoreId = baseSlug + "_" + randSuffix;
+        const safeBiz = ["konter", "kuliner", "retail"].includes(bizTypeInput) ? bizTypeInput : "retail";
+
+        await db.collection("stores").doc(newStoreId).set({
+          name: storeNameInput,
+          storeId: newStoreId,
+          businessType: safeBiz,
+          status: "active",
+          source: "self_register",
+          ownerName: name,
+          ownerEmail: email,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          createdBy: uid
+        });
+
+        await db.collection("stores/" + newStoreId + "/settings").doc("store").set({
+          name: storeNameInput,
+          storeId: newStoreId,
+          businessType: safeBiz,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true }).catch(() => {});
+
+        await db.collection("users").doc(uid).set({
+          name: name,
+          username: username,
+          email: email,
+          role: "owner",
+          status: "active",
+          storeId: newStoreId,
+          isPrimaryOwner: true,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        if (window.WebPOSTenant) {
+          window.WebPOSTenant.setStoreContext(newStoreId, safeBiz, storeNameInput);
+        }
+        try {
+          localStorage.setItem("webpos_user_role", "owner");
+          localStorage.setItem("webpos_user_name", name);
+          localStorage.setItem("webpos_user_permissions", "{}");
+          localStorage.setItem("webpos_last_uid", uid);
+          localStorage.setItem("webpos_store_name", storeNameInput);
+        } catch (e) {}
+
+        await recordUserLogin(uid);
+        succBox.textContent = "Toko '" + storeNameInput + "' berhasil dibuat! Catat ID Toko Anda: " + newStoreId + ". Mengalihkan ke Dashboard...";
+        succBox.style.display = "block";
+        setTimeout(() => { window.location.href = "index.html"; }, 1800);
+        return;
+      }
+
+      // MODE 2: GABUNG TOKO YANG SUDAH ADA (BUTUH PERSETUJUAN OWNER TOKO TERSEBUT)
+      const joinUserPayload = {
+        name: name,
+        username: username,
+        email: email,
+        role: requestedRole,
+        status: "pending",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if (targetJoinStoreId) {
+        joinUserPayload.storeId = targetJoinStoreId;
+      }
+      await db.collection("users").doc(uid).set(joinUserPayload);
+      await auth.signOut();
+      warnBox.textContent = targetJoinStoreId
+        ? "Pendaftaran berhasil! Akun @" + username + " menunggu persetujuan Owner toko (" + targetJoinStoreId + ")."
+        : "Pendaftaran berhasil! Akun @" + username + " menunggu persetujuan (approval) dari Owner.";
+      warnBox.style.display = "block";
+      btn.disabled = false;
+      btn.innerHTML = '<span>Ajukan Pendaftaran Staf</span> <i class="fas fa-user-plus"></i>';
+      document.getElementById("formRegister").reset();
+      toggleRegisterMode();
     } catch (err) {
       btn.disabled = false;
-      btn.innerHTML = '<span>Ajukan Pendaftaran Akun</span> <i class="fas fa-user-plus"></i>';
+      btn.innerHTML = '<span>Buat Toko &amp; Langsung Masuk</span> <i class="fas fa-user-plus"></i>';
+      toggleRegisterMode();
       errBox.textContent = formatFriendlyAuthError(err, "register", false);
       errBox.style.display = "block";
     }
