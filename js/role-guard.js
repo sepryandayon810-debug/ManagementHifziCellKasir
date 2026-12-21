@@ -73,8 +73,6 @@
 
  var KASIR_DEFAULT_DENIED = {
     "kantor_agen": true,
-
- var KASIR_DEFAULT_DENIED = {
     "pembelian": true,
     "laporan": true,
     "laporan-stok": true,
