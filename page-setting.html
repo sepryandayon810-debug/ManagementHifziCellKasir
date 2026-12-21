@@ -1885,19 +1885,22 @@
       }
 
       container.innerHTML = printers.map(p => {
+        const _esc = (v) => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
         const isActive = p.mac === currentMac;
+        const safePName = _esc(p.name || "Printer Thermal");
+        const safePMac = _esc(p.mac || "");
         return `
           <div class="bt-device-item" style="${isActive ? 'border-color:var(--primary); background:var(--primary-light);' : ''}">
             <div class="bt-device-info">
               <span class="bt-device-name">
                 <i class="fas fa-print" style="margin-right:0.35rem; color:${isActive ? 'var(--primary)' : 'var(--text-muted)'};"></i>
-                ${p.name} ${isActive ? '<span style="font-size:0.7rem; color:var(--primary); font-weight:800; margin-left:0.25rem;">(AKTIF)</span>' : ''}
+                ${safePName} ${isActive ? '<span style="font-size:0.7rem; color:var(--primary); font-weight:800; margin-left:0.25rem;">(AKTIF)</span>' : ''}
               </span>
-              <span class="bt-device-mac">${p.mac}</span>
+              <span class="bt-device-mac">${safePMac}</span>
             </div>
             <div class="bt-device-actions">
-              ${!isActive ? `<button type="button" class="btn btn-secondary" onclick="window.selectPrinter('${p.name.replace(/'/g, "\\'")}', '${p.mac}')" style="padding:0.35rem 0.65rem; font-size:0.75rem;">Pilih</button>` : ''}
-              <button type="button" class="btn-icon-action delete" onclick="window.deleteSavedPrinter('${p.mac}')" title="Hapus dari riwayat"><i class="fas fa-trash"></i></button>
+              ${!isActive ? `<button type="button" class="btn btn-secondary" data-name="${safePName}" data-mac="${safePMac}" onclick="window.selectPrinter(this.dataset.name, this.dataset.mac)" style="padding:0.35rem 0.65rem; font-size:0.75rem;">Pilih</button>` : ''}
+              <button type="button" class="btn-icon-action delete" data-mac="${safePMac}" onclick="window.deleteSavedPrinter(this.dataset.mac)" title="Hapus dari riwayat"><i class="fas fa-trash"></i></button>
             </div>
           </div>
         `;
@@ -1971,19 +1974,25 @@
             return;
           }
 
-          list.innerHTML = devices.map(d => `
+          const _escBt = (v) => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+          list.innerHTML = devices.map(d => {
+            const sName = _escBt(d.name || 'Printer Thermal');
+            const sAddr = _escBt(d.address || '');
+            return `
             <div class="bt-device-item">
               <div class="bt-device-info">
-                <span class="bt-device-name"><i class="fas fa-print" style="margin-right:0.35rem; color:var(--primary);"></i>${d.name || 'Printer Thermal'}</span>
-                <span class="bt-device-mac">${d.address}</span>
+                <span class="bt-device-name"><i class="fas fa-print" style="margin-right:0.35rem; color:var(--primary);"></i>${sName}</span>
+                <span class="bt-device-mac">${sAddr}</span>
               </div>
               <div class="bt-device-actions">
-                <button type="button" class="btn btn-secondary" onclick="window.selectPrinter('${(d.name || 'Printer Thermal').replace(/'/g, "\\'")}', '${d.address}')" style="padding:0.35rem 0.65rem; font-size:0.75rem;">Pilih</button>
+                <button type="button" class="btn btn-secondary" data-name="${sName}" data-mac="${sAddr}" onclick="window.selectPrinter(this.dataset.name, this.dataset.mac)" style="padding:0.35rem 0.65rem; font-size:0.75rem;">Pilih</button>
               </div>
             </div>
-          `).join('');
+          `;
+          }).join('');
         }, (err) => {
-          list.innerHTML = `<div style="text-align:center; padding:1rem; color:var(--danger); font-size:0.85rem;">Gagal scan: ${err}</div>`;
+          list.innerHTML = '<div style="text-align:center; padding:1rem; color:var(--danger); font-size:0.85rem;"></div>';
+          list.firstChild.textContent = "Gagal scan: " + String(err || "");
         });
       } else {
         // Fallback pengujian desktop jika belum memakai APK Android
