@@ -469,6 +469,7 @@
   <script src="js/firebase-config.js"></script>
   <script src="js/sidebar-filter.js"></script>
   <script src="js/role-guard.js"></script>
+  <script src="js/store-manager.js"></script>
 </head>
 <body>
 
@@ -912,7 +913,14 @@
   let currentActiveTab = "active";
   let currentUserRole = "kasir";
   let currentUserId = null;
+  let currentUserStoreId = "legacy_root";
   let currentUserPerms = {};
+
+  function getNormStoreId(raw) {
+    if (window.WebPOSStoreManager) return window.WebPOSStoreManager.normalizeStoreId(raw);
+    const s = String(raw || "").trim();
+    return (!s || s === "legacy_root") ? "legacy_root" : s;
+  }
 
   function toast(msg, type = "success") {
     const box = document.getElementById("toastContainer");
@@ -1000,6 +1008,7 @@
         const realRole = (u.role || "kasir").toLowerCase();
         const isSimRole = (realRole === "developer" && typeof window.isDevRoleSimActive === "function" && window.isDevRoleSimActive());
         currentUserRole = (typeof window.getEffectiveUserRole === "function") ? window.getEffectiveUserRole(realRole) : realRole;
+        currentUserStoreId = getNormStoreId(u.storeId);
         currentUserPerms = isSimRole ? {} : ((u.permissions && typeof u.permissions === "object") ? u.permissions : {});
         
         document.getElementById("userName").textContent = u.name || user.email.split("@")[0];
@@ -1059,25 +1068,41 @@
       }
     }
 
+    if (window.WebPOSStoreManager && currentUserRole === "developer") {
+      window.WebPOSStoreManager.init({
+        getUsers: () => allUsers,
+        getCurrentUserRole: () => currentUserRole,
+        getCurrentUserId: () => currentUserId,
+        toast: toast,
+        showCustomConfirm: showCustomConfirm,
+        openCreateUserModal: (sid) => window.openCreateUserModal(sid),
+        onFilterChange: () => renderTable(),
+        onStoresLoaded: () => { if (currentActiveTab !== "stores") renderTable(); }
+      });
+    }
+
     loadUsers();
-    document.getElementById("btnRefresh").onclick = loadUsers;
+    document.getElementById("btnRefresh").onclick = () => {
+      if (window.WebPOSStoreManager && currentUserRole === "developer") window.WebPOSStoreManager.loadStores();
+      loadUsers();
+    };
     // Tampilkan tombol tambah hanya untuk developer/owner/admin
     if (currentUserRole === "owner" || currentUserRole === "developer" || currentUserRole === "admin") {
       document.getElementById("btnCreateUser").style.display = "inline-flex";
     } else {
       document.getElementById("btnCreateUser").style.display = "none";
     }
-    document.getElementById("btnCreateUser").onclick = openCreateUserModal;
+    document.getElementById("btnCreateUser").onclick = () => window.openCreateUserModal();
     
     document.querySelectorAll(".tab-item").forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll(".tab-item").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         currentActiveTab = btn.dataset.tab;
-        renderTable();
+        const handled = window.WebPOSStoreManager && window.WebPOSStoreManager.showTabView(currentActiveTab);
+        if (!handled) renderTable();
       };
     });
-
     document.getElementById("btnThemeToggle")?.addEventListener("click", () => {
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
       const nextTheme = isDark ? "light" : "dark";
@@ -1133,6 +1158,7 @@
     if (!u) return false;
     const targetRole = (u.role || "kasir").toLowerCase();
     if (currentUserRole === "developer") return true;
+    if (getNormStoreId(u.storeId) !== currentUserStoreId) return false;
     if (currentUserRole === "owner") return targetRole !== "developer";
     if (currentUserRole === "admin") return u.id === currentUserId || targetRole === "kasir";
     return u.id === currentUserId;
@@ -1178,6 +1204,9 @@
       if (elPen) elPen.textContent = pendingCount;
 
       renderTable();
+      if (window.WebPOSStoreManager && currentUserRole === "developer" && currentActiveTab === "stores") {
+        window.WebPOSStoreManager.renderStoresTable();
+      }
     } catch(err) {
       console.error(err);
       toast("Gagal memuat pengguna: " + err.message, "error");
@@ -1188,11 +1217,15 @@
     const tbody = document.getElementById("userTableBody");
     const q = (document.getElementById("userSearchInput")?.value || "").trim().toLowerCase();
     const roleFilter = (document.getElementById("userRoleFilter")?.value || "").trim().toLowerCase();
+    const storeFilter = currentUserRole === "developer"
+      ? (document.getElementById("userStoreFilter")?.value || "").trim()
+      : "";
 
     const baseList = allUsers.filter(u => canViewUser(u) && u.status === currentActiveTab);
     const filtered = baseList.filter(u => {
       const r = (u.role || "kasir").toLowerCase();
       if (roleFilter && r !== roleFilter) return false;
+      if (storeFilter && getNormStoreId(u.storeId) !== storeFilter) return false;
       if (!q) return true;
       const phone = String(u.phone || u.noHp || u.no_hp || u.hp || u.whatsapp || "").toLowerCase();
       const hay = [u.name || "", u.username || "", u.email || "", phone, r].join(" ").toLowerCase();
@@ -1259,6 +1292,7 @@
           </td>
           <td>
             <span class="role-tag role-${safeRoleClass}">${escHtml(role.toUpperCase())}</span>
+            ${(currentUserRole === "developer" && window.WebPOSStoreManager) ? `<div style="font-size:0.7rem; color:var(--text-muted); margin-top:4px;"><i class="fas fa-store" style="font-size:0.65rem;"></i> ${escHtml(window.WebPOSStoreManager.getStoreDisplayName(u.storeId))}</div>` : ""}
           </td>
           <td>
             <span class="badge badge-${safeStatusClass}">${escHtml(status)}</span>
@@ -1308,6 +1342,7 @@
     const isSelf = (targetUser.id === currentUserId);
     if (isSelf) return false;
     if (currentUserRole === "developer") return true;
+    if (getNormStoreId(targetUser.storeId) !== currentUserStoreId) return false;
     if (currentUserRole === "owner") {
       if (action === "approve") return targetRole !== "developer";
       return targetRole !== "developer" && targetRole !== "owner";
@@ -1811,6 +1846,9 @@
     if (roleStatusWrap) {
       roleStatusWrap.style.display = (isKasirMode || isSelf) ? "none" : "grid";
     }
+    if (window.WebPOSStoreManager) {
+      window.WebPOSStoreManager.prepareEditModal(u, isSelf);
+    }
 
     const perms = u.permissions || {};
     renderPermCheckboxes(targetRole, perms);
@@ -1891,6 +1929,10 @@
         if (userStatus === "active" || userStatus === "pending") {
           data.status = userStatus;
         }
+        if (currentUserRole === "developer") {
+          const pickedStore = getNormStoreId(document.getElementById("editUserStoreId")?.value);
+          data.storeId = pickedStore === "legacy_root" ? "" : pickedStore;
+        }
         if (email.toLowerCase() !== (user.email || "").toLowerCase()) {
           data.email = email;
           data.emailSyncPending = true;
@@ -1947,7 +1989,7 @@
     });
   };
 
-  window.openCreateUserModal = function() {
+  window.openCreateUserModal = function(preselectStoreId) {
   const roleSelect = document.getElementById("newUserRole");
   roleSelect.innerHTML = "";
   let allowedRoles = [];
@@ -1964,6 +2006,9 @@
     opt.textContent = r.charAt(0).toUpperCase() + r.slice(1);
     roleSelect.appendChild(opt);
   });
+  if (window.WebPOSStoreManager) {
+    window.WebPOSStoreManager.prepareCreateModal(preselectStoreId);
+  }
   ["newUserName","newUserUsername","newUserEmail","newUserPhone","newUserPassword"].forEach(id => {
     document.getElementById(id).value = "";
   });
@@ -2048,8 +2093,12 @@ window.saveNewUser = async function() {
     await secondaryAuth.signOut();
     await secondaryApp.delete();
 
-    // 3. Simpan data pengguna ke Firestore
-    await db.collection("users").doc(targetUid).set({
+    // 3. Simpan data pengguna ke Firestore (warisi storeId toko secara otomatis agar data antar toko terpisah)
+    let assignedStoreId = currentUserStoreId;
+    if (currentUserRole === "developer") {
+      assignedStoreId = getNormStoreId(document.getElementById("newUserStoreId")?.value);
+    }
+    const newUserDoc = {
       name: name,
       username: username,
       email: email,
@@ -2060,7 +2109,11 @@ window.saveNewUser = async function() {
       permissions: {}, // Hak akses menu default
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdBy: currentUserId
-    }, { merge: true });
+    };
+    if (assignedStoreId && assignedStoreId !== "legacy_root") {
+      newUserDoc.storeId = assignedStoreId;
+    }
+    await db.collection("users").doc(targetUid).set(newUserDoc, { merge: true });
 
     toast(`Pengguna ${name} berhasil didaftarkan & langsung aktif!`, "success");
     closeCreateUserModal();
