@@ -1849,11 +1849,12 @@ setupPeriodPills('periodPillsSisa', () => onSisaFilterChange(), 'customSisaDateB
         updateStaticBalance();
       }
             let toolsListenerAttached = false;
+      let unsubToolsConfig = null;
       function loadToolsConfig() {
         if (toolsListenerAttached) return; // cukup pasang listener sekali saja
         toolsListenerAttached = true;
         // Real-time: otomatis refresh kalau tools berubah di tab lain / halaman lain / device lain
-        db.collection(COLLECTION_TOOLS).doc("list").onSnapshot(async (doc) => {
+        unsubToolsConfig = db.collection(COLLECTION_TOOLS).doc("list").onSnapshot(async (doc) => {
           if (doc.exists && doc.data().tools) {
             activeTools = doc.data().tools;
           } else {
@@ -1867,6 +1868,9 @@ setupPeriodPills('periodPillsSisa', () => onSisaFilterChange(), 'customSisaDateB
           refreshToolUI();
         });
       }
+      window.addEventListener("pagehide", () => {
+        if (typeof unsubToolsConfig === "function") { try { unsubToolsConfig(); } catch (e) {} unsubToolsConfig = null; toolsListenerAttached = false; }
+      });
 
       function refreshToolUI() {
         renderToolsGrid();        // Tab Top Up (TANPA UANG KASIR)
