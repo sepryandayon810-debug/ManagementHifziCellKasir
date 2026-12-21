@@ -910,6 +910,9 @@
           ? window.WebPOSTenant.sanitizeStoreId(rawStoreId)
           : "";
 
+        if (window.WebPOSTenant && typeof window.WebPOSTenant.clearTenantCaches === "function") {
+          window.WebPOSTenant.clearTenantCaches();
+        }
         if (cleanStoreId && userRoleLower !== "developer") {
           const storeSnap = await db.collection("stores").doc(cleanStoreId).get();
           const storeInfo = storeSnap.exists ? (storeSnap.data() || {}) : {};
@@ -929,7 +932,7 @@
           if (window.WebPOSTenant) window.WebPOSTenant.clearStoreContext();
           try { localStorage.removeItem("webpos_store_name"); } catch (e) {}
         }
-
+        
         try {
           localStorage.setItem("webpos_user_role", userRoleLower);
           localStorage.setItem("webpos_user_name", String(userData.name || userData.username || ""));
@@ -1065,13 +1068,6 @@
           createdBy: uid
         });
 
-        await db.collection("stores/" + newStoreId + "/settings").doc("store").set({
-          name: storeNameInput,
-          storeId: newStoreId,
-          businessType: safeBiz,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true }).catch(() => {});
-
         await db.collection("users").doc(uid).set({
           name: name,
           username: username,
@@ -1083,9 +1079,20 @@
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
 
+        await db.collection("stores/" + newStoreId + "/settings").doc("store").set({
+          name: storeNameInput,
+          storeId: newStoreId,
+          businessType: safeBiz,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true }).catch(() => {});
+
         if (window.WebPOSTenant) {
+          if (typeof window.WebPOSTenant.clearTenantCaches === "function") {
+            window.WebPOSTenant.clearTenantCaches();
+          }
           window.WebPOSTenant.setStoreContext(newStoreId, safeBiz, storeNameInput);
         }
+        
         try {
           localStorage.setItem("webpos_user_role", "owner");
           localStorage.setItem("webpos_user_name", name);
