@@ -102,6 +102,12 @@
     var biz = window.WebPOSTenant.getBusinessType ? window.WebPOSTenant.getBusinessType() : "konter";
     var deniedMenus = BIZ_DENIED_MENUS[biz];
     if (deniedMenus) {
+      var curPage = getCurrentPageName();
+      var curPermKey = PAGE_TO_PERM_KEY[curPage];
+      if (curPermKey && deniedMenus[curPermKey]) {
+        window.location.replace("index.html");
+        return;
+      }
       Object.keys(deniedMenus).forEach(function(k) {
         setMenuVisibilityByKey(k, false);
       });
