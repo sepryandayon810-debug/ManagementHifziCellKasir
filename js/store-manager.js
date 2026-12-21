@@ -248,6 +248,33 @@
       if (sn) sn.addEventListener("input", onStoreNameInput);
     }
 
+    // Modal Daftar User/Staf per Toko
+    if (!document.getElementById("modalStoreUsers")) {
+      var uModal = document.createElement("div");
+      uModal.className = "modal-overlay";
+      uModal.id = "modalStoreUsers";
+      uModal.innerHTML =
+        '<div class="modal-content" style="max-width:560px;">' +
+          '<div class="modal-header">' +
+            '<h3 class="modal-title" id="storeUsersModalTitle"><i class="fas fa-users" style="color:var(--primary);"></i> Pengguna Toko</h3>' +
+            '<button class="modal-close" type="button" id="btnCloseStoreUsersX"><i class="fas fa-times"></i></button>' +
+          '</div>' +
+          '<div class="modal-body" style="padding:0; max-height:65vh; overflow-y:auto;">' +
+            '<div id="storeUsersMetaBar" style="padding:0.75rem 1.25rem; background:var(--bg-subtle); border-bottom:1px solid var(--border); font-size:0.78rem; color:var(--text-muted); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem;"></div>' +
+            '<div id="storeUsersListBody"></div>' +
+          '</div>' +
+          '<div class="modal-footer" style="justify-content:space-between; flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-primary" id="btnAddUserFromStorePopup"><i class="fas fa-user-plus"></i> Tambah Staf / Owner</button>' +
+            '<button type="button" class="btn btn-secondary" id="btnCloseStoreUsersFooter">Tutup</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(uModal);
+      var cx = document.getElementById("btnCloseStoreUsersX");
+      var cf = document.getElementById("btnCloseStoreUsersFooter");
+      if (cx) cx.onclick = closeStoreUsersModal;
+      if (cf) cf.onclick = closeStoreUsersModal;
+    }
+
     populateStoreDropdowns();
   }
 
@@ -434,14 +461,22 @@
         '</td>' +
         '<td><span class="role-tag role-owner">Konter / PPOB</span></td>' +
         '<td>' +
-          '<div style="font-weight:700; font-size:0.82rem;">' + legacyStat.owners + ' Owner</div>' +
-          '<div style="font-size:0.73rem; color:var(--text-muted);">' + legacyStat.total + ' total staf</div>' +
+          '<button type="button" class="user-edit-trigger" onclick="window.WebPOSStoreManager.openStoreUsersModal(\'legacy_root\')" title="Klik untuk melihat daftar pengguna Hifzi Cell">' +
+            '<div style="font-weight:700; font-size:0.82rem; color:var(--primary);">' + legacyStat.owners + ' Owner <i class="fas fa-arrow-up-right-from-square" style="font-size:0.65rem;"></i></div>' +
+            '<div style="font-size:0.73rem; color:var(--text-muted);">' + legacyStat.total + ' total staf</div>' +
+          '</button>' +
         '</td>' +
         '<td><span class="badge badge-active">AKTIF (UTAMA)</span></td>' +
         '<td style="text-align:right;">' +
           '<div class="btn-action-group" style="justify-content:flex-end;">' +
-            '<button class="btn-action btn-password" style="grid-column:span 2;" onclick="window.WebPOSStoreManager.createUserForStore(\'legacy_root\')">' +
-              '<i class="fas fa-user-plus"></i> + Owner / Staf' +
+            '<button class="btn-action btn-device" onclick="window.WebPOSStoreManager.openStoreUsersModal(\'legacy_root\')" title="Lihat Daftar User">' +
+              '<i class="fas fa-users"></i> User' +
+            '</button>' +
+            '<button class="btn-action btn-password" onclick="window.WebPOSStoreManager.createUserForStore(\'legacy_root\')" title="Tambah Owner/Staf">' +
+              '<i class="fas fa-user-plus"></i> + Staf' +
+            '</button>' +
+            '<button class="btn-action btn-delete" style="grid-column:span 2;" onclick="window.WebPOSStoreManager.switchDevToStore(\'legacy_root\')" title="Masuk ke ruang data Hifzi Cell">' +
+              '<i class="fas fa-right-to-bracket"></i> Masuk Toko Utama' +
             '</button>' +
           '</div>' +
         '</td>' +
@@ -462,20 +497,28 @@
           '</td>' +
           '<td><span class="role-tag role-admin">' + bizLabel + '</span></td>' +
           '<td>' +
-            '<div style="font-weight:700; font-size:0.82rem;">' + stat.owners + ' Owner</div>' +
-            '<div style="font-size:0.73rem; color:var(--text-muted);">' + stat.total + ' total staf</div>' +
+            '<button type="button" class="user-edit-trigger" onclick="window.WebPOSStoreManager.openStoreUsersModal(\'' + safeId + '\')" title="Klik untuk melihat daftar pengguna toko ini">' +
+              '<div style="font-weight:700; font-size:0.82rem; color:var(--primary);">' + stat.owners + ' Owner <i class="fas fa-arrow-up-right-from-square" style="font-size:0.65rem;"></i></div>' +
+              '<div style="font-size:0.73rem; color:var(--text-muted);">' + stat.total + ' total staf</div>' +
+            '</button>' +
           '</td>' +
           '<td><span class="badge ' + (isSuspended ? 'badge-rejected' : 'badge-active') + '">' + (isSuspended ? 'NONAKTIF' : 'AKTIF') + '</span></td>' +
           '<td style="text-align:right;">' +
             '<div class="btn-action-group" style="justify-content:flex-end;">' +
+              '<button class="btn-action btn-device" onclick="window.WebPOSStoreManager.openStoreUsersModal(\'' + safeId + '\')" title="Lihat Daftar User Terdaftar">' +
+                '<i class="fas fa-users"></i> User' +
+              '</button>' +
               '<button class="btn-action btn-password" onclick="window.WebPOSStoreManager.createUserForStore(\'' + safeId + '\')" title="Tambah Owner/Staf Toko Ini">' +
                 '<i class="fas fa-user-plus"></i> + Staf' +
               '</button>' +
-              '<button class="btn-action btn-device" onclick="window.WebPOSStoreManager.openStoreModal(\'' + safeId + '\')" title="Edit Pengaturan Toko">' +
+              '<button class="btn-action btn-delete" onclick="window.WebPOSStoreManager.openStoreModal(\'' + safeId + '\')" title="Edit Pengaturan Toko">' +
                 '<i class="fas fa-pen"></i> Edit' +
               '</button>' +
-              '<button class="btn-action btn-delete" style="grid-column:span 2;" onclick="window.WebPOSStoreManager.toggleStoreStatus(\'' + safeId + '\')" title="Ubah Status Aktif/Nonaktif">' +
-                '<i class="fas fa-' + (isSuspended ? 'play' : 'ban') + '"></i> ' + (isSuspended ? 'Aktifkan Toko' : 'Nonaktifkan Toko') +
+              '<button class="btn-action btn-delete" onclick="window.WebPOSStoreManager.toggleStoreStatus(\'' + safeId + '\')" title="Ubah Status Aktif/Nonaktif">' +
+                '<i class="fas fa-' + (isSuspended ? 'play' : 'ban') + '"></i> ' + (isSuspended ? 'Aktifkan' : 'Nonaktif') +
+              '</button>' +
+              '<button class="btn-action btn-password" style="grid-column:span 2;" onclick="window.WebPOSStoreManager.switchDevToStore(\'' + safeId + '\')" title="Buka & inspeksi ruang data toko ini">' +
+                '<i class="fas fa-right-to-bracket"></i> Masuk Ruang Toko' +
               '</button>' +
             '</div>' +
           '</td>' +
@@ -558,6 +601,119 @@
     }
   }
 
+  function openStoreUsersModal(storeId) {
+    if (!isDev()) return;
+    var sid = normalizeStoreId(storeId);
+    var modal = document.getElementById("modalStoreUsers");
+    var titleEl = document.getElementById("storeUsersModalTitle");
+    var metaEl = document.getElementById("storeUsersMetaBar");
+    var bodyEl = document.getElementById("storeUsersListBody");
+    var addBtn = document.getElementById("btnAddUserFromStorePopup");
+    if (!modal || !bodyEl) return;
+
+    var storeObj = null;
+    for (var i = 0; i < allStores.length; i++) {
+      if (allStores[i].id === sid) { storeObj = allStores[i]; break; }
+    }
+    var storeLabel = sid === "legacy_root" ? "Hifzi Cell (Toko Utama)" : (storeObj && storeObj.name ? storeObj.name : sid);
+    var bizLabel = sid === "legacy_root" ? "Konter / PPOB" : getBizLabel(storeObj && storeObj.businessType);
+
+    if (titleEl) {
+      titleEl.innerHTML = '<i class="fas fa-users" style="color:var(--primary);"></i> Pengguna: ' + escHtml(storeLabel);
+    }
+
+    var users = (ctx && typeof ctx.getUsers === "function") ? ctx.getUsers() : [];
+    var storeUsers = users.filter(function(u) {
+      var r = String(u.role || "kasir").toLowerCase();
+      if (r === "developer") return false;
+      return normalizeStoreId(u.storeId) === sid;
+    });
+    var roleOrder = { owner: 1, admin: 2, kasir: 3 };
+    storeUsers.sort(function(a, b) {
+      var ra = roleOrder[String(a.role || "kasir").toLowerCase()] || 9;
+      var rb = roleOrder[String(b.role || "kasir").toLowerCase()] || 9;
+      if (ra !== rb) return ra - rb;
+      return String(a.name || a.email || "").localeCompare(String(b.name || b.email || ""));
+    });
+
+    if (metaEl) {
+      metaEl.innerHTML =
+        '<span>ID Toko: <code>' + escHtml(sid) + '</code> &bull; ' + escHtml(bizLabel) + '</span>' +
+        '<strong style="color:var(--text-main);">' + storeUsers.length + ' pengguna terdaftar</strong>';
+    }
+
+    if (storeUsers.length === 0) {
+      bodyEl.innerHTML =
+        '<div style="text-align:center; padding:2.25rem 1rem; color:var(--text-muted); font-size:0.85rem;">' +
+          '<i class="fas fa-user-slash" style="font-size:1.75rem; opacity:0.35; display:block; margin-bottom:0.5rem;"></i>' +
+          'Belum ada pengguna terdaftar pada toko ini.' +
+        '</div>';
+    } else {
+      bodyEl.innerHTML = storeUsers.map(function(u) {
+        var r = String(u.role || "kasir").toLowerCase();
+        var st = String(u.status || "active").toLowerCase();
+        var safeRoleClass = escHtml(r.replace(/[^a-z0-9_-]/g, ""));
+        var safeStatusClass = escHtml(st.replace(/[^a-z0-9_-]/g, ""));
+        var phone = u.phone || u.noHp || u.no_hp || u.hp || u.whatsapp || "";
+        return (
+          '<div style="padding:0.85rem 1.25rem; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">' +
+            '<div style="min-width:180px; flex:1;">' +
+              '<div style="font-weight:700; font-size:0.88rem; color:var(--text-main);">' + escHtml(u.name || "-") + '</div>' +
+              '<div style="font-size:0.75rem; color:var(--text-muted);">@' + escHtml(u.username || "-") + ' &bull; ' + escHtml(u.email || "-") + (phone ? ' &bull; ' + escHtml(phone) : '') + '</div>' +
+            '</div>' +
+            '<div style="display:flex; align-items:center; gap:0.4rem;">' +
+              '<span class="role-tag role-' + safeRoleClass + '">' + escHtml(r.toUpperCase()) + '</span>' +
+              '<span class="badge badge-' + safeStatusClass + '">' + escHtml(st) + '</span>' +
+              '<button type="button" class="btn-action btn-device" style="width:auto;" onclick="window.WebPOSStoreManager.closeStoreUsersModal(); window.openEditUserModal(\'' + escJs(u.id) + '\');" title="Edit User">' +
+                '<i class="fas fa-pen"></i>' +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    if (addBtn) {
+      addBtn.onclick = function() {
+        closeStoreUsersModal();
+        createUserForStore(sid);
+      };
+    }
+
+    modal.classList.add("active");
+  }
+
+  function closeStoreUsersModal() {
+    var m = document.getElementById("modalStoreUsers");
+    if (m) m.classList.remove("active");
+  }
+
+  function switchDevToStore(storeId) {
+    if (!isDev() || !window.WebPOSTenant) return;
+    var sid = normalizeStoreId(storeId);
+    try {
+      ["webpos_store_name", "header_uang_global", "header_penjualan", "header_transaksi", "header_laba", "raw_header_uang_global", "raw_header_penjualan", "raw_header_transaksi", "raw_header_laba", "raw_header_date", "kasir_cart", "webpos_shift_status_cache", "active_shift_id"].forEach(function(k) {
+        localStorage.removeItem(k);
+      });
+    } catch (e) {}
+
+    if (sid === "legacy_root") {
+      window.WebPOSTenant.setDevViewStore("legacy_root", "konter", "");
+      if (ctx && ctx.toast) ctx.toast("Beralih ke Hifzi Cell (Toko Utama)...", "success");
+    } else {
+      var st = null;
+      for (var i = 0; i < allStores.length; i++) {
+        if (allStores[i].id === sid) { st = allStores[i]; break; }
+      }
+      var sName = (st && st.name) ? st.name : sid;
+      var sBiz = (st && st.businessType) ? st.businessType : "konter";
+      window.WebPOSTenant.setDevViewStore(sid, sBiz, sName);
+      try { localStorage.setItem("webpos_store_name", sName); } catch (e) {}
+      if (ctx && ctx.toast) ctx.toast("Masuk ke ruang toko " + sName + "...", "success");
+    }
+    setTimeout(function() { window.location.href = "index.html"; }, 400);
+  }
+
   function init(options) {
     ctx = options || {};
     if (isDev()) {
@@ -575,6 +731,9 @@
     closeStoreModal: closeStoreModal,
     toggleStoreStatus: toggleStoreStatus,
     createUserForStore: createUserForStore,
+    openStoreUsersModal: openStoreUsersModal,
+    closeStoreUsersModal: closeStoreUsersModal,
+    switchDevToStore: switchDevToStore,
     prepareCreateModal: prepareCreateModal,
     prepareEditModal: prepareEditModal,
     normalizeStoreId: normalizeStoreId,
