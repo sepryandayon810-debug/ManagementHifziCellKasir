@@ -139,9 +139,13 @@
       ".wpos-biz-modes{display:flex;gap:0.35rem;flex-wrap:wrap;margin-bottom:0.45rem;}" +
       ".wpos-biz-mode-btn{flex:1;min-width:74px;padding:0.34rem 0.45rem;border-radius:0.55rem;border:1px solid var(--border-color,#cbd5e1);background:var(--bg-card,#ffffff);color:var(--text-secondary,#475569);font-size:0.72rem;font-weight:700;cursor:pointer;text-align:center;}" +
       ".wpos-biz-mode-btn.active{background:var(--primary,#4f46e5);color:#ffffff;border-color:var(--primary,#4f46e5);}" +
-      ".wpos-biz-inputs{display:flex;flex-direction:column;gap:0.35rem;}" +
-      ".wpos-biz-input{width:100%;box-sizing:border-box;padding:0.42rem 0.6rem;border-radius:0.55rem;border:1px solid var(--border-color,#cbd5e1);background:var(--bg-card,#ffffff);color:var(--text-primary,#0f172a);font-size:0.76rem;font-family:inherit;outline:none;}" +
-      ".wpos-biz-input:focus{border-color:var(--primary,#4f46e5);}";
+      ".wpos-biz-inputs{display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;}" +
+      ".wpos-biz-input{width:100%;min-width:0;box-sizing:border-box;padding:0.38rem 0.55rem;border-radius:0.55rem;border:1px solid var(--border-color,#cbd5e1);background:var(--bg-card,#ffffff);color:var(--text-primary,#0f172a);font-size:0.74rem;font-family:inherit;outline:none;}" +
+      ".wpos-biz-input:focus{border-color:var(--primary,#4f46e5);}" +
+      "[data-theme='dark'] .wpos-biz-panel{background:#1e293b;border-color:#334155;}" +
+      "[data-theme='dark'] .wpos-biz-input{background:#0f172a;color:#f8fafc;border-color:#334155;}" +
+      "[data-theme='dark'] .wpos-biz-mode-btn{background:#0f172a;color:#cbd5e1;border-color:#334155;}" +
+      "[data-theme='dark'] .wpos-biz-mode-btn.active{background:var(--primary,#4f46e5);color:#ffffff;border-color:var(--primary,#4f46e5);}";
     (document.head || document.documentElement).appendChild(st);
   }
 
@@ -242,8 +246,14 @@
       searchInput.placeholder = preset.searchPlaceholder;
     }
 
+    hideEl(document.getElementById("beliBlankoBox"));
+
+    var beliResEl = document.getElementById("beliResellerPrice");
+    var quickResEl = document.getElementById("quickEditResellerPrice");
     if (preset.hideReseller) {
       document.querySelectorAll(".reseller-toolbar").forEach(hideEl);
+      if (beliResEl) hideEl(beliResEl.closest(".form-group"));
+      if (quickResEl) hideEl(quickResEl.closest(".form-group"));
       var btnNormal = document.getElementById("btnNormalMode");
       if (btnNormal && !btnNormal.classList.contains("active")) {
         try { btnNormal.click(); } catch (e) {}
@@ -257,6 +267,23 @@
       if (resInp) resInp.placeholder = "Ketik nama pelanggan grosir...";
       var manageBtn = document.querySelector(".reseller-manage-btn");
       if (manageBtn) manageBtn.title = "Daftar Pelanggan Grosir";
+      if (beliResEl && beliResEl.closest(".form-group")) {
+        var bLbl = beliResEl.closest(".form-group").querySelector(".form-label");
+        if (bLbl) bLbl.textContent = "Harga Grosir (Opsional)";
+      }
+      if (quickResEl && quickResEl.closest(".form-group")) {
+        var qLbl = quickResEl.closest(".form-group").querySelector(".form-label");
+        if (qLbl) qLbl.textContent = "Harga Grosir";
+      }
+      var resModal = document.getElementById("modalKelolaResellerKasir");
+      if (resModal) {
+        var mTitle = resModal.querySelector(".modal-title");
+        if (mTitle) setButtonIconAndText(mTitle, "fas fa-boxes-stacked", "Daftar Pelanggan Grosir");
+        var newIn = document.getElementById("newResellerModalInput");
+        if (newIn) newIn.placeholder = "Tambah nama pelanggan grosir...";
+        var srchIn = document.getElementById("searchResellerModalInput");
+        if (srchIn) srchIn.placeholder = "Cari pelanggan tersimpan...";
+      }
     }
 
     mountKasirOrderPanel(preset, biz);
@@ -324,6 +351,39 @@
       var tabRes = document.querySelector('.category-tab[data-category="reseller"]');
       if (tabRes) setButtonIconAndText(tabRes, "fas fa-boxes-stacked", "Penjualan Grosir");
     }
+  }
+
+  function adaptPembelianPage(preset) {
+    hideEl(document.getElementById("blankoInjectBox"));
+    ["updateResellerPrice", "manualResellerPrice"].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var grp = el.closest(".form-group");
+      if (preset.hideReseller) {
+        hideEl(grp);
+      } else if (preset.renameResellerToGrosir && grp) {
+        var lbl = grp.querySelector(".form-label");
+        if (lbl) lbl.textContent = "Harga Grosir";
+      }
+    });
+  }
+
+  function adaptClosingAndShiftPage() {
+    ["sistemTopup", "sistemTarik", "summaryTopup", "summaryTarik"].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var row = el.closest(".system-data-item") || el.closest(".kas-item");
+      if (row) hideEl(row);
+    });
+  }
+
+  function adaptPrinterPage() {
+    var ocr = document.getElementById("ocrUploadArea");
+    if (ocr && ocr.closest(".card")) hideEl(ocr.closest(".card"));
+    var manual = document.getElementById("manualFormContainer");
+    if (manual && manual.closest(".card")) hideEl(manual.closest(".card"));
+    var nameIn = document.getElementById("receiptStoreName");
+    if (nameIn) nameIn.placeholder = "Masukkan nama toko Anda...";
   }
 
   function adaptReceiptText(rawText, tx, biz) {
@@ -398,8 +458,14 @@
         grid.__wposBizObserved = true;
         new MutationObserver(function() { adaptProdukPage(preset); }).observe(grid, { childList: true, subtree: true });
       }
-    } else if (page === "page-riwayat.html") {
+   } else if (page === "page-riwayat.html") {
       adaptRiwayatPage(preset);
+    } else if (page === "page-pembelian.html") {
+      adaptPembelianPage(preset);
+    } else if (page === "page-closing.html" || page === "page-kas-shift.html") {
+      adaptClosingAndShiftPage();
+    } else if (page === "page-printer.html") {
+      adaptPrinterPage();
     }
 
     wrapReceiptEngine();
