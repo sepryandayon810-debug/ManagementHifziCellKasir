@@ -6638,9 +6638,9 @@ document.getElementById('btnConfirmPaymentDesktop').addEventListener('click', pr
           return;
         }
 
-        // Rangkum nama dan jumlah produk langsung dari keranjang belanja
-        const productSummary = cart.map(i => `${i.name} (x${i.quantity})`).join(', ');
-
+        // Rangkum nama dan jumlah produk langsung dari keranjang belanja (+ catatan pesanan jika ada)
+        const baseHutangNote = (localStorage.getItem('kasir_note') || '').trim();
+        const productSummary = (baseHutangNote ? (baseHutangNote + ' • ') : '') + cart.map(i => `${i.name} (x${i.quantity})`).join(', ');
         try {
           document.getElementById('loadingOverlay').classList.add('active');
 
@@ -6744,7 +6744,8 @@ const transaction = {
   paymentMethod: 'hutang',
   paymentAmount: piutangPayment,
   remainingPiutang: remainingDebt > 0 ? remainingDebt : 0,
-  customerName: piutangName,
+ customerName: piutangName,
+  catatan: baseHutangNote,
   priceMode: hutangReseller.isReseller ? 'reseller' : 'regular',
   resellerMode: hutangReseller.isReseller,
   resellerName: finalHutangKonter,
