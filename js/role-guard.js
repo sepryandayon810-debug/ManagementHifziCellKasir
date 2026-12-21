@@ -62,6 +62,76 @@
     "page-kantor-agen.html": "kantor_agen"
   };
 
+  // Filter menu khusus jenis usaha (HANYA aktif pada toko baru / tenant; Hifzi Cell legacy_root 100% tidak terpengaruh)
+  var BIZ_DENIED_MENUS = {
+    kuliner: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true },
+    retail: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true }
+  };
+  var BIZ_DENIED_TABS = {
+    kuliner: {
+      tab_kasir_reseller: true, tab_riwayat_reseller: true, tab_riwayat_topup: true,
+      tab_printer_pln: true, tab_printer_transfer: true, tab_printer_ewallet: true
+    },
+    retail: {
+      tab_kasir_reseller: true, tab_riwayat_reseller: true, tab_riwayat_topup: true,
+      tab_printer_pln: true, tab_printer_transfer: true, tab_printer_ewallet: true
+    }
+  };
+
+  function applyBusinessTypeVisibility() {
+    if (!window.WebPOSTenant || !window.WebPOSTenant.isTenantMode || !window.WebPOSTenant.isTenantMode()) return;
+    var biz = window.WebPOSTenant.getBusinessType ? window.WebPOSTenant.getBusinessType() : "konter";
+    var deniedMenus = BIZ_DENIED_MENUS[biz];
+    if (deniedMenus) {
+      Object.keys(deniedMenus).forEach(function(k) {
+        setMenuVisibilityByKey(k, false);
+      });
+      syncDropdownAndSections();
+    }
+    var deniedTabs = BIZ_DENIED_TABS[biz];
+    if (deniedTabs) {
+      var pageName = getCurrentPageName();
+      var tabDefs = PAGE_TABS_MAP[pageName] || [];
+      tabDefs.forEach(function(def) {
+        if (!deniedTabs[def.key]) return;
+        document.querySelectorAll(def.selector).forEach(function(btn) {
+          btn.style.display = "none";
+        });
+      });
+    }
+  }
+
+  function renderDevTenantBanner(realRole) {
+    var existing = document.getElementById("devTenantBanner");
+    if (realRole !== "developer" || !window.WebPOSTenant || !window.WebPOSTenant.isTenantMode()) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+    var sid = window.WebPOSTenant.getActiveStoreId();
+    var sName = window.WebPOSTenant.getStoreName() || sid;
+    var biz = window.WebPOSTenant.getBusinessType();
+    var bar = document.createElement("div");
+    bar.id = "devTenantBanner";
+    bar.style.cssText = "position:fixed; bottom:66px; right:12px; z-index:4500; background:#1e1b4b; color:#fff; border:1px solid #818cf8; border-radius:12px; padding:0.55rem 0.85rem; box-shadow:0 8px 24px rgba(0,0,0,0.3); display:flex; align-items:center; gap:0.65rem; font-size:0.76rem; font-family:inherit; max-width:92vw;";
+    var info = document.createElement("span");
+    info.textContent = "Inspeksi Toko: " + sName + " (" + biz.toUpperCase() + ")";
+    var btnBack = document.createElement("button");
+    btnBack.type = "button";
+    btnBack.textContent = "Kembali ke Hifzi Cell";
+    btnBack.style.cssText = "background:#facc15; color:#0f172a; border:none; border-radius:8px; padding:0.35rem 0.65rem; font-weight:800; font-size:0.72rem; cursor:pointer; white-space:nowrap;";
+    btnBack.onclick = function() {
+      window.WebPOSTenant.setDevViewStore("legacy_root", "konter", "");
+      try {
+        ["webpos_store_name", "header_uang_global", "header_penjualan", "header_transaksi", "header_laba", "kasir_cart"].forEach(function(k) { localStorage.removeItem(k); });
+      } catch (e) {}
+      window.location.href = "index.html";
+    };
+    bar.appendChild(info);
+    bar.appendChild(btnBack);
+    if (document.body) document.body.appendChild(bar);
+  }
+
   var ADMIN_DEFAULT_DENIED = {
     "penggajian": true,
     "reset": true,
@@ -415,6 +485,8 @@
           applyPageTabsPermissions({}, role);
         }
       }
+      applyBusinessTypeVisibility();
+      renderDevTenantBanner(rawRole);
       if (typeof firebase !== "undefined" && firebase.auth && firebase.firestore) {
         if (!window.__webposRouteGuardBound) {
           window.__webposRouteGuardBound = true;
@@ -448,11 +520,33 @@
               if (typeof window.__onRolePermsSynced === "function") {
                 try { window.__onRolePermsSynced(liveRole, livePerms); } catch (e) {}
               }
+              // Sinkronkan status toko secara live untuk akun tenant (Hifzi Cell legacy_root dilewati 100%)
+              if (realRole !== "developer" && window.WebPOSTenant) {
+                var liveSid = window.WebPOSTenant.sanitizeStoreId(uData.storeId);
+                if (liveSid) {
+                  firebase.firestore().collection("stores").doc(liveSid).get().then(function(stDoc) {
+                    if (stDoc.exists) {
+                      var stData = stDoc.data() || {};
+                      if (String(stData.status || "active").toLowerCase() === "suspended") {
+                        firebase.auth().signOut().finally(function() { window.location.replace("login.html"); });
+                        return;
+                      }
+                      window.WebPOSTenant.setStoreContext(liveSid, stData.businessType || "konter", stData.name || "");
+                      applyBusinessTypeVisibility();
+                    }
+                  }).catch(function() {});
+                } else if (window.WebPOSTenant.isTenantMode()) {
+                  window.WebPOSTenant.clearStoreContext();
+                }
+              }
+              renderDevTenantBanner(realRole);
+              applyBusinessTypeVisibility();
+
               if (liveRole === "owner" || liveRole === "developer") return;
 
               window.RoleGuard.applyDefaults(liveRole);
               applyExplicitPermissions(livePerms, liveRole);
-
+              applyBusinessTypeVisibility();
               if (!isPageAllowedForUser(pageName, liveRole, livePerms)) {
                 window.location.replace("index.html");
               }
@@ -482,6 +576,8 @@
     } else if (r) {
       applyPageTabsPermissions({}, r);
     }
+    applyBusinessTypeVisibility();
+    renderDevTenantBanner(String(localStorage.getItem("webpos_user_role") || "").toLowerCase());
   });
 })();
 var RoleGuard = window.RoleGuard;
