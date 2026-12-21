@@ -170,6 +170,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
   <script src="js/firebase-config.js"></script>
+  <script src="js/role-guard.js"></script>
   <script src="js/kas-core.js"></script>
 </head>
 <body>
@@ -920,11 +921,13 @@
       }
     }
 
-    window.addEventListener("beforeunload", () => {
+    function cleanupKonterLiveListeners() {
       klUnsubs.forEach((fn) => { try { fn(); } catch (e) {} });
       klUnsubs = [];
-    });
-
+      if (klQueueTimer) { clearTimeout(klQueueTimer); klQueueTimer = null; }
+    }
+    window.addEventListener("beforeunload", cleanupKonterLiveListeners);
+    window.addEventListener("pagehide", cleanupKonterLiveListeners);
     const demoProducts = [
       { product: "Voucher Telkomsel 7GB", amount: 18000, qty: 1, cat: "jual" },
       { product: "Top Up DANA 100K", amount: 103000, qty: 1, cat: "top_up" },
@@ -995,19 +998,42 @@
     };
     renderKonterLiveHUD();
 
-    // 5. AUTH & AUDIT LIVE (100% BACA-SAJA)
+    // 5. AUTH, ROLE GUARD & AUDIT LIVE (100% BACA-SAJA)
     const hint = document.getElementById("liveAuthHint");
     if (typeof window.firebase !== "undefined" && window.firebase.auth) {
-      window.firebase.auth().onAuthStateChanged((u) => {
-        liveUser = u || null;
-        hint.textContent = u ? ("Terhubung: " + (u.email || "User WebPOS") + " · Siap audit baca-saja.") : "Belum login WebPOS. Login dulu di aplikasi untuk jalankan Audit Live.";
-        if (u) connectKonterLiveFirestore();
+      window.firebase.auth().onAuthStateChanged(async (u) => {
+        if (!u) {
+          cleanupKonterLiveListeners();
+          window.location.replace("login.html");
+          return;
+        }
+        try {
+          const uDoc = await window.firebase.firestore().collection("users").doc(u.uid).get();
+          const uData = (uDoc.exists && uDoc.data()) ? uDoc.data() : {};
+          const status = String(uData.status || "active").toLowerCase();
+          if (status === "inactive" || status === "rejected" || status === "pending") {
+            await window.firebase.auth().signOut();
+            window.location.replace("login.html");
+            return;
+          }
+          const realRole = String(uData.role || "kasir").toLowerCase();
+          const effRole = (typeof window.getEffectiveUserRole === "function") ? window.getEffectiveUserRole(realRole) : realRole;
+          const perms = (uData.permissions && typeof uData.permissions === "object") ? uData.permissions : {};
+          if (typeof window.RoleGuard !== "undefined") window.RoleGuard.apply(effRole);
+          if (effRole !== "owner" && effRole !== "developer" && perms.kantor_agen !== true) {
+            window.location.replace("index.html");
+            return;
+          }
+          liveUser = u;
+          hint.textContent = "Terhubung: " + (u.email || "User WebPOS") + " (" + effRole.toUpperCase() + ") · Siap audit baca-saja.";
+          connectKonterLiveFirestore();
+        } catch (err) {
+          window.location.replace("index.html");
+        }
       });
     } else {
       hint.textContent = "Firebase tidak aktif di sesi ini. Konter LIVE, Kantor 3D & Daftar SOP tetap bisa digunakan.";
     }
-    connectKonterLiveFirestore();
-
     document.getElementById("btnRunAudit").onclick = async function () {
       const btn = this;
       const user = getAuthUser();
@@ -1616,6 +1642,24 @@
           if (oldest) {
             if (oldest.seatIdx >= 0 && kSeatSlots[oldest.seatIdx]) kSeatSlots[oldest.seatIdx].busy = false;
             konterScene.remove(oldest.avatar.root);
+            const disposedGeos = new Set();
+            const disposedMats = new Set();
+            oldest.avatar.root.traverse((obj) => {
+              if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+                disposedGeos.add(obj.geometry);
+                obj.geometry.dispose();
+              }
+              if (obj.material) {
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                mats.forEach((m) => {
+                  if (m && !disposedMats.has(m)) {
+                    disposedMats.add(m);
+                    if (m.map) m.map.dispose();
+                    m.dispose();
+                  }
+                });
+              }
+            });
             oldest.tagEl.remove();
           }
         }
