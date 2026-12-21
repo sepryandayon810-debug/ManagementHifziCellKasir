@@ -2039,8 +2039,10 @@ document.getElementById("filterKategori").onchange = function() {
     let html = '<option value="">Semua Kategori</option>';
     let modalHtml = '<option value="">Pilih Kategori</option>';
     categoriesList.forEach(c => {
-      html += `<option value="${c.id}">${c.name}</option>`;
-      modalHtml += `<option value="${c.id}">${c.name}</option>`;
+      const safeCid = Utils.escapeHtml(c.id);
+      const safeCname = Utils.escapeHtml(c.name || '');
+      html += `<option value="${safeCid}">${safeCname}</option>`;
+      modalHtml += `<option value="${safeCid}">${safeCname}</option>`;
     });
     if (filterKat) filterKat.innerHTML = html;
     if (produkKat) produkKat.innerHTML = modalHtml;
@@ -2362,8 +2364,8 @@ document.getElementById("filterKategori").onchange = function() {
             return `
               <div style="display:flex; align-items:center; justify-content:space-between; gap:0.6rem; padding:0.6rem 0.75rem; border-radius:11px; background:var(--bg-surface); border:1px solid var(--border); ${isOff ? 'opacity:0.6; border-style:dashed;' : ''}">
                 <div style="min-width:0; flex:1;">
-                  <div style="font-weight:700; font-size:0.84rem; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}${isOff ? ' <span style="font-size:0.62rem;padding:1px 5px;border-radius:5px;background:var(--text-muted);color:#fff;">Nonaktif</span>' : ''}</div>
-                  <div style="font-size:0.72rem; color:var(--text-muted);">${cName} • ${stokTxt} • <strong style="color:var(--primary);">${formatRupiah(p.sellingPrice)}</strong></div>
+                  <div style="font-weight:700; font-size:0.84rem; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${Utils.escapeHtml(p.name || '')}${isOff ? ' <span style="font-size:0.62rem;padding:1px 5px;border-radius:5px;background:var(--text-muted);color:#fff;">Nonaktif</span>' : ''}</div>
+                  <div style="font-size:0.72rem; color:var(--text-muted);">${Utils.escapeHtml(cName)} • ${stokTxt} • <strong style="color:var(--primary);">${formatRupiah(p.sellingPrice)}</strong></div>
                 </div>
                 ${(canToggleProduk() || canEditProduk()) ? `
                 <div style="display:flex; gap:0.3rem; flex-shrink:0;">
@@ -2447,7 +2449,7 @@ document.getElementById("filterKategori").onchange = function() {
           <div class="kategori-card" onclick="window.selectCategory('${c.id}', '${safeName}')" style="padding:0.75rem 1rem; ${offStyle}">
             <div class="kategori-icon" style="background:${vis.bg}; width:42px; height:42px; padding:4px; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; border:${boxBorder}; flex-shrink:0;">${vis.html}</div>
             <div class="kategori-info">
-              <div class="kategori-name">${c.name}${offBadge}</div>
+              <div class="kategori-name">${Utils.escapeHtml(c.name || '')}${offBadge}</div>
               <div class="kategori-count">${count} produk terdaftar</div>
             </div>
             ${(canToggleProduk() || canEditProduk() || canDeleteProduk()) ? `
@@ -2474,7 +2476,7 @@ document.getElementById("filterKategori").onchange = function() {
           <div class="kategori-card" onclick="window.selectCategory('${c.id}', '${safeName}')" style="box-sizing:border-box !important; width:100% !important; min-width:0 !important; height:auto !important; min-height:0 !important; max-height:none !important; flex-direction:column !important; align-items:center !important; text-align:center !important; padding:0.6rem 0.35rem 0.5rem !important; gap:0.3rem !important; display:flex !important; justify-content:flex-start !important; overflow:visible !important; border-radius:14px !important; ${offStyle}">
             <div class="kategori-icon" style="background:${vis.bg}; width:44px; height:44px; min-height:44px; padding:4px; flex-shrink:0; border-radius:11px; overflow:hidden; display:flex; align-items:center; justify-content:center; border:${boxBorder};">${vis.html}</div>
             <div class="kategori-info" style="width:100%; min-width:0; padding:0; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;">
-              <div class="kategori-name" style="white-space:normal !important; font-size:0.74rem; font-weight:700; line-height:1.2; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;">${c.name}</div>
+              <div class="kategori-name" style="white-space:normal !important; font-size:0.74rem; font-weight:700; line-height:1.2; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;">${Utils.escapeHtml(c.name || '')}</div>
               <div class="kategori-count" style="font-size:0.64rem; color:var(--text-muted); line-height:1.2;">${isOff ? 'Nonaktif • ' : ''}${count} produk</div>
             </div>
            ${(canToggleProduk() || canEditProduk() || canDeleteProduk()) ? `
@@ -2667,12 +2669,12 @@ document.getElementById("filterKategori").onchange = function() {
     } else {
       listEl.innerHTML = rows.map(r => {
         const pct = grandModal > 0 ? Math.round((r.modal / grandModal) * 100) : 0;
-        const safeName = (r.name || "").replace(/'/g, "\\'");
-        const clickAttr = r.id ? `onclick="window.closeModalBreakdown(); window.selectCategory('${r.id}', '${safeName}')"` : "";
+        const safeAttrName = Utils.escapeHtml(r.name || "");
+        const clickAttr = r.id ? `data-cid="${Utils.escapeHtml(r.id)}" data-cname="${safeAttrName}" onclick="window.closeModalBreakdown(); window.selectCategory(this.dataset.cid, this.dataset.cname)"` : "";
         return `
           <div ${clickAttr} style="padding:0.7rem 0.85rem; border-radius:12px; background:var(--bg-surface); border:1px solid var(--border); cursor:${r.id ? 'pointer' : 'default'};">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
-              <div style="font-weight:800; font-size:0.84rem; color:var(--text-main);">${r.name}</div>
+              <div style="font-weight:800; font-size:0.84rem; color:var(--text-main);">${safeAttrName}</div>
               <div style="font-weight:800; font-size:0.86rem; color:var(--success); white-space:nowrap;">${formatRupiah(r.modal)}</div>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72rem; color:var(--text-muted); margin-top:3px;">
@@ -3365,7 +3367,7 @@ document.getElementById("filterKategori").onchange = function() {
     const catSelect = document.getElementById("bulkFilterCategory");
     if (catSelect) {
       catSelect.innerHTML = '<option value="">Semua Kategori</option>' +
-        categoriesList.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+        categoriesList.map(c => `<option value="${Utils.escapeHtml(c.id)}">${Utils.escapeHtml(c.name || '')}</option>`).join("");
     }
     const hasUnlimited = productsList.some(p => p.isUnlimited === true);
     const typeSelect = document.getElementById("bulkFilterType");
@@ -3475,8 +3477,8 @@ document.getElementById("filterKategori").onchange = function() {
 
       return `<tr id="bulk-row-${p.id}" style="border-bottom:1px solid var(--border);${isChanged ? 'background:rgba(16,185,129,0.12);' : ''}">
         <td style="padding:0.5rem 0.65rem;">
-          <div style="font-weight:700;color:var(--text-main);">${p.name || "-"}${badgeUnl}</div>
-          <div style="font-size:0.7rem;color:var(--text-muted);">${cat ? cat.name : "Umum"} ${p.code ? "• " + p.code : ""}</div>
+          <div style="font-weight:700;color:var(--text-main);">${Utils.escapeHtml(p.name || "-")}${badgeUnl}</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">${Utils.escapeHtml(cat ? cat.name : "Umum")} ${p.code ? "• " + Utils.escapeHtml(p.code) : ""}</div>
         </td>
         <td style="padding:0.4rem 0.5rem;text-align:right;">
           <input type="number" class="form-input" value="${d.costPrice}" min="0" oninput="onBulkPriceInput('${p.id}','costPrice',this.value)" style="width:115px;padding:0.35rem 0.45rem;text-align:right;font-weight:700;">
