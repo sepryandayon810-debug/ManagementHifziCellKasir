@@ -64,8 +64,9 @@
 
   // Filter menu khusus jenis usaha (HANYA aktif pada toko baru / tenant; Hifzi Cell legacy_root 100% tidak terpengaruh)
   var BIZ_DENIED_MENUS = {
-    kuliner: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true },
-    retail: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true }
+    kuliner: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true, kasir_rekap: true },
+    retail: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true, kasir_rekap: true },
+    jasa: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true, kasir_rekap: true }
   };
   var BIZ_DENIED_TABS = {
     kuliner: {
@@ -73,10 +74,28 @@
       tab_printer_pln: true, tab_printer_transfer: true, tab_printer_ewallet: true
     },
     retail: {
+      tab_riwayat_topup: true,
+      tab_printer_pln: true, tab_printer_transfer: true, tab_printer_ewallet: true
+    },
+    jasa: {
       tab_kasir_reseller: true, tab_riwayat_reseller: true, tab_riwayat_topup: true,
       tab_printer_pln: true, tab_printer_transfer: true, tab_printer_ewallet: true
     }
   };
+
+  function ensureBusinessAdapterLoaded(biz) {
+    if (!biz || biz === "konter") return;
+    if (window.WebPOSBusinessAdapter && typeof window.WebPOSBusinessAdapter.apply === "function") {
+      try { window.WebPOSBusinessAdapter.apply(biz); } catch (e) {}
+      return;
+    }
+    if (document.querySelector('script[data-wpos-biz-adapter="1"]')) return;
+    var s = document.createElement("script");
+    s.src = "js/business-adapter.js";
+    s.async = false;
+    s.setAttribute("data-wpos-biz-adapter", "1");
+    (document.head || document.documentElement).appendChild(s);
+  }
 
   function applyBusinessTypeVisibility() {
     if (!window.WebPOSTenant || !window.WebPOSTenant.isTenantMode || !window.WebPOSTenant.isTenantMode()) return;
@@ -99,6 +118,7 @@
         });
       });
     }
+    ensureBusinessAdapterLoaded(biz);
   }
 
   function renderDevTenantBanner(realRole) {
