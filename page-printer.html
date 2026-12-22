@@ -1024,7 +1024,7 @@
           if (phoneIn && typeof s.phone === 'string') phoneIn.value = s.phone.trim();
           if (noteIn && typeof s.footerNote === 'string' && s.footerNote.trim()) noteIn.value = s.footerNote.trim();
           const syncedHeader = {
-            storeName: (nameIn ? nameIn.value.trim() : '') || 'HIFZI CELL',
+            storeName: (nameIn ? nameIn.value.trim() : '') || getDefaultPrinterBrandName(),
             address: addrIn ? addrIn.value.trim() : '',
             phone: phoneIn ? phoneIn.value.trim() : '',
             note: (noteIn ? noteIn.value.trim() : '') || 'Terima kasih telah bertransaksi'
@@ -2149,7 +2149,7 @@ Kembalikan HANYA JSON murni tanpa markdown, tanpa backtick, persis dengan strukt
   // =========================================================================
   function getActiveReceiptData() {
     saveActiveFormToDraft();
-    const storeName = (document.getElementById('receiptStoreName')?.value || localStorage.getItem('webpos_store_name') || 'HIFZI CELL').trim();
+    const storeName = (document.getElementById('receiptStoreName')?.value || localStorage.getItem('webpos_store_name') || getDefaultPrinterBrandName()).trim();
     const address = (document.getElementById('receiptAddress')?.value || '').trim();
     const phone = (document.getElementById('receiptPhone')?.value || '').trim();
     const note = (document.getElementById('receiptNote')?.value || 'Terima kasih telah bertransaksi').trim();
@@ -2276,12 +2276,19 @@ Kembalikan HANYA JSON murni tanpa markdown, tanpa backtick, persis dengan strukt
   // =========================================================================
   // PENGATURAN HEADER STRUK (SYNC SEMUA KEY + FIRESTORE)
   // =========================================================================
+  function getDefaultPrinterBrandName() {
+    if (window.WebPOSTenant && typeof window.WebPOSTenant.isTenantMode === 'function' && window.WebPOSTenant.isTenantMode()) {
+      return window.WebPOSTenant.getStoreName() || 'TOKO SAYA';
+    }
+    return 'HIFZI CELL';
+  }
+
   function loadHeaderSettings() {
     let h1 = {}, h2 = {};
     try { h1 = JSON.parse(localStorage.getItem('webpos_receipt_header') || '{}') || {}; } catch (e) {}
     try { h2 = JSON.parse(localStorage.getItem('receiptHeader') || '{}') || {}; } catch (e) {}
 
-    const storeName = localStorage.getItem('webpos_store_name') || h1.storeName || h2.storeName || 'HIFZI CELL';
+    const storeName = localStorage.getItem('webpos_store_name') || h1.storeName || h2.storeName || getDefaultPrinterBrandName();
     const address = localStorage.getItem('webpos_store_address') || h1.address || h2.address || '';
     const phone = localStorage.getItem('webpos_store_phone') || h1.phone || h2.phone || '';
     const note = localStorage.getItem('webpos_store_footer_note') || h1.note || h2.note || 'Terima kasih telah bertransaksi';
@@ -2312,12 +2319,25 @@ Kembalikan HANYA JSON murni tanpa markdown, tanpa backtick, persis dengan strukt
 
     try {
       if (typeof db !== 'undefined' && navigator.onLine) {
+        const finalHdrName = h.storeName || getDefaultPrinterBrandName();
         await db.collection('settings').doc('store').set({
-          name: h.storeName || 'HIFZI CELL',
+          name: finalHdrName,
           address: h.address,
           phone: h.phone,
           footerNote: h.note
         }, { merge: true });
+        if (window.WebPOSTenant && window.WebPOSTenant.isTenantMode && window.WebPOSTenant.isTenantMode()) {
+          const activeSid = window.WebPOSTenant.getActiveStoreId();
+          const activeBiz = window.WebPOSTenant.getBusinessType ? window.WebPOSTenant.getBusinessType() : 'konter';
+          if (activeSid) {
+            if (String(localStorage.getItem('webpos_user_role') || '').toLowerCase() === 'developer') {
+              window.WebPOSTenant.setDevViewStore(activeSid, activeBiz, finalHdrName);
+            } else {
+              window.WebPOSTenant.setStoreContext(activeSid, activeBiz, finalHdrName);
+            }
+            db.collection('stores').doc(activeSid).set({ name: finalHdrName }, { merge: true }).catch(() => {});
+          }
+        }
       }
     } catch (e) {}
 
