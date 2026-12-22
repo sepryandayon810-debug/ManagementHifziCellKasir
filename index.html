@@ -2967,7 +2967,9 @@ async function healLocalUserTransactions(user, displayName, roleName) {
 
       if (isBoss || isAdmin) {
         try {
-          const usersSnap = await db.collection("users").get();
+          const usersSnap = (window.WebPOSTenant && window.WebPOSTenant.getStoreUsers)
+            ? await window.WebPOSTenant.getStoreUsers(false)
+            : await db.collection("users").get();
           const uMap = {};
           usersSnap.forEach(doc => { uMap[doc.id] = { id: doc.id, ...doc.data() }; });
           cachedUsersMap = uMap;
