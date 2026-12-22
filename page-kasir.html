@@ -10657,5 +10657,370 @@ function renderRekapFromCurrentState() {
   </div>
 </div>
 
+<!-- ===== MODAL TAHAN TRANSAKSI (HOLD / RESUME KERANJANG) ===== -->
+<div class="modal-overlay" id="modalHoldKasir" style="z-index: 2650;" onclick="if(event.target===this) closeHoldModal()">
+  <div class="modal" style="max-width: 440px; width: 94%; border-radius: 1rem; overflow: hidden; display: flex; flex-direction: column; max-height: 86vh;">
+    <div class="modal-header" style="padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--border-color);">
+      <h3 class="modal-title" style="font-size: 0.98rem; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+        <i class="fas fa-pause-circle" style="color: #d97706;"></i> Tahan Transaksi
+      </h3>
+      <button type="button" class="modal-close" onclick="closeHoldModal()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <div class="modal-body" style="padding: 0.95rem 1.05rem; overflow-y: auto; flex: 1;">
+      <div id="holdActiveCartBox" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 0.75rem; padding: 0.75rem; margin-bottom: 0.9rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; gap:0.5rem;">
+          <span style="font-size:0.78rem; font-weight:700; color:var(--text-primary);">Keranjang Aktif</span>
+          <span id="holdActiveCartMeta" style="font-size:0.75rem; font-weight:800; color:var(--primary);">0 item • Rp 0</span>
+        </div>
+        <div style="display:flex; gap:0.45rem; align-items:center;">
+          <input type="text" class="form-input" id="inputHoldLabel" placeholder="Nama pelanggan / No. Meja (opsional)..." autocomplete="off" style="flex:1; min-width:0; font-size:0.82rem; padding:0.48rem 0.65rem;">
+          <button type="button" class="btn btn-sm btn-primary" onclick="saveCurrentCartToHold()" style="white-space:nowrap; padding:0.5rem 0.75rem; background:#d97706; border-color:#d97706;">
+            <i class="fas fa-pause"></i> Tahan
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+        <span style="font-size:0.78rem; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">
+          Daftar Ditahan (<span id="holdListCount">0</span>)
+        </span>
+      </div>
+      <div id="holdOrdersList" style="display:flex; flex-direction:column; gap:0.55rem;"></div>
+    </div>
+
+    <div class="modal-footer" style="padding: 0.7rem 1rem; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+      <button type="button" class="btn btn-sm btn-secondary" onclick="closeHoldModal()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  function getHeldOrdersStorageKey() {
+    if (window.WebPOSTenant && typeof window.WebPOSTenant.isTenantMode === 'function' && window.WebPOSTenant.isTenantMode()) {
+      var sid = window.WebPOSTenant.getActiveStoreId ? window.WebPOSTenant.getActiveStoreId() : '';
+      if (sid) return 'kasir_held_orders_v1__' + sid;
+    }
+    return 'kasir_held_orders_v1';
+  }
+
+  function escHoldHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function readHeldOrders() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(getHeldOrdersStorageKey()) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeHeldOrders(list) {
+    try {
+      localStorage.setItem(getHeldOrdersStorageKey(), JSON.stringify(Array.isArray(list) ? list : []));
+    } catch (e) {}
+    updateHoldBadge();
+  }
+
+  function updateHoldBadge() {
+    var btn = document.getElementById('btnHold');
+    if (!btn) return;
+    var count = readHeldOrders().length;
+    var badge = document.getElementById('btnHoldBadge');
+    if (count > 0) {
+      btn.style.position = 'relative';
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.id = 'btnHoldBadge';
+        badge.style.cssText = 'position:absolute; top:4px; right:6px; min-width:18px; height:18px; padding:0 5px; border-radius:99px; background:#dc2626; color:#fff; font-size:0.68rem; font-weight:800; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 5px rgba(220,38,38,0.45); line-height:1;';
+        btn.appendChild(badge);
+      }
+      badge.textContent = String(count);
+      badge.style.display = 'flex';
+    } else if (badge) {
+      badge.style.display = 'none';
+    }
+  }
+
+  function buildCurrentCartSnapshot(customLabel) {
+    var subtotal = typeof getCartSubtotal === 'function' ? getCartSubtotal() : 0;
+    var disc = typeof discount !== 'undefined' ? (Number(discount) || 0) : 0;
+    var finalTotal = Math.max(0, subtotal - disc);
+    var qtyTotal = cart.reduce(function(s, i) { return s + (Number(i.quantity) || 1); }, 0);
+    var resInfo = typeof getActiveResellerInfo === 'function' ? getActiveResellerInfo() : { isReseller: false, rawCounterName: '' };
+    var activeBizModeBtn = document.querySelector('#wposBizOrderPanel .wpos-biz-mode-btn.active');
+    var bizMode = activeBizModeBtn ? (activeBizModeBtn.getAttribute('data-mode') || '') : '';
+    var bizRefEl = document.getElementById('wposBizRefInput');
+    var bizNoteEl = document.getElementById('wposBizNoteInput');
+    var bizRef = bizRefEl ? bizRefEl.value.trim() : '';
+    var bizNote = bizNoteEl ? bizNoteEl.value.trim() : '';
+    var storedNote = '';
+    try { storedNote = localStorage.getItem('kasir_note') || ''; } catch (e) {}
+
+    var autoLabel = String(customLabel || '').trim() || bizRef || resInfo.rawCounterName || ('Antrean #' + (readHeldOrders().length + 1));
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2, '0');
+    var mm = String(now.getMinutes()).padStart(2, '0');
+
+    return {
+      id: 'hold_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      label: autoLabel,
+      timeLabel: hh + ':' + mm,
+      createdAt: Date.now(),
+      items: JSON.parse(JSON.stringify(cart)),
+      itemCount: qtyTotal,
+      subtotal: subtotal,
+      discount: disc,
+      discountType: typeof discountType !== 'undefined' ? discountType : 'nominal',
+      discountPercent: typeof discountPercent !== 'undefined' ? (Number(discountPercent) || 0) : 0,
+      discountNote: typeof discountNote !== 'undefined' ? (discountNote || '') : '',
+      total: finalTotal,
+      resellerMode: Boolean(typeof resellerMode !== 'undefined' && resellerMode),
+      resellerName: resInfo.rawCounterName || '',
+      kasirNote: storedNote,
+      bizMode: bizMode,
+      bizRef: bizRef,
+      bizNote: bizNote
+    };
+  }
+
+  function clearActiveCartState() {
+    cart = [];
+    discount = 0;
+    discountType = 'nominal';
+    discountPercent = 0;
+    discountNote = '';
+    try { localStorage.removeItem('kasir_note'); } catch (e) {}
+    var bizRefEl = document.getElementById('wposBizRefInput');
+    var bizNoteEl = document.getElementById('wposBizNoteInput');
+    if (bizRefEl) bizRefEl.value = '';
+    if (bizNoteEl) bizNoteEl.value = '';
+    if (typeof saveCart === 'function') saveCart();
+    if (typeof renderCart === 'function') renderCart();
+    if (typeof updateSummary === 'function') updateSummary();
+  }
+
+  function applyHoldSnapshotToCart(entry) {
+    var targetReseller = Boolean(entry.resellerMode);
+    if (typeof resellerMode !== 'undefined' && resellerMode !== targetReseller) {
+      cart = [];
+      if (typeof setResellerMode === 'function') {
+        setResellerMode(targetReseller);
+      } else {
+        resellerMode = targetReseller;
+      }
+    }
+    if (targetReseller && entry.resellerName) {
+      selectedResellerName = entry.resellerName;
+      var resInp = document.getElementById('resellerCounterInput');
+      if (resInp) resInp.value = entry.resellerName;
+      try { localStorage.setItem('kasir_reseller_name', entry.resellerName); } catch (e) {}
+      if (typeof syncClearBtnVisibility === 'function') syncClearBtnVisibility();
+    }
+
+    cart = Array.isArray(entry.items) ? JSON.parse(JSON.stringify(entry.items)) : [];
+    if (typeof normalizeCart === 'function') normalizeCart();
+    discount = Number(entry.discount) || 0;
+    discountType = entry.discountType || 'nominal';
+    discountPercent = Number(entry.discountPercent) || 0;
+    discountNote = entry.discountNote || '';
+
+    try {
+      if (entry.kasirNote) localStorage.setItem('kasir_note', entry.kasirNote);
+      else localStorage.removeItem('kasir_note');
+    } catch (e) {}
+
+    var bizPanel = document.getElementById('wposBizOrderPanel');
+    if (bizPanel) {
+      if (entry.bizMode) {
+        bizPanel.querySelectorAll('.wpos-biz-mode-btn').forEach(function(b) {
+          b.classList.toggle('active', b.getAttribute('data-mode') === entry.bizMode);
+        });
+      }
+      var bizRefEl = document.getElementById('wposBizRefInput');
+      var bizNoteEl = document.getElementById('wposBizNoteInput');
+      if (bizRefEl) bizRefEl.value = entry.bizRef || '';
+      if (bizNoteEl) bizNoteEl.value = entry.bizNote || '';
+    }
+
+    if (typeof saveCart === 'function') saveCart();
+    if (typeof renderCart === 'function') renderCart();
+    if (typeof updateSummary === 'function') updateSummary();
+  }
+
+  function renderHoldModal() {
+    var activeBox = document.getElementById('holdActiveCartBox');
+    var activeMeta = document.getElementById('holdActiveCartMeta');
+    var labelInput = document.getElementById('inputHoldLabel');
+    var countEl = document.getElementById('holdListCount');
+    var listEl = document.getElementById('holdOrdersList');
+
+    if (activeBox) {
+      if (Array.isArray(cart) && cart.length > 0) {
+        activeBox.style.display = 'block';
+        var qtySum = cart.reduce(function(s, i) { return s + (Number(i.quantity) || 1); }, 0);
+        var totalNow = Math.max(0, (typeof getCartSubtotal === 'function' ? getCartSubtotal() : 0) - (Number(discount) || 0));
+        if (activeMeta) activeMeta.textContent = qtySum + ' item • ' + formatRupiah(totalNow);
+        if (labelInput && !labelInput.value) {
+          var bizRefEl = document.getElementById('wposBizRefInput');
+          var resInfo = typeof getActiveResellerInfo === 'function' ? getActiveResellerInfo() : { rawCounterName: '' };
+          labelInput.value = (bizRefEl && bizRefEl.value.trim()) || resInfo.rawCounterName || '';
+        }
+      } else {
+        activeBox.style.display = 'none';
+      }
+    }
+
+    var list = readHeldOrders();
+    if (countEl) countEl.textContent = String(list.length);
+    if (!listEl) return;
+
+    if (!list.length) {
+      listEl.innerHTML = '<div style="text-align:center; padding:1.35rem 0.75rem; color:var(--text-muted); font-size:0.82rem; border:1px dashed var(--border-color); border-radius:0.75rem;">' +
+        '<i class="fas fa-inbox" style="font-size:1.35rem; opacity:0.45; display:block; margin-bottom:0.35rem;"></i>' +
+        'Belum ada transaksi yang ditahan</div>';
+      return;
+    }
+
+    var isRetailBiz = Boolean(window.WebPOSTenant && window.WebPOSTenant.isTenantMode && window.WebPOSTenant.isTenantMode() && window.WebPOSTenant.getBusinessType() === 'retail');
+    var resBadgeText = isRetailBiz ? 'Grosir' : 'Reseller';
+
+    listEl.innerHTML = list.map(function(entry) {
+      var safeId = escHoldHtml(entry.id);
+      var previewNames = (entry.items || []).slice(0, 3).map(function(it) {
+        return escHoldHtml(it.name || 'Item') + ' x' + (Number(it.quantity) || 1);
+      }).join(', ');
+      if ((entry.items || []).length > 3) previewNames += ', +' + ((entry.items || []).length - 3) + ' lainnya';
+
+      var modeBadge = entry.resellerMode
+        ? '<span style="font-size:0.66rem; font-weight:700; padding:0.12rem 0.4rem; border-radius:99px; background:rgba(79,70,229,0.12); color:var(--primary);">' + resBadgeText + '</span>'
+        : '';
+
+      return '<div style="border:1px solid var(--border-color); background:var(--bg-card); border-radius:0.75rem; padding:0.7rem 0.8rem;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.3rem;">' +
+          '<div style="min-width:0;">' +
+            '<div style="font-size:0.86rem; font-weight:800; color:var(--text-primary); display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">' +
+              '<span>' + escHoldHtml(entry.label || 'Tanpa Label') + '</span>' + modeBadge +
+            '</div>' +
+            '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">' +
+              '<i class="far fa-clock"></i> ' + escHoldHtml(entry.timeLabel || '-') + ' • ' + (Number(entry.itemCount) || 0) + ' item' +
+            '</div>' +
+          '</div>' +
+          '<div style="font-size:0.88rem; font-weight:800; color:var(--primary); white-space:nowrap;">' + formatRupiah(entry.total || 0) + '</div>' +
+        '</div>' +
+        '<div style="font-size:0.74rem; color:var(--text-secondary); margin-bottom:0.55rem; line-height:1.35;">' + previewNames + '</div>' +
+        '<div style="display:flex; justify-content:flex-end; gap:0.4rem;">' +
+          '<button type="button" class="btn btn-sm btn-outline" data-hold-id="' + safeId + '" onclick="deleteHeldOrder(this.dataset.holdId)" style="padding:0.32rem 0.6rem; font-size:0.74rem; color:var(--danger); border-color:rgba(239,68,68,0.35);">' +
+            '<i class="fas fa-trash"></i> Hapus' +
+          '</button>' +
+          '<button type="button" class="btn btn-sm btn-primary" data-hold-id="' + safeId + '" onclick="resumeHeldOrder(this.dataset.holdId)" style="padding:0.32rem 0.75rem; font-size:0.74rem;">' +
+            '<i class="fas fa-play"></i> Lanjutkan' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  window.openHoldModal = function() {
+    var modal = document.getElementById('modalHoldKasir');
+    if (!modal) return;
+    var labelInput = document.getElementById('inputHoldLabel');
+    if (labelInput) labelInput.value = '';
+    renderHoldModal();
+    modal.classList.add('active');
+    if (cart.length > 0 && labelInput) {
+      setTimeout(function() { labelInput.focus(); }, 80);
+    }
+  };
+
+  window.closeHoldModal = function() {
+    var modal = document.getElementById('modalHoldKasir');
+    if (modal) modal.classList.remove('active');
+  };
+
+  window.saveCurrentCartToHold = function() {
+    if (!Array.isArray(cart) || cart.length === 0) {
+      showToast('Keranjang masih kosong', 'warning');
+      return;
+    }
+    var labelInput = document.getElementById('inputHoldLabel');
+    var snapshot = buildCurrentCartSnapshot(labelInput ? labelInput.value : '');
+    var list = readHeldOrders();
+    list.unshift(snapshot);
+    writeHeldOrders(list);
+    clearActiveCartState();
+    if (labelInput) labelInput.value = '';
+    renderHoldModal();
+    showToast('Transaksi "' + snapshot.label + '" ditahan sementara', 'success');
+  };
+
+  window.resumeHeldOrder = function(holdId) {
+    var list = readHeldOrders();
+    var idx = list.findIndex(function(x) { return x && x.id === holdId; });
+    if (idx === -1) {
+      showToast('Data tahan tidak ditemukan', 'error');
+      renderHoldModal();
+      return;
+    }
+    var target = list[idx];
+
+    function doResume(stashCurrent) {
+      var updated = readHeldOrders().filter(function(x) { return x && x.id !== holdId; });
+      if (stashCurrent && Array.isArray(cart) && cart.length > 0) {
+        updated.unshift(buildCurrentCartSnapshot(''));
+      }
+      writeHeldOrders(updated);
+      applyHoldSnapshotToCart(target);
+      closeHoldModal();
+      showToast('Melanjutkan transaksi "' + (target.label || 'Ditahan') + '"', 'success');
+    }
+
+    if (Array.isArray(cart) && cart.length > 0) {
+      showCustomConfirm(
+        'Keranjang saat ini masih berisi ' + cart.length + ' produk. Simpan keranjang aktif ke daftar Tahan lalu lanjutkan "' + (target.label || 'pesanan ini') + '"?',
+        function() { doResume(true); }
+      );
+    } else {
+      doResume(false);
+    }
+  };
+
+  window.deleteHeldOrder = function(holdId) {
+    var list = readHeldOrders();
+    var target = list.find(function(x) { return x && x.id === holdId; });
+    if (!target) return;
+    showCustomConfirm('Hapus transaksi ditahan "' + (target.label || 'Tanpa Label') + '"?', function() {
+      var next = readHeldOrders().filter(function(x) { return x && x.id !== holdId; });
+      writeHeldOrders(next);
+      renderHoldModal();
+      showToast('Transaksi ditahan dihapus', 'info');
+    });
+  };
+
+  var btnHoldEl = document.getElementById('btnHold');
+  if (btnHoldEl) {
+    btnHoldEl.addEventListener('click', window.openHoldModal);
+  }
+  var holdInputEl = document.getElementById('inputHoldLabel');
+  if (holdInputEl) {
+    holdInputEl.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        window.saveCurrentCartToHold();
+      }
+    });
+  }
+  updateHoldBadge();
+})();
+</script>
+
 </body>
 </html>
