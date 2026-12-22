@@ -1727,13 +1727,30 @@
     const role = String(targetRole || "kasir").toLowerCase();
     const perms = (savedPerms && typeof savedPerms === "object") ? savedPerms : {};
 
+    const isNonKonterTenant = Boolean(window.WebPOSTenant && window.WebPOSTenant.isTenantMode && window.WebPOSTenant.isTenantMode() && window.WebPOSTenant.getBusinessType() !== "konter");
+    const activeBiz = isNonKonterTenant ? window.WebPOSTenant.getBusinessType() : "konter";
+    const hiddenKonterKeys = isNonKonterTenant ? {
+      kasir_rekap: true, kas_topup: true, kas_tarik: true, telegram: true,
+      tab_riwayat_topup: true, tab_tele_topup: true, tab_tele_sisa: true, tab_tele_hybrid: true,
+      tab_printer_pln: true, tab_printer_transfer: true, tab_printer_ewallet: true,
+      tab_backup_saldo: true, aksi_kasir_saldo_tools: true, aksi_kasir_ubah_uang_tas: true,
+      tab_kasir_reseller: activeBiz !== "retail",
+      tab_riwayat_reseller: activeBiz !== "retail",
+      aksi_kasir_kelola_reseller: activeBiz !== "retail"
+    } : null;
+
     container.innerHTML = PERMISSION_GROUPS.map((g, gIdx) => {
+      const visibleItems = hiddenKonterKeys ? g.items.filter(it => !hiddenKonterKeys[it.key]) : g.items;
+      if (!visibleItems.length) return "";
       const hdrStyle = g.highlight
         ? "font-size:0.72rem; font-weight:800; color:var(--primary); text-transform:uppercase; margin:0.65rem 0 0.35rem; padding:0.25rem 0.5rem; background:var(--primary-light); border-radius:4px; display:flex; justify-content:space-between; align-items:center;"
         : "font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:0.65rem 0 0.35rem; display:flex; justify-content:space-between; align-items:center;";
-      const itemsHtml = g.items.map(item => {
+      const itemsHtml = visibleItems.map(item => {
         const cid = getPermCheckboxId(item.key);
         const editorCanGrant = canEditorGrantPerm(item);
+        const displayLabel = (activeBiz === "retail")
+          ? item.label.replace(/Konter Reseller/g, "Pelanggan Grosir").replace(/Reseller \(Konter\)/g, "Penjualan Grosir").replace(/Reseller/g, "Grosir")
+          : item.label;
         let checkedVal;
         if (item.key === "pelanggan" && perms.pelanggan === undefined && perms["data-pelanggan"] !== undefined) {
           checkedVal = !!perms["data-pelanggan"];
@@ -1743,12 +1760,12 @@
           checkedVal = role === "admin" ? !!item.defAdmin : !!item.defKasir;
         }
         if (!editorCanGrant) checkedVal = false;
-        const searchStr = (g.title + " " + item.label + " " + item.key).toLowerCase().replace(/"/g, "");
+        const searchStr = (g.title + " " + displayLabel + " " + item.key).toLowerCase().replace(/"/g, "");
         const lockStyle = editorCanGrant ? "cursor:pointer;" : "cursor:not-allowed; opacity:0.5;";
         const lockBadge = editorCanGrant ? "" : ' <i class="fas fa-lock" style="font-size:0.65rem; color:var(--text-muted);" title="Khusus Owner / tidak dimiliki akun Anda"></i>';
         return '<label class="perm-check-item" data-search="' + searchStr + '" style="display:flex; align-items:center; gap:0.45rem; ' + lockStyle + '">' +
           '<input type="checkbox" id="' + cid + '" data-perm-key="' + item.key + '" data-group-idx="' + gIdx + '"' + (checkedVal ? ' checked' : '') + (editorCanGrant ? '' : ' disabled') + ' style="accent-color:var(--primary); width:16px; height:16px; flex-shrink:0;">' +
-          '<span>' + item.label + lockBadge + '</span></label>';
+          '<span>' + displayLabel + lockBadge + '</span></label>';
       }).join("");
       return '<div class="perm-group-block" data-group-idx="' + gIdx + '">' +
         '<div style="' + hdrStyle + '"><span>' + g.title + '</span>' +
