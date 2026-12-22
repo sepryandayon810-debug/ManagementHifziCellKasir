@@ -4912,7 +4912,8 @@ document.querySelectorAll('.nav-link').forEach(link => {
       if (localStorage.getItem('raw_header_date') === todayStr) {
         baseLaci = parseInt(localStorage.getItem('raw_header_uang_global') || '0', 10) || 0;
       }
-      var pendingLaci = JSON.parse(localStorage.getItem('webpos_pending_transactions') || '[]');
+      var pendingKeyLaci = (window.WebPOSTenant && typeof window.WebPOSTenant.getPendingTxKey === 'function') ? window.WebPOSTenant.getPendingTxKey() : 'webpos_pending_transactions';
+      var pendingLaci = JSON.parse(localStorage.getItem(pendingKeyLaci) || '[]');
       pendingLaci.forEach(function(item) {
         var tx = (item && item.data) ? item.data : {};
         var txDate = tx.date_key || tx.date || '';
@@ -4989,7 +4990,8 @@ async function loadHeaderStats() {
 
     // 2. Gabungkan dengan transaksi offline HARI INI saja
     try {
-      var pending = JSON.parse(localStorage.getItem('webpos_pending_transactions') || '[]');
+      var pendingKeyHdr = (window.WebPOSTenant && typeof window.WebPOSTenant.getPendingTxKey === 'function') ? window.WebPOSTenant.getPendingTxKey() : 'webpos_pending_transactions';
+      var pending = JSON.parse(localStorage.getItem(pendingKeyHdr) || '[]');
       pending.forEach(function(item) {
         var tx = (item && item.data) ? item.data : {};
         var txDate = tx.date_key || tx.date || '';
