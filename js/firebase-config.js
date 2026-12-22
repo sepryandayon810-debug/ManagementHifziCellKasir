@@ -146,11 +146,22 @@ if (!window.firebaseConfigInitialized) {
           "webpos_latest_uang_kasir", "temp_hitung_kasir",
           "webpos_shift_status_cache", "active_shift_id",
           "webpos_gas_webhook_url", "webpos_spreadsheet_url", "webpos_gas_secret_key",
-          "last_backup", "webpos_supabase_config", "webpos_supabase_pending_queue"
+          "last_backup", "webpos_supabase_config", "webpos_supabase_pending_queue",
+          "webpos_bep_biaya_bulanan", "webpos_tx_sub_accounts", "webpos_bank_list", "webpos_gemini_key"
         ].forEach(function(k) { localStorage.removeItem(k); });
+        try {
+          var lKeys = [];
+          for (var li = 0; li < localStorage.length; li++) {
+            var lk = localStorage.key(li);
+            if (lk && lk.indexOf("webpos_sub_acc_") === 0) lKeys.push(lk);
+          }
+          lKeys.forEach(function(k) { localStorage.removeItem(k); });
+        } catch (le) {}
         try {
           sessionStorage.removeItem("webpos_brand_synced_v2");
           sessionStorage.removeItem("webpos_backup_cache");
+          sessionStorage.removeItem("webpos_laci_checked_v1");
+          sessionStorage.removeItem("webpos_debt_lookup_done");
           var sKeys = [];
           for (var i = 0; i < sessionStorage.length; i++) {
             var sk = sessionStorage.key(i);
@@ -215,7 +226,11 @@ if (!window.firebaseConfigInitialized) {
       resolveCollectionPath: resolveCollectionPath,
       sanitizeStoreId: sanitizeStoreId,
       belongsToActiveStore: belongsToActiveStore,
-      getStoreUsers: getStoreUsers
+      getStoreUsers: getStoreUsers,
+      getPendingTxKey: function() {
+        var sid = getActiveStoreId();
+        return sid ? ("webpos_pending_transactions__" + sid) : "webpos_pending_transactions";
+      }
     };
     try {
       var fsProto = Object.getPrototypeOf(window.db);
@@ -2692,7 +2707,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
     // 2. Cek antrean transaksi offline macet saat online (0 read)
     try {
-      var pending = safeJsonParse(localStorage.getItem('webpos_pending_transactions'), []);
+      var pendingKey = (window.WebPOSTenant && typeof window.WebPOSTenant.getPendingTxKey === 'function') ? window.WebPOSTenant.getPendingTxKey() : 'webpos_pending_transactions';
+      var pending = safeJsonParse(localStorage.getItem(pendingKey), []);
       if (Array.isArray(pending) && pending.length > 0 && navigator.onLine) {
         issues.push({
           id: 'offline_pending_stuck',
@@ -2834,7 +2850,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
             canAutoFix: true,
             fixLabel: 'Setujui & Lengkapi Role Otomatis',
             fix: async function() {
-              var uSnap = await window.db.collection('users').get();
+              var uSnap = (window.WebPOSTenant && window.WebPOSTenant.getStoreUsers)
+                ? await window.WebPOSTenant.getStoreUsers(false)
+                : await window.db.collection('users').get();
               var roleMap = {};
               uSnap.forEach(function(u) { roleMap[u.id] = String((u.data() || {}).role || 'kasir').toLowerCase(); });
               var batch = window.db.batch();
