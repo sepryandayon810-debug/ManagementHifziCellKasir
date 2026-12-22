@@ -1439,7 +1439,9 @@ if (category === 'kas_keluar') {
       var usersMap = {};
       if (useTeamScope) {
         try {
-          var usersSnap = await db.collection('users').get();
+          var usersSnap = (typeof window !== 'undefined' && window.WebPOSTenant && window.WebPOSTenant.getStoreUsers)
+            ? await window.WebPOSTenant.getStoreUsers(false)
+            : await db.collection('users').get();
           usersSnap.forEach(function (d) { usersMap[d.id] = d.data(); });
         } catch (e) {}
       }
