@@ -2718,8 +2718,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
           canAutoFix: true,
           fixLabel: 'Setujui & Paksa Sinkron',
           fix: async function() {
-            if (typeof window.syncPendingTransactions === 'function') {
-              await window.syncPendingTransactions();
+            if (typeof window.syncPendingTransactionsToFirestore === 'function') {
+              await window.syncPendingTransactionsToFirestore();
               return 'Sinkronisasi transaksi offline telah dijalankan!';
             }
             window.location.href = 'page-kasir.html';
