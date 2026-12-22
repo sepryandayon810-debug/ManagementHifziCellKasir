@@ -97,6 +97,32 @@
     (document.head || document.documentElement).appendChild(s);
   }
 
+  function ensureRoleGuardLockStyle() {
+    if (document.getElementById("wposRoleGuardLockStyle")) return;
+    var st = document.createElement("style");
+    st.id = "wposRoleGuardLockStyle";
+    st.textContent = '[data-wpos-locked-hidden="1"]{display:none !important;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function setLockedHidden(el, hide) {
+    if (!el) return;
+    ensureRoleGuardLockStyle();
+    if (hide) {
+      el.setAttribute("data-wpos-locked-hidden", "1");
+      el.style.display = "none";
+    } else {
+      el.removeAttribute("data-wpos-locked-hidden");
+      el.style.display = "";
+    }
+  }
+
+  function getActiveBizDeniedTabs() {
+    if (!window.WebPOSTenant || !window.WebPOSTenant.isTenantMode || !window.WebPOSTenant.isTenantMode()) return null;
+    var biz = window.WebPOSTenant.getBusinessType ? window.WebPOSTenant.getBusinessType() : "konter";
+    return BIZ_DENIED_TABS[biz] || null;
+  }
+
   function applyBusinessTypeVisibility() {
     if (!window.WebPOSTenant || !window.WebPOSTenant.isTenantMode || !window.WebPOSTenant.isTenantMode()) return;
     var biz = window.WebPOSTenant.getBusinessType ? window.WebPOSTenant.getBusinessType() : "konter";
@@ -120,13 +146,13 @@
       tabDefs.forEach(function(def) {
         if (!deniedTabs[def.key]) return;
         document.querySelectorAll(def.selector).forEach(function(btn) {
-          btn.style.display = "none";
+          setLockedHidden(btn, true);
         });
       });
     }
     ensureBusinessAdapterLoaded(biz);
   }
-
+  
   function renderDevTenantBanner(realRole) {
     var existing = document.getElementById("devTenantBanner");
     var storedRole = "";
@@ -322,23 +348,23 @@
 
     document.querySelectorAll(selectors.join(", ")).forEach(function(el) {
       var item = el.closest(".nav-item") || el.closest("li") || el;
-      item.style.display = disp;
+      setLockedHidden(item, !visible);
     });
 
     var hrefFile = MENU_HREF_MAP[menuKey];
     if (hrefFile) {
       document.querySelectorAll('.sidebar .nav-submenu a[href*="' + hrefFile + '"]').forEach(function(a) {
         var li = a.closest("li") || a;
-        li.style.display = disp;
+        setLockedHidden(li, !visible);
       });
       document.querySelectorAll('.mobile-bar a[href*="' + hrefFile + '"], .mobile-nav-item[href*="' + hrefFile + '"]').forEach(function(m) {
-        m.style.display = disp;
+        setLockedHidden(m, !visible);
       });
       document.querySelectorAll('.quick-actions a[href*="' + hrefFile + '"], #lowStockModal a[href*="' + hrefFile + '"], .kas-actions a[href*="' + hrefFile + '"], .kas-actions button[onclick*="' + hrefFile + '"]').forEach(function(q) {
-        q.style.display = disp;
+        setLockedHidden(q, !visible);
       });
     }
-
+    
     if (menuKey === "total_laba") {
       var laba = document.getElementById("totalLaba");
       if (laba && laba.closest(".stat-card")) laba.closest(".stat-card").style.display = disp;
@@ -401,9 +427,9 @@
       if (!subs.length) return;
       var anyVisible = false;
       subs.forEach(function(li) {
-        if (li.style.display !== "none") anyVisible = true;
+        if (li.style.display !== "none" && li.getAttribute("data-wpos-locked-hidden") !== "1") anyVisible = true;
       });
-      dd.style.display = anyVisible ? "" : "none";
+      setLockedHidden(dd, !anyVisible);
     });
 
     document.querySelectorAll(".sidebar .nav-section").forEach(function(sec) {
@@ -411,9 +437,9 @@
       if (!items.length) return;
       var anyVisible = false;
       items.forEach(function(li) {
-        if (li.style.display !== "none") anyVisible = true;
+        if (li.style.display !== "none" && li.getAttribute("data-wpos-locked-hidden") !== "1") anyVisible = true;
       });
-      sec.style.display = anyVisible ? "" : "none";
+      setLockedHidden(sec, !anyVisible);
     });
   }
 
@@ -427,20 +453,22 @@
     if (!tabDefs || !tabDefs.length) return;
 
     var defaultDeniedTabs = (r === "admin") ? ADMIN_DEFAULT_DENIED_TABS : KASIR_DEFAULT_DENIED_TABS;
+    var bizDeniedTabs = getActiveBizDeniedTabs();
     var hiddenActive = false;
     var firstVisibleBtn = null;
 
     tabDefs.forEach(function(def) {
       var explicit = safePerms[def.key];
       var allowed = (explicit === true) ? true : (explicit === false ? false : !defaultDeniedTabs[def.key]);
+      if (bizDeniedTabs && bizDeniedTabs[def.key]) allowed = false;
       var nodes = document.querySelectorAll(def.selector);
       if (!nodes.length) return;
       nodes.forEach(function(btn) {
         if (!allowed) {
           if (btn.classList.contains("active")) hiddenActive = true;
-          btn.style.display = "none";
+          setLockedHidden(btn, true);
         } else {
-          btn.style.display = "";
+          setLockedHidden(btn, false);
           if (!firstVisibleBtn) firstVisibleBtn = btn;
         }
       });
@@ -486,11 +514,11 @@
     hideMenu: function(selector) {
       document.querySelectorAll(selector).forEach(function(el) {
         var item = el.closest(".nav-item") || el.closest("li") || el;
-        item.style.display = "none";
+        setLockedHidden(item, true);
       });
       if (selector.indexOf("setting") !== -1) {
         document.querySelectorAll('.mobile-bar a[href*="page-setting.html"], .mobile-nav-item[href*="setting"]').forEach(function(m) {
-          m.style.display = "none";
+          setLockedHidden(m, true);
         });
       }
     },
