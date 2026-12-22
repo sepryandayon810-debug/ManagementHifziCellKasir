@@ -147,7 +147,8 @@ if (!window.firebaseConfigInitialized) {
           "webpos_shift_status_cache", "active_shift_id",
           "webpos_gas_webhook_url", "webpos_spreadsheet_url", "webpos_gas_secret_key",
           "last_backup", "webpos_supabase_config", "webpos_supabase_pending_queue",
-          "webpos_bep_biaya_bulanan", "webpos_tx_sub_accounts", "webpos_bank_list", "webpos_gemini_key"
+          "webpos_bep_biaya_bulanan", "webpos_tx_sub_accounts", "webpos_bank_list", "webpos_gemini_key",
+          "webpos_activity_logs"
         ].forEach(function(k) { localStorage.removeItem(k); });
         try {
           var lKeys = [];
