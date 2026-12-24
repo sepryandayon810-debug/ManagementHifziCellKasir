@@ -574,6 +574,10 @@
       font-size: 0.74rem; font-weight: 600; color: var(--text-muted);
       font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0;
     }
+    .top-prod-stock-low { color: #d97706; font-weight: 700; }
+    .top-prod-stock-out { color: #dc2626; font-weight: 700; }
+    [data-theme="dark"] .top-prod-stock-low { color: #fbbf24; }
+    [data-theme="dark"] .top-prod-stock-out { color: #f87171; }
     .top-prod-footer {
       margin-top: 0.65rem; padding-top: 0.65rem; border-top: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
@@ -1338,7 +1342,7 @@
 
         <div class="card top-prod-card" id="cardTopProducts">
           <div class="card-header">
-            <h3 class="card-title"><i class="fas fa-trophy" style="color:var(--warning);"></i> <span id="topProductsTitle">Produk Terlaris Hari Ini</span></h3>
+            <h3 class="card-title"><i class="fas fa-trophy" style="color:var(--warning);"></i> <span id="topProductsTitle">Produk Terlaris 7 Hari</span></h3>
             <a href="page-laporan-terlaris.html" class="top-prod-more">Detail <i class="fas fa-chevron-right" style="font-size:0.68rem;"></i></a>
           </div>
           <div class="card-body">
@@ -3094,7 +3098,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       }
 
       try {
-        renderTopProductsCard(allTransactions, user, targetDate);
+        loadWeeklyTopProducts(user, targetDate);
       } catch (eTopProd) {}
 
     } catch (err) {
@@ -3102,20 +3106,61 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     }
   }
 
-  function renderTopProductsCard(transactions, activeUser, targetDate) {
+  let cachedWeeklyTopData = { key: "", txs: [] };
+  let lastWeeklyTopContext = null;
+  let cachedProductsStockMap = {};
+
+  function getDateMinusDaysStr(dateStr, daysBack) {
+    const parts = String(dateStr || getTodayString()).split("-");
+    const base = parts.length === 3
+      ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+      : new Date();
+    base.setDate(base.getDate() - daysBack);
+    const pad = (n) => String(n).padStart(2, "0");
+    return base.getFullYear() + "-" + pad(base.getMonth() + 1) + "-" + pad(base.getDate());
+  }
+
+  async function loadWeeklyTopProducts(activeUser, targetDate) {
+    const endDate = targetDate || getTodayString();
+    const startDate = getDateMinusDaysStr(endDate, 6);
+    const cacheKey = startDate + "_" + endDate;
+    lastWeeklyTopContext = { activeUser, startDate, endDate };
+
+    try {
+      let weeklyTxs = [];
+      if (cachedWeeklyTopData.key === cacheKey && Array.isArray(cachedWeeklyTopData.txs)) {
+        weeklyTxs = cachedWeeklyTopData.txs;
+      } else if (typeof KasCore.getTransactionsByDateRange === "function") {
+        weeklyTxs = (await KasCore.getTransactionsByDateRange({
+          startDate: startDate,
+          endDate: endDate,
+          category: "jual"
+        })) || [];
+        cachedWeeklyTopData = { key: cacheKey, txs: weeklyTxs };
+      }
+      renderTopProductsCard(weeklyTxs, activeUser, startDate, endDate);
+    } catch (err) {
+      console.warn("Gagal memuat produk terlaris 7 hari:", err);
+      renderTopProductsCard([], activeUser, startDate, endDate);
+    }
+  }
+
+  function renderTopProductsCard(transactions, activeUser, startDate, endDate) {
     const listEl = document.getElementById("topProductsList");
     const footerEl = document.getElementById("topProductsFooter");
     const titleEl = document.getElementById("topProductsTitle");
     if (!listEl) return;
 
     const todayStr = getTodayString();
+    const fmtShort = (d) => {
+      const p = String(d || "").split("-");
+      return p.length === 3 ? (p[2] + "/" + p[1]) : d;
+    };
     if (titleEl) {
-      if (!targetDate || targetDate === todayStr) {
-        titleEl.textContent = "Produk Terlaris Hari Ini";
+      if (!endDate || endDate === todayStr) {
+        titleEl.textContent = "Produk Terlaris 7 Hari";
       } else {
-        const parts = String(targetDate).split("-");
-        const shortDate = parts.length === 3 ? (parts[2] + "/" + parts[1]) : targetDate;
-        titleEl.textContent = "Produk Terlaris (" + shortDate + ")";
+        titleEl.textContent = "Terlaris (" + fmtShort(startDate) + "–" + fmtShort(endDate) + ")";
       }
     }
 
@@ -3145,14 +3190,15 @@ async function healLocalUserTransactions(user, displayName, roleName) {
         items.forEach(item => {
           if (!item) return;
           const rawName = String(item.productName || item.name || item.nama || "Produk").trim() || "Produk";
-          const key = String(item.productId || item.id || rawName.toLowerCase());
+          const pId = String(item.productId || item.id || "");
+          const key = pId || rawName.toLowerCase();
           const qty = Math.max(0, parseInt(item.qty || item.quantity || 1, 10) || 0);
           if (qty <= 0) return;
           const price = KasCore.normalizeNumber(item.harga ?? item.price ?? 0);
           const subtotal = KasCore.normalizeNumber(item.total ?? item.subtotal) || (qty * price);
 
           if (!productSales[key]) {
-            productSales[key] = { name: rawName, qty: 0, revenue: 0 };
+            productSales[key] = { id: pId, name: rawName, qty: 0, revenue: 0 };
           }
           productSales[key].qty += qty;
           productSales[key].revenue += subtotal;
@@ -3161,11 +3207,12 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       } else if (tx.productName || tx.namaProduk) {
         const rawName = String(tx.productName || tx.namaProduk).trim();
         if (!rawName) return;
-        const key = String(tx.productId || rawName.toLowerCase());
+        const pId = String(tx.productId || "");
+        const key = pId || rawName.toLowerCase();
         const qty = Math.max(1, parseInt(tx.qty || tx.quantity || 1, 10) || 1);
         const subtotal = KasCore.normalizeNumber(tx.total ?? tx.amount ?? tx.nominal ?? 0);
         if (!productSales[key]) {
-          productSales[key] = { name: rawName, qty: 0, revenue: 0 };
+          productSales[key] = { id: pId, name: rawName, qty: 0, revenue: 0 };
         }
         productSales[key].qty += qty;
         productSales[key].revenue += subtotal;
@@ -3181,7 +3228,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       listEl.innerHTML =
         '<div class="top-prod-empty">' +
           '<i class="fas fa-box-open"></i>' +
-          '<p>Belum ada penjualan produk tercatat pada tanggal ini.</p>' +
+          '<p>Belum ada penjualan produk tercatat dalam 7 hari terakhir.</p>' +
           '<a href="page-kasir.html">Buka Kasir <i class="fas fa-arrow-right" style="font-size:0.7rem;"></i></a>' +
         '</div>';
       if (footerEl) footerEl.style.display = "none";
@@ -3201,6 +3248,19 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       const rankCls = rank <= 3 ? (" r" + rank) : "";
       const pct = Math.max(8, Math.round((p.qty / maxQty) * 100));
       const safeName = esc(p.name);
+
+      const stockInfo = (p.id && cachedProductsStockMap[p.id]) || cachedProductsStockMap[p.name.toLowerCase()] || null;
+      let stockMeta = "";
+      if (stockInfo && !stockInfo.isUnlimited) {
+        if (stockInfo.stock <= 0) {
+          stockMeta = ' · <span class="top-prod-stock-out">Stok Habis</span>';
+        } else if (stockInfo.stock < 5) {
+          stockMeta = ' · <span class="top-prod-stock-low">Sisa ' + stockInfo.stock + '</span>';
+        } else {
+          stockMeta = ' · Sisa ' + stockInfo.stock;
+        }
+      }
+
       return (
         '<div class="top-prod-row">' +
           '<span class="top-prod-rank' + rankCls + '">' + rank + '</span>' +
@@ -3211,7 +3271,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
             '</div>' +
             '<div class="top-prod-meta">' +
               '<div class="top-prod-bar-track"><div class="top-prod-bar-fill" style="width:' + pct + '%;"></div></div>' +
-              '<span class="top-prod-qty">' + p.qty.toLocaleString("id-ID") + ' terjual</span>' +
+              '<span class="top-prod-qty">' + p.qty.toLocaleString("id-ID") + ' terjual' + stockMeta + '</span>' +
             '</div>' +
           '</div>' +
         '</div>'
@@ -3220,7 +3280,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
 
     if (footerEl) {
       footerEl.innerHTML =
-        '<span>Total <strong>' + totalUnits.toLocaleString("id-ID") + '</strong> unit terjual</span>' +
+        '<span>7 hari: <strong>' + totalUnits.toLocaleString("id-ID") + '</strong> unit terjual</span>' +
         '<span><strong>' + ranked.length.toLocaleString("id-ID") + '</strong> jenis produk</span>';
       footerEl.style.display = "flex";
     }
@@ -3823,12 +3883,16 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       });
 
       const items = [];
+      const stockMap = {};
       prodSnap.forEach(doc => {
         const p = doc.data() || {};
         if (p.status === "inactive") return;
-        if (p.categoryId && hiddenCatIds.has(p.categoryId)) return;
         const stok = parseInt(p.stock) || 0;
         const isUnlimited = !!p.isUnlimited || stok >= 9999;
+        const stockObj = { stock: stok, isUnlimited: isUnlimited };
+        stockMap[doc.id] = stockObj;
+        if (p.name) stockMap[String(p.name).trim().toLowerCase()] = stockObj;
+        if (p.categoryId && hiddenCatIds.has(p.categoryId)) return;
         if (isUnlimited) return;
         if (stok < 5) {
           items.push({
@@ -3842,6 +3906,18 @@ async function healLocalUserTransactions(user, displayName, roleName) {
           });
         }
       });
+
+      cachedProductsStockMap = stockMap;
+      if (lastWeeklyTopContext && cachedWeeklyTopData.key === (lastWeeklyTopContext.startDate + "_" + lastWeeklyTopContext.endDate)) {
+        try {
+          renderTopProductsCard(
+            cachedWeeklyTopData.txs,
+            lastWeeklyTopContext.activeUser,
+            lastWeeklyTopContext.startDate,
+            lastWeeklyTopContext.endDate
+          );
+        } catch (eReTop) {}
+      }
 
       items.sort((a, b) => (a.stock - b.stock) || a.name.localeCompare(b.name, "id", { sensitivity: "base" }));
       lowStockItemsCache = items;
