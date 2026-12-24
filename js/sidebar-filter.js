@@ -733,37 +733,49 @@ function hideMenuItem(selector) {
       color: #f87171 !important;
     }
 
-    /* ===== TEMA GRAIN GLASS (TEKSTUR HALUS + GLASSMORPHISM ANTI-BLUR TEKS) ===== */
-    [data-theme-style="grainglass"] body {
+    /* ===== TEMA GRAIN GLASS (TEKSTUR GRAIN JELAS + GLASSMORPHISM ANTI-BLUR TEKS) ===== */
+    html[data-theme-style="grainglass"] body {
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
-    [data-theme-style="grainglass"] body,
-    [data-theme-style="grainglass"] .main-content {
-      background-color: var(--bg-base, #f1f5f9) !important;
+    html[data-theme-style="grainglass"] body,
+    html[data-theme-style="grainglass"][data-theme] body,
+    html[data-theme-style="grainglass"][data-theme-color] body,
+    html[data-theme-style="grainglass"][data-theme][data-theme-color] body,
+    html[data-theme-style="grainglass"] .main-content {
+      background-color: #e6ecf8 !important;
       background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
-        radial-gradient(at 8% 10%, color-mix(in srgb, var(--primary, #4f46e5) 18%, transparent) 0px, transparent 52%),
-        radial-gradient(at 92% 16%, rgba(14, 165, 233, 0.14) 0px, transparent 48%),
-        radial-gradient(at 52% 94%, rgba(139, 92, 246, 0.12) 0px, transparent 54%) !important;
-      background-size: 160px 160px, auto, auto, auto !important;
-      background-repeat: repeat, no-repeat, no-repeat, no-repeat !important;
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.13'/%3E%3C/svg%3E"),
+        radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 90% 14%, rgba(14, 165, 233, 0.24) 0%, transparent 46%),
+        radial-gradient(circle at 18% 88%, rgba(236, 72, 153, 0.18) 0%, transparent 48%),
+        radial-gradient(circle at 86% 85%, rgba(16, 185, 129, 0.18) 0%, transparent 46%) !important;
+      background-size: 140px 140px, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
+      background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat !important;
     }
     @media (min-width: 1025px) {
-      [data-theme-style="grainglass"] body {
+      html[data-theme-style="grainglass"] body {
         background-attachment: fixed !important;
       }
     }
-    :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] body,
-    :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] .main-content {
+    html[data-theme-style="grainglass"][data-theme="dark"] body,
+    html[data-theme-style="grainglass"][data-theme="dark"][data-theme-color] body,
+    html[data-theme-style="grainglass"][data-theme="midnight"] body,
+    html[data-theme-style="grainglass"][data-theme="midnight"][data-theme-color] body,
+    html[data-theme-style="grainglass"][data-theme="emerald"] body,
+    html[data-theme-style="grainglass"][data-theme="emerald"][data-theme-color] body,
+    html[data-theme-style="grainglass"][data-theme="oled"] body,
+    html[data-theme-style="grainglass"][data-theme="oled"][data-theme-color] body,
+    html[data-theme-style="grainglass"]:is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) .main-content {
+      background-color: #070d1c !important;
       background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E"),
-        radial-gradient(at 8% 10%, color-mix(in srgb, var(--primary, #4f46e5) 24%, transparent) 0px, transparent 52%),
-        radial-gradient(at 92% 16%, rgba(14, 165, 233, 0.16) 0px, transparent 48%),
-        radial-gradient(at 52% 94%, rgba(139, 92, 246, 0.16) 0px, transparent 54%) !important;
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E"),
+        radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.36) 0%, transparent 48%),
+        radial-gradient(circle at 90% 15%, rgba(14, 165, 233, 0.28) 0%, transparent 46%),
+        radial-gradient(circle at 50% 92%, rgba(168, 85, 247, 0.26) 0%, transparent 50%) !important;
     }
-    /* Kaca frosted kontras tinggi (86% solid agar semua angka & teks tetap tajam 100%) */
-    [data-theme-style="grainglass"] body :is(
+    /* Kartu kaca frosted jernih (pakai rgba universal agar 100% jalan di semua HP/Android/WebView, teks tetap tajam) */
+    html[data-theme-style="grainglass"] body :is(
       .sidebar, .main-header, .top-header, .card, .stat-card, .summary-card,
       .produk-card, .product-card, .kategori-card, .kas-card, .kas-card-box,
       .topup-card, .tarik-card, .history-card, .data-card, .status-card,
@@ -773,16 +785,16 @@ function hideMenuItem(selector) {
       .kas-stat, .okh-card, .table-container, .hybrid-table-wrap, .cart-section,
       .tab-bar, .report-tabs, .category-tabs, .filter-tabs
     ) {
-      background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #ffffff)) 86%, transparent) !important;
-      backdrop-filter: blur(10px) saturate(135%) !important;
-      -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.78) !important;
-      border-bottom: 2px solid rgba(148, 163, 184, 0.28) !important;
+      background: rgba(255, 255, 255, 0.72) !important;
+      backdrop-filter: blur(14px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
+      border-bottom: 2.5px solid rgba(148, 163, 184, 0.32) !important;
       box-shadow:
-        0 10px 26px -8px rgba(15, 23, 42, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+        0 10px 28px -8px rgba(30, 41, 59, 0.14),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.96) !important;
     }
-    :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] body :is(
+    html[data-theme-style="grainglass"]:is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) body :is(
       .sidebar, .main-header, .top-header, .card, .stat-card, .summary-card,
       .produk-card, .product-card, .kategori-card, .kas-card, .kas-card-box,
       .topup-card, .tarik-card, .history-card, .data-card, .status-card,
@@ -792,35 +804,35 @@ function hideMenuItem(selector) {
       .kas-stat, .okh-card, .table-container, .hybrid-table-wrap, .cart-section,
       .tab-bar, .report-tabs, .category-tabs, .filter-tabs
     ) {
-      background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #0f172a)) 84%, transparent) !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
-      border-bottom: 2px solid rgba(0, 0, 0, 0.52) !important;
+      background: rgba(15, 23, 42, 0.72) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+      border-bottom: 2.5px solid rgba(0, 0, 0, 0.56) !important;
       box-shadow:
-        0 12px 28px -8px rgba(0, 0, 0, 0.52),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+        0 12px 30px -8px rgba(0, 0, 0, 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
     }
-    /* Form input & popup modal 95% solid supaya ketikan & struk selalu tajam jernih */
-    [data-theme-style="grainglass"] body :is(
+    /* Form input & popup modal 93% solid supaya ketikan, harga & struk selalu tajam jernih */
+    html[data-theme-style="grainglass"] body :is(
       .form-input, .form-select, .form-control, .search-input,
       .modal-content, .custom-dialog-card, .struk-modal, .manual-modal, .edit-cart-modal, .qa-modal
     ) {
-      background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #ffffff)) 95%, transparent) !important;
+      background: rgba(255, 255, 255, 0.93) !important;
     }
-    :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] body :is(
+    html[data-theme-style="grainglass"]:is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) body :is(
       .form-input, .form-select, .form-control, .search-input,
       .modal-content, .custom-dialog-card, .struk-modal, .manual-modal, .edit-cart-modal, .qa-modal
     ) {
-      background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #0f172a)) 95%, transparent) !important;
+      background: rgba(15, 23, 42, 0.93) !important;
     }
-    /* Blur ringan di HP (6px) agar efek kaca tetap tampil cantik & scroll tetap lancar */
+    /* Efek kaca tetap aktif di layar HP (10px blur) agar langsung kelihatan */
     @media (max-width: 1024px) {
-      [data-theme-style="grainglass"] body :is(
+      html[data-theme-style="grainglass"] body :is(
         .sidebar, .main-header, .top-header, .card, .stat-card, .summary-card,
         .produk-card, .product-card, .kategori-card, .kas-card, .cart-section,
         .table-container, .tab-bar, .report-tabs, .category-tabs, .filter-tabs
       ) {
-        backdrop-filter: blur(6px) saturate(125%) !important;
-        -webkit-backdrop-filter: blur(6px) saturate(125%) !important;
+        backdrop-filter: blur(10px) saturate(155%) !important;
+        -webkit-backdrop-filter: blur(10px) saturate(155%) !important;
       }
     }
 
@@ -830,58 +842,66 @@ function hideMenuItem(selector) {
         left: 10px !important;
         right: 10px !important;
         bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
-        height: 58px !important;
+        height: 60px !important;
         border-radius: 20px !important;
         padding: 4px 6px !important;
-        gap: 4px !important;
-        border: 1px solid rgba(148, 163, 184, 0.28) !important;
-        background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #ffffff)) 94%, transparent) !important;
+        gap: 3px !important;
+        border: 1.5px solid rgba(148, 163, 184, 0.30) !important;
+        background: rgba(255, 255, 255, 0.94) !important;
         box-shadow:
-          0 10px 26px -6px rgba(15, 23, 42, 0.22),
-          inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+          0 10px 26px -6px rgba(15, 23, 42, 0.24),
+          inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
       }
-      :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) body :is(.mobile-nav, .mobile-bar) {
-        background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #0f172a)) 94%, transparent) !important;
-        border-color: rgba(255, 255, 255, 0.14) !important;
+      html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) body :is(.mobile-nav, .mobile-bar) {
+        background: rgba(15, 23, 42, 0.94) !important;
+        border-color: rgba(255, 255, 255, 0.16) !important;
         box-shadow:
-          0 12px 28px -6px rgba(0, 0, 0, 0.65),
-          inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+          0 12px 28px -6px rgba(0, 0, 0, 0.68),
+          inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
       }
-      [data-theme-style="grainglass"] body :is(.mobile-nav, .mobile-bar) {
-        background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #ffffff)) 82%, transparent) !important;
-        backdrop-filter: blur(10px) saturate(145%) !important;
-        -webkit-backdrop-filter: blur(10px) saturate(145%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.72) !important;
+      html[data-theme-style="grainglass"] body :is(.mobile-nav, .mobile-bar) {
+        background: rgba(255, 255, 255, 0.74) !important;
+        backdrop-filter: blur(14px) saturate(165%) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(165%) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.88) !important;
       }
-      :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] body :is(.mobile-nav, .mobile-bar) {
-        background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #0f172a)) 80%, transparent) !important;
-        border-color: rgba(255, 255, 255, 0.18) !important;
+      html[data-theme-style="grainglass"]:is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) body :is(.mobile-nav, .mobile-bar) {
+        background: rgba(15, 23, 42, 0.74) !important;
+        border-color: rgba(255, 255, 255, 0.20) !important;
       }
       body :is(.mobile-nav-item, .mobile-bar-item) {
         border-radius: 14px !important;
         padding: 4px 2px !important;
         gap: 2px !important;
         font-weight: 600 !important;
+        min-width: 0 !important;
+      }
+      body :is(.mobile-nav-item span, .mobile-bar-item span) {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        max-width: 100% !important;
+        font-size: 0.64rem !important;
       }
       body :is(.mobile-nav-item.active, .mobile-bar-item.active) {
-        background: color-mix(in srgb, var(--primary, #4f46e5) 14%, transparent) !important;
+        background: rgba(79, 70, 229, 0.14) !important;
         color: var(--primary, #4f46e5) !important;
         font-weight: 700 !important;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary, #4f46e5) 28%, transparent) !important;
+        box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.30) !important;
       }
-      :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) body :is(.mobile-nav-item.active, .mobile-bar-item.active) {
-        background: color-mix(in srgb, var(--primary, #4f46e5) 24%, transparent) !important;
+      html:is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) body :is(.mobile-nav-item.active, .mobile-bar-item.active) {
+        background: rgba(99, 102, 241, 0.28) !important;
         color: #ffffff !important;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary, #4f46e5) 45%, transparent) !important;
+        box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.45) !important;
       }
       body .page-content {
-        padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+        padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
       }
       body .cart-section {
-        bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+        bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
       }
       body .cart-toggle {
-        bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+        bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
       }
     }
   `;
@@ -1471,23 +1491,120 @@ function applyGlobalTranslations() {
   });
 }
 
+// ==============================================================
+// 📱 CUSTOM BOTTOM BAR ENGINE (FLEKSIBEL PILIH 3-5 MENU SENDIRI)
+// ==============================================================
+const WEBPOS_BOTTOM_BAR_STORAGE_KEY = "webpos_bottom_nav_menus";
+const WEBPOS_BOTTOM_BAR_DEFAULT = ["dashboard", "kasir", "produk", "riwayat", "setting"];
+const WEBPOS_BOTTOM_BAR_CATALOG = [
+  { key: "dashboard", label: "Dashboard", href: "index.html", icon: "fas fa-home", color: "#3b82f6", perm: "dashboard" },
+  { key: "kasir", label: "Kasir", href: "page-kasir.html", icon: "fas fa-cash-register", color: "#6366f1", perm: "kasir" },
+  { key: "produk", label: "Produk", href: "page-produk.html", icon: "fas fa-box", color: "#10b981", perm: "produk" },
+  { key: "riwayat", label: "Riwayat", href: "page-riwayat.html", icon: "fas fa-history", color: "#06b6d4", perm: "riwayat" },
+  { key: "kas", label: "Kas", href: "page-kas.html", icon: "fas fa-wallet", color: "#16a34a", perm: "kas" },
+  { key: "modal-harian", label: "Modal", href: "page-modal-harian.html", icon: "fas fa-coins", color: "#0d9488", perm: "kas" },
+  { key: "kas-masuk", label: "Kas Masuk", href: "page-kas-masuk.html", icon: "fas fa-arrow-down", color: "#22c55e", perm: "kas" },
+  { key: "kas-keluar", label: "Kas Keluar", href: "page-kas-keluar.html", icon: "fas fa-arrow-up", color: "#ef4444", perm: "kas" },
+  { key: "kas-shift", label: "Shift", href: "page-kas-shift.html", icon: "fas fa-clock", color: "#0284c7", perm: "kas" },
+  { key: "closing", label: "Closing", href: "page-closing.html", icon: "fas fa-door-closed", color: "#f59e0b", perm: "kas" },
+  { key: "topup", label: "Top Up", href: "page-kas-topup.html", icon: "fas fa-bolt", color: "#0ea5e9", perm: "kas", konterOnly: true },
+  { key: "tarik", label: "Tarik Tunai", href: "page-kas-tarik.html", icon: "fas fa-money-bill-wave", color: "#14b8a6", perm: "kas", konterOnly: true },
+  { key: "pembelian", label: "Restock", href: "page-pembelian.html", icon: "fas fa-shopping-cart", color: "#f97316", perm: "pembelian" },
+  { key: "hutang", label: "Hutang", href: "page-hutang.html", icon: "fas fa-hand-holding-usd", color: "#f43f5e", perm: "hutang" },
+  { key: "laporan", label: "Laporan", href: "page-laporan.html", icon: "fas fa-chart-line", color: "#8b5cf6", perm: "laporan" },
+  { key: "laporan-stok", label: "Lap. Stok", href: "page-laporan-stok.html", icon: "fas fa-boxes", color: "#d97706", perm: "laporan-stok" },
+  { key: "laporan-terlaris", label: "Terlaris", href: "page-laporan-terlaris.html", icon: "fas fa-crown", color: "#eab308", perm: "laporan-terlaris" },
+  { key: "telegram", label: "Telegram", href: "page-saldo-telegram.html", icon: "fab fa-telegram", color: "#229ed9", perm: "telegram", konterOnly: true },
+  { key: "pelanggan", label: "Pelanggan", href: "page-data-pelanggan.html", icon: "fas fa-users", color: "#ec4899", perm: "pelanggan" },
+  { key: "penggajian", label: "Gaji", href: "page-penggajian.html", icon: "fas fa-money-check-alt", color: "#059669", perm: "penggajian" },
+  { key: "pengguna", label: "Pengguna", href: "page-pengguna.html", icon: "fas fa-user-cog", color: "#4f46e5", perm: "pengguna" },
+  { key: "printer", label: "Printer", href: "page-printer.html", icon: "fas fa-print", color: "#7c3aed", perm: "printer" },
+  { key: "setting", label: "Setting", href: "page-setting.html", icon: "fas fa-sliders-h", color: "#64748b", perm: "setting" }
+];
+
+function getCustomBottomBarKeys() {
+  try {
+    const raw = localStorage.getItem(WEBPOS_BOTTOM_BAR_STORAGE_KEY);
+    if (!raw) return WEBPOS_BOTTOM_BAR_DEFAULT.slice();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return WEBPOS_BOTTOM_BAR_DEFAULT.slice();
+    const validMap = new Set(WEBPOS_BOTTOM_BAR_CATALOG.map(m => m.key));
+    const clean = [];
+    parsed.forEach(k => {
+      if (validMap.has(k) && !clean.includes(k) && clean.length < 5) clean.push(k);
+    });
+    return clean.length >= 3 ? clean : WEBPOS_BOTTOM_BAR_DEFAULT.slice();
+  } catch (e) {
+    return WEBPOS_BOTTOM_BAR_DEFAULT.slice();
+  }
+}
+
+function saveCustomBottomBarKeys(keys) {
+  const validMap = new Set(WEBPOS_BOTTOM_BAR_CATALOG.map(m => m.key));
+  const clean = [];
+  (Array.isArray(keys) ? keys : []).forEach(k => {
+    if (validMap.has(k) && !clean.includes(k) && clean.length < 5) clean.push(k);
+  });
+  const finalKeys = clean.length >= 3 ? clean : WEBPOS_BOTTOM_BAR_DEFAULT.slice();
+  try {
+    localStorage.setItem(WEBPOS_BOTTOM_BAR_STORAGE_KEY, JSON.stringify(finalKeys));
+  } catch (e) {}
+  applyCustomBottomBar();
+  applyGlobalTranslations();
+  applyMenuVisibility();
+  return finalKeys;
+}
+
+function applyCustomBottomBar() {
+  const nav = document.querySelector(".mobile-bar, .mobile-nav");
+  if (!nav) return;
+  const itemClass = nav.classList.contains("mobile-nav") ? "mobile-nav-item" : "mobile-bar-item";
+  const keys = getCustomBottomBarKeys();
+  const byKey = {};
+  WEBPOS_BOTTOM_BAR_CATALOG.forEach(m => { byKey[m.key] = m; });
+
+  const pathName = (window.location.pathname || "").split("/").pop() || "index.html";
+  const currentFile = pathName.toLowerCase();
+
+  nav.innerHTML = keys.map(k => {
+    const item = byKey[k];
+    if (!item) return "";
+    const isActive = (currentFile === item.href.toLowerCase()) || (currentFile === "" && item.href === "index.html");
+    return '<a href="' + item.href + '" class="' + itemClass + (isActive ? ' active' : '') + '" data-menu="' + item.perm + '" data-bnav-key="' + item.key + '"><i class="' + item.icon + '" style="color:' + item.color + ' !important;"></i><span>' + item.label + '</span></a>';
+  }).join("");
+}
+
 // Hubungkan ke window agar bisa dipanggil langsung dari setting
+window.WEBPOS_BOTTOM_BAR_CATALOG = WEBPOS_BOTTOM_BAR_CATALOG;
+window.WEBPOS_BOTTOM_BAR_DEFAULT = WEBPOS_BOTTOM_BAR_DEFAULT;
+window.getCustomBottomBarKeys = getCustomBottomBarKeys;
+window.saveCustomBottomBarKeys = saveCustomBottomBarKeys;
+window.applyCustomBottomBar = applyCustomBottomBar;
 window.applyGlobalTranslations = applyGlobalTranslations;
 
 // Jalankan otomatis saat halaman selesai dimuat (DOM ready)
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => {
+    applyCustomBottomBar();
     applyGlobalTranslations();
     applyMenuVisibility();
   });
 } else {
+  applyCustomBottomBar();
   applyGlobalTranslations();
   applyMenuVisibility();
 }
 
-// Jalankan ulang saat tab kembali aktif atau saat ganti bahasa di tab lain
-window.addEventListener("pageshow", applyGlobalTranslations);
+// Jalankan ulang saat tab kembali aktif atau saat ganti bahasa / bottom bar di tab lain
+window.addEventListener("pageshow", () => {
+  applyCustomBottomBar();
+  applyGlobalTranslations();
+});
 window.addEventListener("storage", (e) => {
   if (e.key === "webpos_language") applyGlobalTranslations();
+  if (e.key === WEBPOS_BOTTOM_BAR_STORAGE_KEY) {
+    applyCustomBottomBar();
+    applyGlobalTranslations();
+    applyMenuVisibility();
+  }
 });
-
