@@ -656,9 +656,15 @@
                 <i class="fas fa-cloud-upload-alt fa-2x" style="color: var(--primary); margin-bottom: 0.45rem;"></i>
                 <div style="font-weight: 700; color: var(--text-main); font-size: 0.86rem;">Pilih / Drop Screenshot Transaksi</div>
                 <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">Deteksi otomatis Token PLN, Transfer Bank &amp; E-Wallet.</div>
+                <div style="font-size: 0.7rem; color: var(--primary); font-weight: 600; margin-top: 5px;">
+                  <i class="fas fa-share-nodes"></i> Bisa langsung Bagikan dari DANA / BRImo / BCA ke APK WebPOS
+                </div>
                 <input type="file" id="ocrFileInput" accept="image/*" style="display: none;">
               </div>
-
+              <button type="button" class="btn btn-outline btn-sm" id="btnPasteOcr" style="width:100%; margin-top:0.5rem;">
+                <i class="fas fa-paste"></i> Tempel Gambar dari Clipboard
+              </button>
+              
               <div class="ocr-loading" id="ocrLoading">
                 <div class="spinner"></div>
                 <div style="font-size: 0.85rem; font-weight:700; color:var(--primary); margin-bottom: 0.5rem;" id="ocrProgressText">Membaca gambar...</div>
@@ -962,8 +968,96 @@
         await processImageFile(e.target.files[0]);
       }
     });
+
+    // Tempel gambar dari Clipboard (tombol + Ctrl+V)
+    document.getElementById('btnPasteOcr')?.addEventListener('click', async () => {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.read) {
+          showToast('Browser/APK belum mendukung tombol tempel otomatis, gunakan Bagikan dari DANA atau pilih Galeri', 'warning');
+          return;
+        }
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imgType = item.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            const ext = imgType.split('/')[1] || 'png';
+            const file = new File([blob], 'clipboard-struk.' + ext, { type: imgType });
+            await processImageFile(file);
+            return;
+          }
+        }
+        showToast('Tidak ada gambar screenshot di Clipboard', 'warning');
+      } catch (err) {
+        showToast('Gagal membaca Clipboard, silakan pilih dari Galeri atau Bagikan langsung', 'warning');
+      }
+    });
+
+    document.addEventListener('paste', async (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            await processImageFile(file);
+            return;
+          }
+        }
+      }
+    });
   });
 
+  // =========================================================================
+  // PENERIMA GAMBAR LANGSUNG DARI MENU "BAGIKAN" ANDROID (DANA / BRImo / DLL)
+  // =========================================================================
+  let isAuthReadyForShare = false;
+  let isProcessingSharedReceipt = false;
+
+  function base64ToReceiptFile(base64Raw, mimeType, fileName) {
+    const raw = String(base64Raw || '').trim();
+    const clean = raw.includes(',') ? raw.split(',')[1] : raw;
+    const mime = mimeType || 'image/jpeg';
+    const binary = atob(clean);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+    return new File([bytes], fileName || 'struk-bagikan.jpg', { type: mime });
+  }
+
+  window.receiveSharedReceipt = async function(base64Data, mimeType, fileName) {
+    if (!base64Data || isProcessingSharedReceipt) return;
+    isProcessingSharedReceipt = true;
+    try {
+      const file = base64ToReceiptFile(base64Data, mimeType, fileName);
+      document.getElementById('ocrLoading')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Bukti transaksi diterima dari Bagikan — memindai otomatis...', 'info');
+      await processImageFile(file);
+    } catch (err) {
+      console.error('Gagal memproses gambar dari Bagikan:', err);
+      showToast('Gagal membaca gambar dari Bagikan: ' + (err?.message || 'Error'), 'error');
+    } finally {
+      isProcessingSharedReceipt = false;
+    }
+  };
+
+  window.__checkSharedReceipt = async function() {
+    if (!isAuthReadyForShare || isProcessingSharedReceipt) return;
+    try {
+      if (window.AndroidShare && typeof window.AndroidShare.consumePendingReceipt === 'function') {
+        const rawJson = window.AndroidShare.consumePendingReceipt();
+        if (!rawJson) return;
+        const payload = JSON.parse(rawJson);
+        if (payload && payload.base64) {
+          await window.receiveSharedReceipt(payload.base64, payload.mime || 'image/jpeg', payload.name || 'struk-bagikan.jpg');
+        }
+      }
+    } catch (e) {
+      console.warn('Cek gambar Bagikan gagal:', e);
+    }
+  };
+  
   function updatePrinterStatusCard() {
     const box = document.getElementById('printerStatusBox');
     const titleEl = document.getElementById('printerStatusTitle');
@@ -1123,10 +1217,16 @@
             applyPrinterPermsUI();
           }
         } catch (e) {}
+        isAuthReadyForShare = true;
+        setTimeout(() => {
+          if (typeof window.__checkSharedReceipt === "function") {
+            window.__checkSharedReceipt();
+          }
+        }, 180);
       });
     }
   }
-
+  
   function canEditPrinterStoreHeader() {
     if (typeof RoleGuard !== "undefined" && typeof RoleGuard.hasPerm === "function") {
       return RoleGuard.hasPerm("tab_setting_toko", false, false);
