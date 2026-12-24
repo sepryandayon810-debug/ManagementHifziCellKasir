@@ -66,7 +66,8 @@
   var BIZ_DENIED_MENUS = {
     kuliner: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true, kasir_rekap: true },
     retail: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true, kasir_rekap: true },
-    jasa: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true, kasir_rekap: true }
+    jasa: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true, kasir_rekap: true },
+    apotek: { kas_topup: true, kas_tarik: true, telegram: true, kantor_agen: true, kasir_rekap: true }
   };
   var BIZ_DENIED_TABS = {
     kuliner: {
@@ -80,9 +81,13 @@
     jasa: {
       tab_kasir_reseller: true, tab_riwayat_reseller: true, tab_riwayat_topup: true,
       tab_printer_pln: true, tab_printer_transfer: true, tab_printer_ewallet: true
+    },
+    apotek: {
+      tab_riwayat_topup: true,
+      tab_printer_pln: true, tab_printer_transfer: true, tab_printer_ewallet: true
     }
   };
-
+  
   function ensureBusinessAdapterLoaded(biz) {
     if (!biz || biz === "konter") return;
     if (window.WebPOSBusinessAdapter && typeof window.WebPOSBusinessAdapter.apply === "function") {
