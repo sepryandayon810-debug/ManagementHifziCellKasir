@@ -967,6 +967,13 @@
           <input type="tel" class="form-control" id="newUserPhone" placeholder="0812xxxxxxxx (opsional)">
         </div>
       </div>
+      <div class="form-group" id="newUserLicenseWrap" style="display:none; margin-bottom:0.85rem;">
+        <label class="form-label" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:0.35rem;">No. SIPA / STRTTK <span style="font-weight:500; color:var(--text-muted);">(Opsional — Apotek)</span></label>
+        <div class="input-wrap">
+          <i class="fas fa-certificate field-icon"></i>
+          <input type="text" class="form-control" id="newUserLicenseNo" placeholder="Contoh: SIPA 503/012/2026 atau STRTTK...">
+        </div>
+      </div>
       <div class="form-group" style="margin-bottom:0.85rem;">
         <label class="form-label" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:0.35rem;">Password (min. 6 karakter)</label>
         <div class="input-wrap">
@@ -1027,6 +1034,13 @@
         <div class="input-wrap">
           <i class="fas fa-phone field-icon"></i>
           <input type="tel" class="form-control" id="editUserPhone" placeholder="0812xxxxxxxx">
+        </div>
+      </div>
+      <div class="form-group" id="editUserLicenseWrap" style="display:none; margin-bottom:0.85rem;">
+        <label class="form-label" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:0.35rem;">No. SIPA / STRTTK <span style="font-weight:500; color:var(--text-muted);">(Opsional — Apotek)</span></label>
+        <div class="input-wrap">
+          <i class="fas fa-certificate field-icon"></i>
+          <input type="text" class="form-control" id="editUserLicenseNo" placeholder="Contoh: SIPA 503/012/2026 atau STRTTK...">
         </div>
       </div>
       <div id="editRoleStatusWrap" style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
@@ -1399,7 +1413,50 @@
     }
   }
 
+  function isStoreApotek(storeId) {
+    const sid = getNormStoreId(storeId);
+    if (window.WebPOSStoreManager && typeof window.WebPOSStoreManager.getStoreBusinessType === "function") {
+      if (window.WebPOSStoreManager.getStoreBusinessType(sid) === "apotek") return true;
+    }
+    if (window.WebPOSTenant && typeof window.WebPOSTenant.isTenantMode === "function" && window.WebPOSTenant.isTenantMode()) {
+      const activeSid = getNormStoreId(window.WebPOSTenant.getActiveStoreId ? window.WebPOSTenant.getActiveStoreId() : "");
+      if (window.WebPOSTenant.getBusinessType && window.WebPOSTenant.getBusinessType() === "apotek") {
+        if (!storeId || sid === activeSid) return true;
+      }
+    }
+    return false;
+  }
+
+  function getRoleDisplayLabel(role, storeId) {
+    const r = String(role || "kasir").toLowerCase();
+    if (isStoreApotek(storeId)) {
+      if (r === "admin") return "Apoteker (APA)";
+      if (r === "kasir") return "TTK / Kasir";
+      if (r === "owner") return "Owner (PSA)";
+    }
+    if (r === "developer") return "Developer";
+    if (r === "owner") return "Owner";
+    if (r === "admin") return "Admin";
+    return "Kasir";
+  }
+
+  function syncApotekRoleFilterLabels() {
+    const sel = document.getElementById("userRoleFilter");
+    if (!sel) return;
+    const storeFilterVal = currentUserRole === "developer"
+      ? (document.getElementById("userStoreFilter")?.value || "")
+      : currentUserStoreId;
+    const useApotek = storeFilterVal ? isStoreApotek(storeFilterVal) : isStoreApotek(currentUserStoreId);
+    const map = useApotek
+      ? { kasir: "TTK / Kasir", admin: "Apoteker (APA)", owner: "Owner (PSA)", developer: "Developer" }
+      : { kasir: "Kasir", admin: "Admin", owner: "Owner", developer: "Developer" };
+    Array.from(sel.options).forEach(opt => {
+      if (opt.value && map[opt.value]) opt.textContent = map[opt.value];
+    });
+  }
+
   function renderTable() {
+    syncApotekRoleFilterLabels();
     const tbody = document.getElementById("userTableBody");
     const q = (document.getElementById("userSearchInput")?.value || "").trim().toLowerCase();
     const roleFilter = (document.getElementById("userRoleFilter")?.value || "").trim().toLowerCase();
@@ -1414,10 +1471,11 @@
       if (storeFilter && getNormStoreId(u.storeId) !== storeFilter) return false;
       if (!q) return true;
       const phone = String(u.phone || u.noHp || u.no_hp || u.hp || u.whatsapp || "").toLowerCase();
-      const hay = [u.name || "", u.username || "", u.email || "", phone, r].join(" ").toLowerCase();
+      const lic = String(u.licenseNo || "").toLowerCase();
+      const roleLbl = getRoleDisplayLabel(r, u.storeId).toLowerCase();
+      const hay = [u.name || "", u.username || "", u.email || "", phone, lic, r, roleLbl].join(" ").toLowerCase();
       return hay.includes(q);
     });
-
     const countEl = document.getElementById("userSearchCount");
     if (countEl) {
       countEl.textContent = (q || roleFilter)
@@ -1484,6 +1542,8 @@
       const safePhoneHtml = rawPhone ? escHtml(rawPhone) : "";
       const safeLabelJs = escJs(u.name || u.email || "Staf");
       const safeRoleClass = escHtml(role.replace(/[^a-z0-9_-]/g, ""));
+      const roleDisplayHtml = escHtml(getRoleDisplayLabel(role, u.storeId).toUpperCase());
+      const safeLicenseHtml = u.licenseNo ? escHtml(u.licenseNo) : "";
       const initials = escHtml(getInitials(u.name || u.username || u.email));
       const storeLabel = (currentUserRole === "developer" && window.WebPOSStoreManager)
         ? escHtml(window.WebPOSStoreManager.getStoreDisplayName(u.storeId))
@@ -1508,7 +1568,8 @@
           </td>
           <td class="col-role">
             <div class="user-role-wrap">
-              <span class="role-tag role-${safeRoleClass}">${escHtml(role.toUpperCase())}</span>
+              <span class="role-tag role-${safeRoleClass}">${roleDisplayHtml}</span>
+              ${safeLicenseHtml ? `<div class="user-store-sub" title="No. SIPA / STRTTK: ${safeLicenseHtml}"><i class="fas fa-certificate"></i> ${safeLicenseHtml}</div>` : ""}
               ${storeLabel ? `<div class="user-store-sub" title="${storeLabel}"><i class="fas fa-store"></i> ${storeLabel}</div>` : ""}
             </div>
           </td>
@@ -1655,15 +1716,17 @@
 
   window.openRoleModal = function(uid, name, currentRole) {
     if (currentUserRole !== "developer" && currentUserRole !== "owner") return;
+    const targetUser = allUsers.find(x => x.id === uid);
+    const targetStore = targetUser ? targetUser.storeId : currentUserStoreId;
     const sel = document.getElementById("newRoleSelect");
     const allowed = currentUserRole === "developer" ? ["kasir", "admin", "owner", "developer"] : ["kasir", "admin", "owner"];
-    sel.innerHTML = allowed.map(r => `<option value="${r}">${r.charAt(0).toUpperCase() + r.slice(1)}</option>`).join("");
+    sel.innerHTML = allowed.map(r => `<option value="${r}">${getRoleDisplayLabel(r, targetStore)}</option>`).join("");
     document.getElementById("targetRoleUserId").value = uid;
     document.getElementById("targetRoleUserName").textContent = name;
     sel.value = allowed.includes(currentRole) ? currentRole : "kasir";
     document.getElementById("modalEditRole").classList.add("active");
   };
-
+  
   window.closeRoleModal = function() {
     document.getElementById("modalEditRole").classList.remove("active");
   };
@@ -2054,9 +2117,14 @@
       allowedRoles = ["kasir"];
     }
     if (!allowedRoles.includes(targetRole)) allowedRoles.push(targetRole);
-    roleSelect.innerHTML = allowedRoles.map(r =>
-      `<option value="${r}">${r.charAt(0).toUpperCase() + r.slice(1)}</option>`
-    ).join("");
+    const fillEditRoleLabels = (sidForRole) => {
+      const prevVal = roleSelect.value || targetRole;
+      roleSelect.innerHTML = allowedRoles.map(r =>
+        `<option value="${r}">${getRoleDisplayLabel(r, sidForRole)}</option>`
+      ).join("");
+      roleSelect.value = allowedRoles.includes(prevVal) ? prevVal : targetRole;
+    };
+    fillEditRoleLabels(u.storeId);
 
     document.getElementById("editUserId").value = uid;
     document.getElementById("editUserName").value = u.name || "";
@@ -2066,6 +2134,8 @@
     emailInput.readOnly = isKasirMode;
     emailInput.style.opacity = isKasirMode ? "0.7" : "1";
     document.getElementById("editUserPhone").value = u.phone || u.noHp || u.no_hp || u.hp || u.whatsapp || "";
+    const editLicInput = document.getElementById("editUserLicenseNo");
+    if (editLicInput) editLicInput.value = u.licenseNo || "";
     const statusSelect = document.getElementById("editUserStatus");
     if (statusSelect) {
       statusSelect.value = (u.status || "active").toLowerCase() === "active" ? "active" : "pending";
@@ -2082,6 +2152,18 @@
       window.WebPOSStoreManager.prepareEditModal(u, isSelf);
     }
 
+    const syncEditApotekUI = () => {
+      const pickedSid = (currentUserRole === "developer" && document.getElementById("editUserStoreId"))
+        ? document.getElementById("editUserStoreId").value
+        : u.storeId;
+      const licWrap = document.getElementById("editUserLicenseWrap");
+      if (licWrap) licWrap.style.display = (isStoreApotek(pickedSid) || !!u.licenseNo) ? "block" : "none";
+      fillEditRoleLabels(pickedSid);
+    };
+    syncEditApotekUI();
+    const editStoreSel = document.getElementById("editUserStoreId");
+    if (editStoreSel) editStoreSel.onchange = syncEditApotekUI;
+    
     const perms = u.permissions || {};
     renderPermCheckboxes(targetRole, perms);
     const searchEl = document.getElementById("permSearchInput");
@@ -2106,6 +2188,7 @@
     const username = document.getElementById("editUserUsername").value.trim().toLowerCase().replace(/\s+/g, "");
     const email = document.getElementById("editUserEmail").value.trim();
     const phone = (document.getElementById("editUserPhone")?.value || "").trim();
+    const licenseNo = (document.getElementById("editUserLicenseNo")?.value || "").trim();
     const userStatus = document.getElementById("editUserStatus")?.value || "active";
     const role = document.getElementById("editUserRole").value;
     const user = allUsers.find(x => x.id === uid);
@@ -2145,6 +2228,7 @@
           username: username,
           phone: phone,
           noHp: phone,
+          licenseNo: licenseNo,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         };
       } else {
@@ -2154,10 +2238,12 @@
           username: username,
           phone: phone,
           noHp: phone,
+          licenseNo: licenseNo,
           role: role,
           permissions: permissions,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         };
+        
         if (userStatus === "active" || userStatus === "pending") {
           data.status = userStatus;
         }
@@ -2232,17 +2318,32 @@
   } else if (currentUserRole === "admin") {
     allowedRoles = ["kasir"];
   }
-  allowedRoles.forEach(r => {
-    const opt = document.createElement("option");
-    opt.value = r;
-    opt.textContent = r.charAt(0).toUpperCase() + r.slice(1);
-    roleSelect.appendChild(opt);
-  });
   if (window.WebPOSStoreManager) {
     window.WebPOSStoreManager.prepareCreateModal(preselectStoreId);
   }
-  ["newUserName","newUserUsername","newUserEmail","newUserPhone","newUserPassword"].forEach(id => {
-    document.getElementById(id).value = "";
+  const syncCreateApotekUI = () => {
+    const pickedSid = (currentUserRole === "developer" && document.getElementById("newUserStoreId"))
+      ? document.getElementById("newUserStoreId").value
+      : (preselectStoreId || currentUserStoreId);
+    const prevRole = roleSelect.value || "kasir";
+    roleSelect.innerHTML = "";
+    allowedRoles.forEach(r => {
+      const opt = document.createElement("option");
+      opt.value = r;
+      opt.textContent = getRoleDisplayLabel(r, pickedSid);
+      roleSelect.appendChild(opt);
+    });
+    if (allowedRoles.includes(prevRole)) roleSelect.value = prevRole;
+    const licWrap = document.getElementById("newUserLicenseWrap");
+    if (licWrap) licWrap.style.display = isStoreApotek(pickedSid) ? "block" : "none";
+  };
+  syncCreateApotekUI();
+  const createStoreSel = document.getElementById("newUserStoreId");
+  if (createStoreSel) createStoreSel.onchange = syncCreateApotekUI;
+
+  ["newUserName","newUserUsername","newUserEmail","newUserPhone","newUserLicenseNo","newUserPassword"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
   });
   document.getElementById("modalCreateUser").classList.add("active");
 };
@@ -2256,6 +2357,7 @@ window.saveNewUser = async function() {
   const username = document.getElementById("newUserUsername").value.trim();
   const email = document.getElementById("newUserEmail").value.trim();
   const phone = (document.getElementById("newUserPhone")?.value || "").trim();
+  const licenseNo = (document.getElementById("newUserLicenseNo")?.value || "").trim();
   const password = document.getElementById("newUserPassword").value.trim();
   const role = document.getElementById("newUserRole").value;
 
@@ -2336,6 +2438,7 @@ window.saveNewUser = async function() {
       email: email,
       phone: phone,
       noHp: phone,
+      licenseNo: licenseNo,
       role: role,
       status: "active",
       permissions: {}, // Hak akses menu default
