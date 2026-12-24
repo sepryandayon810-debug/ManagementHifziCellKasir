@@ -31,7 +31,7 @@ if (!window.firebaseConfigInitialized) {
     var KEY_DEV_BIZ_TYPE = "webpos_dev_view_business_type";
     var KEY_DEV_STORE_NAME = "webpos_dev_view_store_name";
     var GLOBAL_COLS = { users: 1, stores: 1, app_meta: 1, system_config: 1, _wpos: 1 };
-    var VALID_BIZ = { konter: 1, kuliner: 1, retail: 1, jasa: 1 };
+    var VALID_BIZ = { konter: 1, kuliner: 1, retail: 1, jasa: 1, apotek: 1 };
 
     function sanitizeStoreId(val) {
       var s = String(val || "").trim();
