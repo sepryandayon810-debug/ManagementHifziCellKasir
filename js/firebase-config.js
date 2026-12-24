@@ -1172,7 +1172,19 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
     print: '<svg class="nav-3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="16" x2="42" y2="36" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#94A3B8"/><stop offset="55%" stop-color="#475569"/><stop offset="100%" stop-color="#1E293B"/></linearGradient></defs><rect x="13" y="6" width="22" height="12" rx="2.5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/><rect x="6" y="16" width="36" height="18" rx="5.5" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="35.5" cy="22.5" r="2.2" fill="#4ADE80"/><rect x="13" y="27" width="22" height="15" rx="2.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/><rect x="17" y="31.5" width="14" height="2.2" rx="1.1" fill="#3B82F6"/><rect x="17" y="36" width="10" height="2.2" rx="1.1" fill="#94A3B8"/></svg>',
 
-    trash: '<svg class="nav-3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="9" y1="13" x2="39" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDA4AF"/><stop offset="50%" stop-color="#F43F5E"/><stop offset="100%" stop-color="#BE123C"/></linearGradient></defs><rect x="17" y="6" width="14" height="5" rx="2.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.3"/><rect x="8" y="10" width="32" height="5.5" rx="2.7" fill="#FB7185" stroke="#FFFFFF" stroke-width="1.3"/><path d="M11 16H37L34.8 39.2C34.6 41.3 32.8 43 30.6 43H17.4C15.2 43 13.4 41.3 13.2 39.2L11 16Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.4"/><path d="M19 22V36.5M24 22V36.5M29 22V36.5" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2.4" stroke-linecap="round"/></svg>'
+    trash: '<svg class="nav-3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="9" y1="13" x2="39" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDA4AF"/><stop offset="50%" stop-color="#F43F5E"/><stop offset="100%" stop-color="#BE123C"/></linearGradient></defs><rect x="17" y="6" width="14" height="5" rx="2.5" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.3"/><rect x="8" y="10" width="32" height="5.5" rx="2.7" fill="#FB7185" stroke="#FFFFFF" stroke-width="1.3"/><path d="M11 16H37L34.8 39.2C34.6 41.3 32.8 43 30.6 43H17.4C15.2 43 13.4 41.3 13.2 39.2L11 16Z" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.4"/><path d="M19 22V36.5M24 22V36.5M29 22V36.5" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2.4" stroke-linecap="round"/></svg>',
+
+    coins: '<svg class="nav-3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="8" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FEF08A"/><stop offset="55%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs><ellipse cx="20" cy="34" rx="13" ry="6" fill="#B45309" stroke="#FFFFFF" stroke-width="1.3"/><ellipse cx="20" cy="27" rx="13" ry="6" fill="#D97706" stroke="#FFFFFF" stroke-width="1.3"/><ellipse cx="20" cy="20" rx="13" ry="6" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.4"/><circle cx="33" cy="31" r="9.5" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><path d="M33 26.5V35.5M30.5 29C30.5 27.9 31.6 27.3 33 27.3C34.4 27.3 35.5 27.9 35.5 29C35.5 30.1 34.4 30.5 33 30.8C31.6 31.1 30.5 31.5 30.5 32.7C30.5 33.8 31.6 34.4 33 34.4C34.4 34.4 35.5 33.8 35.5 32.7" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>',
+
+    cashin: '<svg class="nav-3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6EE7B7"/><stop offset="55%" stop-color="#10B981"/><stop offset="100%" stop-color="#047857"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.6"/><path d="M24 13V33M16.5 25.5L24 33.5L31.5 25.5" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+
+    cashout: '<svg class="nav-3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDA4AF"/><stop offset="55%" stop-color="#EF4444"/><stop offset="100%" stop-color="#B91C1C"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.6"/><path d="M24 35V15M16.5 22.5L24 14.5L31.5 22.5" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+
+    closing: '<svg class="nav-3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="8" y1="6" x2="40" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDE68A"/><stop offset="55%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs><rect x="10" y="6" width="28" height="36" rx="5.5" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="31" cy="24" r="2.8" fill="#FFFFFF"/><rect x="6" y="39" width="36" height="4" rx="2" fill="#78350F"/></svg>',
+
+    bolt: '<svg class="nav-3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="8" y1="6" x2="40" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="55%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#0369A1"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.6"/><path d="M26 10L15 26H23.5L21.5 38L33 22H24.5L26 10Z" fill="#FEF08A" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+
+    tarik: '<svg class="nav-3d-svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="__ID__a" x1="6" y1="10" x2="42" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#5EEAD4"/><stop offset="55%" stop-color="#14B8A6"/><stop offset="100%" stop-color="#0F766E"/></linearGradient></defs><rect x="5" y="11" width="38" height="26" rx="6" fill="url(#__ID__a)" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="24" cy="24" r="6.5" fill="#FEF08A" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="12" cy="18" r="2.2" fill="#FFFFFF" fill-opacity="0.8"/><circle cx="36" cy="30" r="2.2" fill="#FFFFFF" fill-opacity="0.8"/></svg>'
   };
 
   function resolveIconKey(el) {
@@ -1186,17 +1198,23 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (cls.indexOf('fa-calculator') !== -1 || cls.indexOf('fa-cash-register') !== -1) return 'calculator';
     if (cls.indexOf('fa-boxes') !== -1) return 'boxes';
     if (cls.indexOf('fa-box') !== -1) return 'box';
-    if (cls.indexOf('fa-history') !== -1) return 'history';
+    if (cls.indexOf('fa-history') !== -1 || cls.indexOf('fa-clock') !== -1) return 'history';
     if (cls.indexOf('fa-wallet') !== -1) return 'wallet';
+    if (cls.indexOf('fa-coins') !== -1) return 'coins';
+    if (cls.indexOf('fa-arrow-down') !== -1) return 'cashin';
+    if (cls.indexOf('fa-arrow-up') !== -1) return 'cashout';
+    if (cls.indexOf('fa-door-closed') !== -1) return 'closing';
+    if (cls.indexOf('fa-bolt') !== -1) return 'bolt';
+    if (cls.indexOf('fa-money-bill-wave') !== -1) return 'tarik';
     if (cls.indexOf('fa-shopping-cart') !== -1) return 'cart';
     if (cls.indexOf('fa-hand-holding-usd') !== -1) return 'debt';
-    if (cls.indexOf('fa-chart-bar') !== -1) return 'chart';
+    if (cls.indexOf('fa-chart-bar') !== -1 || cls.indexOf('fa-chart-line') !== -1) return 'chart';
     if (cls.indexOf('fa-crown') !== -1) return 'crown';
     if (cls.indexOf('fa-telegram') !== -1) return 'telegram';
     if (cls.indexOf('fa-user-cog') !== -1) return 'usercog';
     if (cls.indexOf('fa-users') !== -1) return 'users';
     if (cls.indexOf('fa-money-check-alt') !== -1) return 'payroll';
-    if (cls.indexOf('fa-cog') !== -1) return 'cog';
+    if (cls.indexOf('fa-cog') !== -1 || cls.indexOf('fa-sliders-h') !== -1 || cls.indexOf('fa-gear') !== -1) return 'cog';
     if (cls.indexOf('fa-cloud-upload-alt') !== -1) return 'cloud';
     if (cls.indexOf('fa-print') !== -1) return 'print';
     if (cls.indexOf('fa-trash-alt') !== -1) return 'trash';
@@ -1212,8 +1230,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         'aside .nav-link .nav-3d-svg,aside .nav-dropdown-toggle .nav-3d-svg{width:20px;height:20px;}',
         'aside .nav-link:hover .nav-3d-svg,aside .nav-dropdown-toggle:hover .nav-3d-svg{transform:scale(1.1);}',
         'aside .nav-link.active .nav-3d-svg{transform:scale(1.06);}',
-        '.mobile-bar a .nav-3d-svg,.mobile-nav a .nav-3d-svg{width:22px;height:22px;margin-bottom:2px;}',
-        '.mobile-bar a.active .nav-3d-svg,.mobile-nav a.active .nav-3d-svg{transform:translateY(-2px) scale(1.1);}'
+        '.mobile-bar a .nav-3d-svg,.mobile-nav a .nav-3d-svg{width:23px;height:23px;margin-bottom:1px;}',
+        '.mobile-bar a.active .nav-3d-svg,.mobile-nav a.active .nav-3d-svg{transform:translateY(-2px) scale(1.1);}',
+        '.bnav-pick-card .nav-3d-svg{width:24px;height:24px;}'
       ].join('\n');
       document.head.appendChild(st);
     }
@@ -1223,7 +1242,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       'aside .nav-link > i:not(.dropdown-arrow),' +
       'aside .nav-dropdown-toggle > i:not(.dropdown-arrow),' +
       '.mobile-bar a > i,' +
-      '.mobile-nav a > i'
+      '.mobile-nav a > i,' +
+      '.bnav-pick-card > i'
     );
 
     for (var i = 0; i < targets.length; i++) {
@@ -1244,6 +1264,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     }
     window.__webpos3dNavSeq = seq;
   }
+
+  window.apply3DNavIcons = apply3DNavIcons;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', apply3DNavIcons);
