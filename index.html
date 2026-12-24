@@ -1447,7 +1447,10 @@
 
         <div class="card top-prod-card" id="cardTopProducts">
           <div class="card-header">
-            <h3 class="card-title"><i class="fas fa-trophy" style="color:var(--warning);"></i> <span id="topProductsTitle">Produk Terlaris 7 Hari</span></h3>
+            <div style="min-width:0;">
+              <h3 class="card-title"><i class="fas fa-trophy" style="color:var(--warning);"></i> <span id="topProductsTitle">Produk Terlaris 7 Hari</span></h3>
+              <div id="topProductsRange" style="font-size:0.72rem; font-weight:600; color:var(--text-muted); margin-top:0.16rem; padding-left:1.9rem; font-variant-numeric:tabular-nums;"></div>
+            </div>
             <a href="page-laporan-terlaris.html" class="top-prod-more">Detail <i class="fas fa-chevron-right" style="font-size:0.68rem;"></i></a>
           </div>
           <div class="card-body">
@@ -3254,21 +3257,24 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     const listEl = document.getElementById("topProductsList");
     const footerEl = document.getElementById("topProductsFooter");
     const titleEl = document.getElementById("topProductsTitle");
+    const rangeEl = document.getElementById("topProductsRange");
     if (!listEl) return;
 
-    const todayStr = getTodayString();
-    const fmtShort = (d) => {
+    const monthsId = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const fmtIdDate = (d, withYear) => {
       const p = String(d || "").split("-");
-      return p.length === 3 ? (p[2] + "/" + p[1]) : d;
+      if (p.length !== 3) return String(d || "");
+      const day = parseInt(p[2], 10);
+      const mon = monthsId[(parseInt(p[1], 10) || 1) - 1] || p[1];
+      return day + " " + mon + (withYear ? (" " + p[0]) : "");
     };
     if (titleEl) {
-      if (!endDate || endDate === todayStr) {
-        titleEl.textContent = "Produk Terlaris 7 Hari";
-      } else {
-        titleEl.textContent = "Terlaris (" + fmtShort(startDate) + "–" + fmtShort(endDate) + ")";
-      }
+      titleEl.textContent = "Produk Terlaris 7 Hari";
     }
-
+    if (rangeEl && startDate && endDate) {
+      const sameYear = String(startDate).slice(0, 4) === String(endDate).slice(0, 4);
+      rangeEl.textContent = "Periode " + fmtIdDate(startDate, !sameYear) + " – " + fmtIdDate(endDate, true);
+    }
     const isBoss = currentUserRole === "owner" || currentUserRole === "developer";
     const isAdmin = currentUserRole === "admin";
     const activeUid = (activeUser && activeUser.uid) ? activeUser.uid : (auth.currentUser ? auth.currentUser.uid : "");
