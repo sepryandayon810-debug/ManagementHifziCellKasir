@@ -1519,7 +1519,7 @@ const WEBPOS_BOTTOM_BAR_CATALOG = [
   { key: "penggajian", label: "Gaji", href: "page-penggajian.html", icon: "fas fa-money-check-alt", color: "#059669", perm: "penggajian" },
   { key: "pengguna", label: "Pengguna", href: "page-pengguna.html", icon: "fas fa-user-cog", color: "#4f46e5", perm: "pengguna" },
   { key: "printer", label: "Printer", href: "page-printer.html", icon: "fas fa-print", color: "#7c3aed", perm: "printer" },
-  { key: "setting", label: "Setting", href: "page-setting.html", icon: "fas fa-sliders-h", color: "#64748b", perm: "setting" }
+  { key: "setting", label: "Setting", href: "page-setting.html", icon: "fas fa-cog", color: "#64748b", perm: "setting" }
 ];
 
 function getCustomBottomBarKeys() {
@@ -1572,6 +1572,12 @@ function applyCustomBottomBar() {
     const isActive = (currentFile === item.href.toLowerCase()) || (currentFile === "" && item.href === "index.html");
     return '<a href="' + item.href + '" class="' + itemClass + (isActive ? ' active' : '') + '" data-menu="' + item.perm + '" data-bnav-key="' + item.key + '"><i class="' + item.icon + '" style="color:' + item.color + ' !important;"></i><span>' + item.label + '</span></a>';
   }).join("");
+
+  // Kembalikan ikon 3D SVG pada Bottom Bar & kartu pilihan Pengaturan
+  if (typeof window.apply3DNavIcons === "function") {
+    window.apply3DNavIcons();
+    setTimeout(window.apply3DNavIcons, 0);
+  }
 }
 
 // Hubungkan ke window agar bisa dipanggil langsung dari setting
