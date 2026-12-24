@@ -49,6 +49,20 @@
     return sid;
   }
 
+  function getStoreBusinessType(storeId) {
+    var sid = normalizeStoreId(storeId);
+    if (sid === "legacy_root") return "konter";
+    for (var i = 0; i < allStores.length; i++) {
+      if (allStores[i].id === sid) return String(allStores[i].businessType || "konter").toLowerCase();
+    }
+    if (window.WebPOSTenant && typeof window.WebPOSTenant.getActiveStoreId === "function") {
+      if (window.WebPOSTenant.getActiveStoreId() === sid && typeof window.WebPOSTenant.getBusinessType === "function") {
+        return String(window.WebPOSTenant.getBusinessType() || "konter").toLowerCase();
+      }
+    }
+    return "konter";
+  }
+
   function isDev() {
     return !!(ctx && typeof ctx.getCurrentUserRole === "function" && ctx.getCurrentUserRole() === "developer");
   }
@@ -740,6 +754,7 @@
     prepareEditModal: prepareEditModal,
     normalizeStoreId: normalizeStoreId,
     getStoreDisplayName: getStoreDisplayName,
+    getStoreBusinessType: getStoreBusinessType,
     getBizLabel: getBizLabel
   };
 })();
