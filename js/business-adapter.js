@@ -19,7 +19,8 @@
       prodNamePlaceholder: "Contoh: Nasi Goreng Spesial / Es Teh Manis",
       unlimitedLabel: "Menu Selalu Tersedia / Made-to-Order (tanpa batas stok)",
       hideReseller: true,
-      renameResellerToGrosir: false
+      renameResellerToGrosir: false,
+      showHppCalc: true
     },
     jasa: {
       label: "Usaha Jasa",
@@ -49,7 +50,8 @@
       prodNamePlaceholder: "Contoh: Beras 5kg / Kaos Polos L",
       unlimitedLabel: "Stok Tanpa Batas (untuk barang/jasa tanpa hitung stok)",
       hideReseller: false,
-      renameResellerToGrosir: true
+      renameResellerToGrosir: true,
+      showHppCalc: true
     },
     apotek: {
       label: "Apotek / Farmasi",
@@ -399,12 +401,12 @@
       });
     }
 
-    if (preset.showApotekCalc) {
-      mountApotekHppCalculator();
+    if (preset.showApotekCalc || preset.showHppCalc) {
+      mountApotekHppCalculator(!!preset.showApotekCalc);
     }
   }
 
-  function mountApotekHppCalculator() {
+  function mountApotekHppCalculator(isApotek) {
     if (document.getElementById("wposApotekCalcBox")) return;
     var costInput = document.getElementById("produkCost");
     if (!costInput) return;
@@ -435,25 +437,25 @@
     box.className = "wpos-apt-calc";
     box.innerHTML =
       '<div class="wpos-apt-head" id="wposAptToggle">' +
-        '<span><i class="fas fa-calculator"></i> Kalkulator HPP &amp; Harga Jual Obat (Box &rarr; Ecer)</span>' +
+        '<span><i class="fas fa-calculator"></i> ' + (isApotek ? 'Kalkulator HPP &amp; Harga Jual Obat (Box &rarr; Ecer)' : 'Kalkulator HPP &amp; Harga Jual (Dus/Pack &rarr; Ecer)') + '</span>' +
         '<i class="fas fa-chevron-down" id="wposAptChev"></i>' +
       '</div>' +
       '<div class="wpos-apt-body" id="wposAptBody">' +
         '<div class="wpos-apt-grid">' +
-          '<div><label class="wpos-apt-lbl">Harga Beli 1 Box (Rp)</label><input type="number" class="wpos-apt-in" id="aptBoxPrice" placeholder="50000" min="0"></div>' +
-          '<div><label class="wpos-apt-lbl">Isi per Box (Strip/Tab)</label><input type="number" class="wpos-apt-in" id="aptBoxQty" value="10" min="1"></div>' +
-          '<div><label class="wpos-apt-lbl">Diskon PBF (%)</label><input type="number" class="wpos-apt-in" id="aptDiscPct" value="0" min="0" max="90"></div>' +
+          '<div><label class="wpos-apt-lbl">' + (isApotek ? 'Harga Beli 1 Box (Rp)' : 'Harga Beli 1 Dus/Pack (Rp)') + '</label><input type="number" class="wpos-apt-in" id="aptBoxPrice" placeholder="50000" min="0"></div>' +
+          '<div><label class="wpos-apt-lbl">' + (isApotek ? 'Isi per Box (Strip/Tab)' : 'Isi per Dus/Pack (Pcs)') + '</label><input type="number" class="wpos-apt-in" id="aptBoxQty" value="10" min="1"></div>' +
+          '<div><label class="wpos-apt-lbl">' + (isApotek ? 'Diskon PBF (%)' : 'Diskon Supplier (%)') + '</label><input type="number" class="wpos-apt-in" id="aptDiscPct" value="0" min="0" max="90"></div>' +
           '<div><label class="wpos-apt-lbl">Target Margin (%)</label><input type="number" class="wpos-apt-in" id="aptMarginPct" value="25" min="0" max="300"></div>' +
         '</div>' +
         '<label style="display:flex;align-items:center;gap:6px;font-size:0.73rem;font-weight:600;margin-bottom:0.45rem;cursor:pointer;">' +
-          '<input type="checkbox" id="aptUsePpn" checked> Tambah PPN 11% (Faktur PBF)' +
+          '<input type="checkbox" id="aptUsePpn"' + (isApotek ? ' checked' : '') + '> Tambah PPN 11% (opsional)' +
         '</label>' +
         '<div class="wpos-apt-presets">' +
-          '<button type="button" class="wpos-apt-chip" data-margin="20">Generik/Keras 20%</button>' +
-          '<button type="button" class="wpos-apt-chip" data-margin="25">Obat Bebas 25%</button>' +
-          '<button type="button" class="wpos-apt-chip" data-margin="30">Vitamin/Alkes 30%</button>' +
+          '<button type="button" class="wpos-apt-chip" data-margin="20">' + (isApotek ? 'Generik/Keras 20%' : 'Margin 20%') + '</button>' +
+          '<button type="button" class="wpos-apt-chip" data-margin="25">' + (isApotek ? 'Obat Bebas 25%' : 'Margin 25%') + '</button>' +
+          '<button type="button" class="wpos-apt-chip" data-margin="30">' + (isApotek ? 'Vitamin/Alkes 30%' : 'Margin 30%') + '</button>' +
         '</div>' +
-        '<div class="wpos-apt-res" id="wposAptResult">Masukkan Harga Beli 1 Box untuk menghitung HPP &amp; harga jual eceran otomatis.</div>' +
+        '<div class="wpos-apt-res" id="wposAptResult">Masukkan Harga Beli untuk menghitung HPP &amp; harga jual eceran otomatis.</div>' +
         '<button type="button" class="wpos-apt-apply" id="wposAptApply"><i class="fas fa-check"></i> Terapkan ke Harga Beli &amp; Harga Jual</button>' +
       '</div>';
 
