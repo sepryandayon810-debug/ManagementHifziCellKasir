@@ -50,6 +50,24 @@
       unlimitedLabel: "Stok Tanpa Batas (untuk barang/jasa tanpa hitung stok)",
       hideReseller: false,
       renameResellerToGrosir: true
+    },
+    apotek: {
+      label: "Apotek / Farmasi",
+      orderTitle: "Pelayanan & Etiket Obat",
+      orderIcon: "fa-pills",
+      modes: [
+        { value: "Umum/OTC", label: "Umum" },
+        { value: "Resep", label: "Resep Dokter" },
+        { value: "Racikan", label: "Racikan" }
+      ],
+      refPlaceholder: "Nama Pasien / Dokter (opsional)",
+      notePlaceholder: "Aturan pakai (cth: 3x1 sesudah makan)...",
+      searchPlaceholder: "Cari nama obat, zat aktif, atau scan barcode...",
+      prodNamePlaceholder: "Contoh: Paracetamol 500mg Strip 10 Tab (ED 12/2027)",
+      unlimitedLabel: "Layanan / Jasa Farmasi Tanpa Batas Stok (cth: Cek Tensi / Gula)",
+      hideReseller: false,
+      renameResellerToGrosir: true,
+      showApotekCalc: true
     }
   };
 
@@ -380,6 +398,129 @@
         }
       });
     }
+
+    if (preset.showApotekCalc) {
+      mountApotekHppCalculator();
+    }
+  }
+
+  function mountApotekHppCalculator() {
+    if (document.getElementById("wposApotekCalcBox")) return;
+    var costInput = document.getElementById("produkCost");
+    if (!costInput) return;
+    var priceRow = costInput.closest(".form-row");
+    if (!priceRow || !priceRow.parentElement) return;
+
+    if (!document.getElementById("wposApotekCalcStyle")) {
+      var st = document.createElement("style");
+      st.id = "wposApotekCalcStyle";
+      st.textContent =
+        ".wpos-apt-calc{margin-bottom:0.9rem;padding:0.75rem;border-radius:10px;background:var(--bg-subtle,#f8fafc);border:1px solid var(--border,#e2e8f0);}" +
+        ".wpos-apt-head{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;cursor:pointer;font-size:0.78rem;font-weight:800;color:var(--primary,#4f46e5);user-select:none;}" +
+        ".wpos-apt-body{margin-top:0.65rem;display:none;}" +
+        ".wpos-apt-body.open{display:block;}" +
+        ".wpos-apt-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;margin-bottom:0.5rem;}" +
+        ".wpos-apt-lbl{display:block;font-size:0.69rem;font-weight:700;color:var(--text-muted,#64748b);margin-bottom:2px;}" +
+        ".wpos-apt-in{width:100%;box-sizing:border-box;padding:0.4rem 0.55rem;border-radius:7px;border:1px solid var(--border,#cbd5e1);background:var(--bg-surface,#fff);color:var(--text-main,#0f172a);font-size:0.78rem;font-family:inherit;}" +
+        ".wpos-apt-presets{display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.55rem;}" +
+        ".wpos-apt-chip{padding:0.25rem 0.5rem;border-radius:6px;border:1px solid var(--border,#cbd5e1);background:var(--bg-surface,#fff);color:var(--text-main,#0f172a);font-size:0.69rem;font-weight:700;cursor:pointer;}" +
+        ".wpos-apt-chip:hover{border-color:var(--primary,#4f46e5);color:var(--primary,#4f46e5);}" +
+        ".wpos-apt-res{padding:0.55rem 0.65rem;border-radius:8px;background:var(--bg-surface,#fff);border:1px dashed var(--primary,#4f46e5);font-size:0.75rem;line-height:1.5;color:var(--text-main,#0f172a);margin-bottom:0.55rem;}" +
+        ".wpos-apt-apply{width:100%;padding:0.48rem 0.7rem;border-radius:8px;border:none;background:var(--primary,#4f46e5);color:#fff;font-size:0.76rem;font-weight:700;cursor:pointer;}";
+      (document.head || document.documentElement).appendChild(st);
+    }
+
+    var box = document.createElement("div");
+    box.id = "wposApotekCalcBox";
+    box.className = "wpos-apt-calc";
+    box.innerHTML =
+      '<div class="wpos-apt-head" id="wposAptToggle">' +
+        '<span><i class="fas fa-calculator"></i> Kalkulator HPP &amp; Harga Jual Obat (Box &rarr; Ecer)</span>' +
+        '<i class="fas fa-chevron-down" id="wposAptChev"></i>' +
+      '</div>' +
+      '<div class="wpos-apt-body" id="wposAptBody">' +
+        '<div class="wpos-apt-grid">' +
+          '<div><label class="wpos-apt-lbl">Harga Beli 1 Box (Rp)</label><input type="number" class="wpos-apt-in" id="aptBoxPrice" placeholder="50000" min="0"></div>' +
+          '<div><label class="wpos-apt-lbl">Isi per Box (Strip/Tab)</label><input type="number" class="wpos-apt-in" id="aptBoxQty" value="10" min="1"></div>' +
+          '<div><label class="wpos-apt-lbl">Diskon PBF (%)</label><input type="number" class="wpos-apt-in" id="aptDiscPct" value="0" min="0" max="90"></div>' +
+          '<div><label class="wpos-apt-lbl">Target Margin (%)</label><input type="number" class="wpos-apt-in" id="aptMarginPct" value="25" min="0" max="300"></div>' +
+        '</div>' +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:0.73rem;font-weight:600;margin-bottom:0.45rem;cursor:pointer;">' +
+          '<input type="checkbox" id="aptUsePpn" checked> Tambah PPN 11% (Faktur PBF)' +
+        '</label>' +
+        '<div class="wpos-apt-presets">' +
+          '<button type="button" class="wpos-apt-chip" data-margin="20">Generik/Keras 20%</button>' +
+          '<button type="button" class="wpos-apt-chip" data-margin="25">Obat Bebas 25%</button>' +
+          '<button type="button" class="wpos-apt-chip" data-margin="30">Vitamin/Alkes 30%</button>' +
+        '</div>' +
+        '<div class="wpos-apt-res" id="wposAptResult">Masukkan Harga Beli 1 Box untuk menghitung HPP &amp; harga jual eceran otomatis.</div>' +
+        '<button type="button" class="wpos-apt-apply" id="wposAptApply"><i class="fas fa-check"></i> Terapkan ke Harga Beli &amp; Harga Jual</button>' +
+      '</div>';
+
+    priceRow.parentElement.insertBefore(box, priceRow);
+
+    var lastHpp = 0;
+    var lastSell = 0;
+    var fmtRp = function(n) { return "Rp " + Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
+
+    function recalc() {
+      var boxPrice = parseFloat(document.getElementById("aptBoxPrice").value) || 0;
+      var boxQty = Math.max(1, parseInt(document.getElementById("aptBoxQty").value, 10) || 1);
+      var discPct = Math.min(90, Math.max(0, parseFloat(document.getElementById("aptDiscPct").value) || 0));
+      var marginPct = Math.max(0, parseFloat(document.getElementById("aptMarginPct").value) || 0);
+      var usePpn = !!document.getElementById("aptUsePpn").checked;
+      var resEl = document.getElementById("wposAptResult");
+      if (!boxPrice) {
+        lastHpp = 0;
+        lastSell = 0;
+        resEl.textContent = "Masukkan Harga Beli 1 Box untuk menghitung HPP & harga jual eceran otomatis.";
+        return;
+      }
+      var afterDisc = boxPrice * (1 - discPct / 100);
+      var totalBox = usePpn ? afterDisc * 1.11 : afterDisc;
+      var hppUnit = Math.round(totalBox / boxQty);
+      var rawSell = hppUnit * (1 + marginPct / 100);
+      var sellRound = Math.ceil(rawSell / 500) * 500;
+      var profit = Math.max(0, sellRound - hppUnit);
+      lastHpp = hppUnit;
+      lastSell = sellRound;
+      resEl.innerHTML =
+        '<div>Modal 1 Box' + (usePpn ? ' (+PPN 11%)' : '') + ': <strong>' + fmtRp(totalBox) + '</strong></div>' +
+        '<div>HPP / Satuan Jual: <strong>' + fmtRp(hppUnit) + '</strong></div>' +
+        '<div>Rekomendasi Jual (bulat Rp 500): <strong style="color:var(--success,#059669);">' + fmtRp(sellRound) + '</strong> (Laba ' + fmtRp(profit) + ')</div>';
+    }
+
+    document.getElementById("wposAptToggle").addEventListener("click", function() {
+      var body = document.getElementById("wposAptBody");
+      var chev = document.getElementById("wposAptChev");
+      var open = body.classList.toggle("open");
+      if (chev) chev.style.transform = open ? "rotate(180deg)" : "";
+    });
+    ["aptBoxPrice", "aptBoxQty", "aptDiscPct", "aptMarginPct", "aptUsePpn"].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", recalc);
+        el.addEventListener("change", recalc);
+      }
+    });
+    box.querySelectorAll(".wpos-apt-chip").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        document.getElementById("aptMarginPct").value = btn.getAttribute("data-margin") || "25";
+        recalc();
+      });
+    });
+    document.getElementById("wposAptApply").addEventListener("click", function() {
+      recalc();
+      if (!lastHpp || !lastSell) return;
+      var cIn = document.getElementById("produkCost");
+      var pIn = document.getElementById("produkPrice");
+      var sIn = document.getElementById("produkStock");
+      if (cIn) { cIn.value = lastHpp; cIn.dispatchEvent(new Event("input", { bubbles: true })); }
+      if (pIn) { pIn.value = lastSell; pIn.dispatchEvent(new Event("input", { bubbles: true })); }
+      if (sIn && (!sIn.value || Number(sIn.value) === 0)) {
+        sIn.value = Math.max(1, parseInt(document.getElementById("aptBoxQty").value, 10) || 1);
+      }
+    });
   }
 
   function hideCounterBreakdownRows() {
@@ -490,7 +631,7 @@
   function adaptReceiptText(rawText, tx, biz) {
     var out = String(rawText || "");
     if (!out) return out;
-    if (biz === "retail") {
+    if (biz === "retail" || biz === "apotek") {
       out = out
         .replace(/NOTA PENJUALAN RESELLER/g, "NOTA PENJUALAN GROSIR")
         .replace(/NOTA RESELLER \(HUTANG\)/g, "NOTA GROSIR (HUTANG)")
@@ -498,15 +639,16 @@
         .replace(/Konter :/g, "Grosir :")
         .replace(/Konter:/g, "Grosir:")
         .replace(/Tipe   : RESELLER/g, "Tipe   : GROSIR");
-      return out;
+      if (biz === "retail") return out;
     }
-    if (biz === "kuliner" || biz === "jasa") {
+    if (biz === "kuliner" || biz === "jasa" || biz === "apotek") {
       var noteText = String((tx && (tx.catatan || tx.note || tx.__wposBizOrderNote)) || lastOrderNote || "").trim();
       if (tx && typeof tx === "object" && noteText && !tx.__wposBizOrderNote) {
         tx.__wposBizOrderNote = noteText;
       }
       if (noteText && out.indexOf(noteText) === -1) {
-        var line = "Order  : " + noteText;
+        var labelPrefix = biz === "apotek" ? "Etiket : " : "Order  : ";
+        var line = labelPrefix + noteText;
         var sepIdx = out.indexOf("--------------------------------");
         if (sepIdx !== -1) {
           out = out.slice(0, sepIdx) + line + "\n" + out.slice(sepIdx);
