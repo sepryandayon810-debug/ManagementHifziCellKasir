@@ -36,6 +36,7 @@
     if (b === "kuliner") return "Kuliner / F&B";
     if (b === "retail") return "Retail / Grosir";
     if (b === "jasa") return "Usaha Jasa";
+    if (b === "apotek") return "Apotek / Farmasi";
     return "Konter / PPOB";
   }
 
@@ -216,6 +217,7 @@
                   '<option value="kuliner">Makanan / Minuman / Cafe (Kuliner)</option>' +
                   '<option value="retail">Toko Retail / Kelontong / Grosir / Fashion</option>' +
                   '<option value="jasa">Usaha Jasa (Laundry / Bengkel / Salon / Fotokopi)</option>' +
+                  '<option value="apotek">Apotek / Toko Obat &amp; Farmasi</option>' +
                 '</select>' +
               '</div>' +
             '</div>' +
