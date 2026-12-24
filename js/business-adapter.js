@@ -719,8 +719,28 @@
       adaptSettingAndKasKeluarPage(page);
     }
 
+    if (biz === "apotek") {
+      adaptApotekSidebarRole();
+    }
+
     wrapReceiptEngine();
     return true;
+  }
+
+  function adaptApotekSidebarRole() {
+    var roleEl = document.getElementById("userRole");
+    if (!roleEl) return;
+    var mapLabel = function() {
+      var raw = String(roleEl.textContent || "").trim().toLowerCase();
+      if (raw === "admin") roleEl.textContent = "Apoteker (APA)";
+      else if (raw === "kasir") roleEl.textContent = "TTK / Kasir";
+      else if (raw === "owner") roleEl.textContent = "Owner (PSA)";
+    };
+    mapLabel();
+    if (!roleEl.__wposApotekRoleObs && typeof MutationObserver === "function") {
+      roleEl.__wposApotekRoleObs = true;
+      new MutationObserver(mapLabel).observe(roleEl, { childList: true, characterData: true, subtree: true });
+    }
   }
 
   window.WebPOSBusinessAdapter = {
