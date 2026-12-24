@@ -429,26 +429,33 @@
 >
   <i class="fas fa-file-export"></i> Export
 </button>
-  
+<button
+  class="btn btn-secondary btn-sm"
+  id="btnCopyRestock"
+  title="Salin daftar barang menipis/habis untuk order ke supplier"
+>
+  <i class="fas fa-clipboard-list"></i> Daftar Order
+</button>
             </div>
           </div>
           <div class="card-body">
             <div class="toolbar">
               <div class="search-box">
                 <i class="fas fa-search"></i>
-                <input type="text" class="search-input" id="searchProduct" placeholder="Cari berdasarkan nama atau kode produk...">
+                <input type="text" class="search-input" id="searchProduct" placeholder="Cari berdasarkan nama, kode, atau rak...">
               </div>
               <select class="form-select" id="filterCategory" style="max-width: 200px;">
                 <option value="">Semua Kategori</option>
               </select>
-              <select class="form-select" id="filterStatus" style="max-width: 200px;">
+              <select class="form-select" id="filterStatus" style="max-width: 210px;">
                 <option value="">Semua Status</option>
-                <option value="aman">Aman (>5)</option>
-                <option value="rendah">Menipis (≤5)</option>
+                <option value="aman">Aman</option>
+                <option value="rendah">Menipis (≤ Min)</option>
                 <option value="habis">Habis (0)</option>
+                <option value="exp_soon">Hampir Expired (≤90 hr)</option>
+                <option value="expired">Sudah Expired</option>
               </select>
             </div>
-
             <div class="table-container">
               <table class="data-table">
                 <thead>
@@ -776,6 +783,8 @@
     .addEventListener('change', filterAndRenderTable);
 
   document.getElementById('btnExport').onclick = exportStockCSV;
+  const btnOrder = document.getElementById('btnCopyRestock');
+  if (btnOrder) btnOrder.onclick = copyRestockList;
 }
       async function loadCategories() {
         try {
@@ -812,6 +821,24 @@
         }
       }
 
+      function getStockMin(p) {
+        return (Number(p && p.minStock) > 0) ? Number(p.minStock) : 5;
+      }
+
+      function getExpiryMeta(expiryDate) {
+        const raw = String(expiryDate || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { state: 'none', label: '' };
+        const pts = raw.split('-').map(Number);
+        const exp = new Date(pts[0], pts[1] - 1, pts[2]);
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const days = Math.round((exp - today) / 86400000);
+        const shortLbl = `${String(pts[2]).padStart(2, '0')}/${String(pts[1]).padStart(2, '0')}/${String(pts[0]).slice(-2)}`;
+        if (days < 0) return { state: 'expired', label: `EXP ${shortLbl}` };
+        if (days <= 90) return { state: 'soon', label: `ED ${shortLbl} (${days}hr)` };
+        return { state: 'ok', label: `ED ${shortLbl}` };
+      }
+
       function updateStats(products) {
         let total = products.length;
         let aman = 0;
@@ -819,9 +846,11 @@
         let habis = 0;
 
         products.forEach(p => {
+          if (p.isUnlimited) { aman++; return; }
           const stock = p.stock || 0;
+          const minS = getStockMin(p);
           if (stock === 0) habis++;
-          else if (stock <= 5) rendah++;
+          else if (stock <= minS) rendah++;
           else aman++;
         });
 
@@ -847,21 +876,30 @@
 
         tbody.innerHTML = products.map(p => {
           const stock = p.stock || 0;
+          const minS = getStockMin(p);
+          const exp = getExpiryMeta(p.expiryDate);
           let badge = '';
-          if (stock === 0) badge = '<span class="badge badge-danger">Habis</span>';
-          else if (stock <= 5) badge = '<span class="badge badge-warning">Menipis</span>';
+          if (p.isUnlimited) badge = '<span class="badge badge-success">Unlimited</span>';
+          else if (stock === 0) badge = '<span class="badge badge-danger">Habis</span>';
+          else if (stock <= minS) badge = `<span class="badge badge-warning">Menipis (≤${minS})</span>`;
           else badge = '<span class="badge badge-success">Aman</span>';
 
+          let expHtml = '';
+          if (exp.state === 'expired') expHtml = ` <span class="badge badge-danger" style="font-size:0.65rem;">${Utils.escapeHtml(exp.label)}</span>`;
+          else if (exp.state === 'soon') expHtml = ` <span class="badge badge-warning" style="font-size:0.65rem;">${Utils.escapeHtml(exp.label)}</span>`;
+          else if (exp.state === 'ok') expHtml = ` • ${Utils.escapeHtml(exp.label)}`;
+
+          const rackHtml = p.rack ? ` • Rak: ${Utils.escapeHtml(p.rack)}` : '';
           const catName = categoriesMap[p.categoryId] || 'Umum';
 
           return `
             <tr>
               <td>
                 <div style="font-weight: 600;">${Utils.escapeHtml(p.name || '')}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Kode: ${Utils.escapeHtml(p.code || '-')}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Kode: ${Utils.escapeHtml(p.code || '-')}${rackHtml}${expHtml}</div>
               </td>
               <td>${Utils.escapeHtml(catName)}</td>
-              <td style="text-align: center; font-weight: 700;">${stock.toLocaleString('id-ID')}</td>
+              <td style="text-align: center; font-weight: 700;">${p.isUnlimited ? '∞' : stock.toLocaleString('id-ID')}</td>
               <td>${Utils.escapeHtml(p.unit || 'pcs')}</td>
               <td>${badge}</td>
               <td style="text-align: center;">
@@ -881,14 +919,21 @@
         const status = document.getElementById('filterStatus').value;
 
         const filtered = productsList.filter(p => {
-          const matchQuery = !query || p.name.toLowerCase().includes(query) || (p.code && p.code.toLowerCase().includes(query));
+          const matchQuery = !query ||
+            (p.name || '').toLowerCase().includes(query) ||
+            (p.code && p.code.toLowerCase().includes(query)) ||
+            (p.rack && p.rack.toLowerCase().includes(query));
           const matchCat = !catId || p.categoryId === catId;
-          
+
           let matchStatus = true;
           const stock = p.stock || 0;
-          if (status === 'aman') matchStatus = stock > 5;
-          else if (status === 'rendah') matchStatus = stock > 0 && stock <= 5;
-          else if (status === 'habis') matchStatus = stock === 0;
+          const minS = getStockMin(p);
+          const exp = getExpiryMeta(p.expiryDate);
+          if (status === 'aman') matchStatus = p.isUnlimited || stock > minS;
+          else if (status === 'rendah') matchStatus = !p.isUnlimited && stock > 0 && stock <= minS;
+          else if (status === 'habis') matchStatus = !p.isUnlimited && stock === 0;
+          else if (status === 'exp_soon') matchStatus = exp.state === 'soon';
+          else if (status === 'expired') matchStatus = exp.state === 'expired';
 
           return matchQuery && matchCat && matchStatus;
         });
@@ -896,6 +941,57 @@
         renderTable(filtered);
       }
 
+      function copyRestockList() {
+        const items = (productsList || []).filter(p => {
+          if (p.isUnlimited || p.status === 'inactive') return false;
+          return (p.stock || 0) <= getStockMin(p);
+        }).sort((a, b) => (a.stock || 0) - (b.stock || 0));
+
+        if (!items.length) {
+          Utils.showToast('Semua stok produk masih aman, belum ada yang perlu diorder.', 'info');
+          return;
+        }
+
+        const isApotek = !!(window.WebPOSTenant && typeof WebPOSTenant.isTenantMode === 'function' && WebPOSTenant.isTenantMode() && typeof WebPOSTenant.getBusinessType === 'function' && WebPOSTenant.getBusinessType() === 'apotek');
+        const storeLabel = (window.WebPOSTenant && typeof WebPOSTenant.getStoreName === 'function' && WebPOSTenant.getStoreName()) || 'Toko';
+        const todayStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        const header = isApotek
+          ? `*SURAT PESANAN / DAFTAR ORDER OBAT*\n${storeLabel} — ${todayStr}\n`
+          : `*DAFTAR RESTOK / ORDER BARANG*\n${storeLabel} — ${todayStr}\n`;
+
+        const lines = items.map((p, i) => {
+          const st = p.stock || 0;
+          const unit = p.unit || 'pcs';
+          const minS = getStockMin(p);
+          const tag = st === 0 ? 'HABIS' : `Sisa ${st}`;
+          return `${i + 1}. ${p.name} (${tag} / Min ${minS} ${unit})`;
+        });
+        const text = header + '\n' + lines.join('\n') + `\n\nTotal: ${items.length} item perlu restok.`;
+
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            Utils.showToast(`Daftar order (${items.length} item) disalin! Tinggal tempel ke WhatsApp supplier.`, 'success');
+          }).catch(() => {
+            fallbackCopy();
+            Utils.showToast(`Daftar order (${items.length} item) disalin!`, 'success');
+          });
+        } else {
+          fallbackCopy();
+          Utils.showToast(`Daftar order (${items.length} item) disalin!`, 'success');
+        }
+      }
+      
       function exportStockCSV() {
   if (!productsList || productsList.length === 0) {
     Utils.showToast(
