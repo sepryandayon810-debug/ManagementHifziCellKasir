@@ -732,6 +732,158 @@ function hideMenuItem(selector) {
     [data-theme="dark"] .header-actions #btnLogout i, [data-theme="dark"] #btnLogout i {
       color: #f87171 !important;
     }
+
+    /* ===== TEMA GRAIN GLASS (TEKSTUR HALUS + GLASSMORPHISM ANTI-BLUR TEKS) ===== */
+    [data-theme-style="grainglass"] body {
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    [data-theme-style="grainglass"] body,
+    [data-theme-style="grainglass"] .main-content {
+      background-color: var(--bg-base, #f1f5f9) !important;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+        radial-gradient(at 8% 10%, color-mix(in srgb, var(--primary, #4f46e5) 18%, transparent) 0px, transparent 52%),
+        radial-gradient(at 92% 16%, rgba(14, 165, 233, 0.14) 0px, transparent 48%),
+        radial-gradient(at 52% 94%, rgba(139, 92, 246, 0.12) 0px, transparent 54%) !important;
+      background-size: 160px 160px, auto, auto, auto !important;
+      background-repeat: repeat, no-repeat, no-repeat, no-repeat !important;
+    }
+    @media (min-width: 1025px) {
+      [data-theme-style="grainglass"] body {
+        background-attachment: fixed !important;
+      }
+    }
+    :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] body,
+    :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] .main-content {
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E"),
+        radial-gradient(at 8% 10%, color-mix(in srgb, var(--primary, #4f46e5) 24%, transparent) 0px, transparent 52%),
+        radial-gradient(at 92% 16%, rgba(14, 165, 233, 0.16) 0px, transparent 48%),
+        radial-gradient(at 52% 94%, rgba(139, 92, 246, 0.16) 0px, transparent 54%) !important;
+    }
+    /* Kaca frosted kontras tinggi (86% solid agar semua angka & teks tetap tajam 100%) */
+    [data-theme-style="grainglass"] body :is(
+      .sidebar, .main-header, .top-header, .card, .stat-card, .summary-card,
+      .produk-card, .product-card, .kategori-card, .kas-card, .kas-card-box,
+      .topup-card, .tarik-card, .history-card, .data-card, .status-card,
+      .result-card, .reset-card, .clickable-card, .summary-box-card,
+      .summary-produk-card, .summary-stok-card, .reseller-group-card,
+      .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .arsip-kpi-box,
+      .kas-stat, .okh-card, .table-container, .hybrid-table-wrap, .cart-section,
+      .tab-bar, .report-tabs, .category-tabs, .filter-tabs
+    ) {
+      background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #ffffff)) 86%, transparent) !important;
+      backdrop-filter: blur(10px) saturate(135%) !important;
+      -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.78) !important;
+      border-bottom: 2px solid rgba(148, 163, 184, 0.28) !important;
+      box-shadow:
+        0 10px 26px -8px rgba(15, 23, 42, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+    }
+    :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] body :is(
+      .sidebar, .main-header, .top-header, .card, .stat-card, .summary-card,
+      .produk-card, .product-card, .kategori-card, .kas-card, .kas-card-box,
+      .topup-card, .tarik-card, .history-card, .data-card, .status-card,
+      .result-card, .reset-card, .clickable-card, .summary-box-card,
+      .summary-produk-card, .summary-stok-card, .reseller-group-card,
+      .hybrid-kpi-card, .hybrid-bank-box, .static-balance-card, .arsip-kpi-box,
+      .kas-stat, .okh-card, .table-container, .hybrid-table-wrap, .cart-section,
+      .tab-bar, .report-tabs, .category-tabs, .filter-tabs
+    ) {
+      background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #0f172a)) 84%, transparent) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      border-bottom: 2px solid rgba(0, 0, 0, 0.52) !important;
+      box-shadow:
+        0 12px 28px -8px rgba(0, 0, 0, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    }
+    /* Form input & popup modal 95% solid supaya ketikan & struk selalu tajam jernih */
+    [data-theme-style="grainglass"] body :is(
+      .form-input, .form-select, .form-control, .search-input,
+      .modal-content, .custom-dialog-card, .struk-modal, .manual-modal, .edit-cart-modal, .qa-modal
+    ) {
+      background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #ffffff)) 95%, transparent) !important;
+    }
+    :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] body :is(
+      .form-input, .form-select, .form-control, .search-input,
+      .modal-content, .custom-dialog-card, .struk-modal, .manual-modal, .edit-cart-modal, .qa-modal
+    ) {
+      background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #0f172a)) 95%, transparent) !important;
+    }
+    /* Blur ringan di HP (6px) agar efek kaca tetap tampil cantik & scroll tetap lancar */
+    @media (max-width: 1024px) {
+      [data-theme-style="grainglass"] body :is(
+        .sidebar, .main-header, .top-header, .card, .stat-card, .summary-card,
+        .produk-card, .product-card, .kategori-card, .kas-card, .cart-section,
+        .table-container, .tab-bar, .report-tabs, .category-tabs, .filter-tabs
+      ) {
+        backdrop-filter: blur(6px) saturate(125%) !important;
+        -webkit-backdrop-filter: blur(6px) saturate(125%) !important;
+      }
+    }
+
+    /* ===== MODIFIKASI BOTTOM BAR MOBILE (FLOATING KAPSUL MODERN - SEMUA HALAMAN) ===== */
+    @media (max-width: 1024px) {
+      body :is(.mobile-nav, .mobile-bar) {
+        left: 10px !important;
+        right: 10px !important;
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+        height: 58px !important;
+        border-radius: 20px !important;
+        padding: 4px 6px !important;
+        gap: 4px !important;
+        border: 1px solid rgba(148, 163, 184, 0.28) !important;
+        background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #ffffff)) 94%, transparent) !important;
+        box-shadow:
+          0 10px 26px -6px rgba(15, 23, 42, 0.22),
+          inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+      }
+      :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) body :is(.mobile-nav, .mobile-bar) {
+        background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #0f172a)) 94%, transparent) !important;
+        border-color: rgba(255, 255, 255, 0.14) !important;
+        box-shadow:
+          0 12px 28px -6px rgba(0, 0, 0, 0.65),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+      }
+      [data-theme-style="grainglass"] body :is(.mobile-nav, .mobile-bar) {
+        background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #ffffff)) 82%, transparent) !important;
+        backdrop-filter: blur(10px) saturate(145%) !important;
+        -webkit-backdrop-filter: blur(10px) saturate(145%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.72) !important;
+      }
+      :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"])[data-theme-style="grainglass"] body :is(.mobile-nav, .mobile-bar) {
+        background: color-mix(in srgb, var(--bg-surface, var(--bg-card, #0f172a)) 80%, transparent) !important;
+        border-color: rgba(255, 255, 255, 0.18) !important;
+      }
+      body :is(.mobile-nav-item, .mobile-bar-item) {
+        border-radius: 14px !important;
+        padding: 4px 2px !important;
+        gap: 2px !important;
+        font-weight: 600 !important;
+      }
+      body :is(.mobile-nav-item.active, .mobile-bar-item.active) {
+        background: color-mix(in srgb, var(--primary, #4f46e5) 14%, transparent) !important;
+        color: var(--primary, #4f46e5) !important;
+        font-weight: 700 !important;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary, #4f46e5) 28%, transparent) !important;
+      }
+      :is([data-theme="dark"], [data-theme="midnight"], [data-theme="emerald"], [data-theme="oled"]) body :is(.mobile-nav-item.active, .mobile-bar-item.active) {
+        background: color-mix(in srgb, var(--primary, #4f46e5) 24%, transparent) !important;
+        color: #ffffff !important;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary, #4f46e5) 45%, transparent) !important;
+      }
+      body .page-content {
+        padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      body .cart-section {
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      body .cart-toggle {
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+    }
   `;
 
   let styleEl = document.getElementById("webposGlobalThemeStyle");
