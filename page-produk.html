@@ -1271,6 +1271,9 @@
               <option value="">Semua Status</option>
               <option value="active">Aktif</option>
               <option value="inactive">Nonaktif</option>
+              <option value="low_stock">Stok Menipis / Habis</option>
+              <option value="exp_soon">Hampir Expired (≤90 hr)</option>
+              <option value="expired">Sudah Expired</option>
             </select>
             <select class="filter-select" id="sortProduk" onchange="window.triggerRenderProducts && window.triggerRenderProducts()">
               <option value="">Urutkan: Default</option>
@@ -1471,6 +1474,64 @@
           </select>
         </div>
       </div>
+      <details id="produkExtraDetails" style="margin-bottom:1rem; padding:0.75rem; border-radius:10px; background:var(--bg-subtle); border:1px solid var(--border);">
+        <summary style="cursor:pointer; font-size:0.8rem; font-weight:700; color:var(--primary); user-select:none;">
+          <i class="fas fa-sliders-h"></i> Detail Tambahan (Satuan, Stok Min, Expired &amp; Rak — Opsional)
+        </summary>
+        <div style="margin-top:0.75rem;">
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0.65rem;">
+              <label class="form-label">Satuan</label>
+              <input type="text" class="form-input" id="produkUnit" list="unitPresetList" placeholder="Pcs / Strip / Botol / Box" autocomplete="off">
+              <datalist id="unitPresetList">
+                <option value="Pcs"></option>
+                <option value="Strip"></option>
+                <option value="Botol"></option>
+                <option value="Box"></option>
+                <option value="Tube"></option>
+                <option value="Sachet"></option>
+                <option value="Pack"></option>
+                <option value="Dus"></option>
+                <option value="Kg"></option>
+                <option value="Liter"></option>
+                <option value="Porsi"></option>
+                <option value="Cup"></option>
+                <option value="Unit"></option>
+              </datalist>
+            </div>
+            <div class="form-group" style="margin-bottom:0.65rem;">
+              <label class="form-label">Stok Minimum</label>
+              <input type="number" class="form-input" id="produkMinStock" placeholder="Default: 5" min="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0.65rem;">
+              <label class="form-label">Tgl Kedaluwarsa (Expired)</label>
+              <input type="date" class="form-input" id="produkExpiryDate">
+            </div>
+            <div class="form-group" style="margin-bottom:0.65rem;">
+              <label class="form-label">No. Batch / Lot</label>
+              <input type="text" class="form-input" id="produkBatchNo" placeholder="Opsional (cth: B2604A)" autocomplete="off">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Lokasi Rak / Etalase</label>
+              <input type="text" class="form-input" id="produkRack" placeholder="Cth: Rak A2 / Kulkas / Etalase 1" autocomplete="off">
+            </div>
+            <div class="form-group" id="produkDrugClassWrap" style="margin-bottom:0; display:none;">
+              <label class="form-label">Golongan Obat (Apotek)</label>
+              <select class="form-select" id="produkDrugClass">
+                <option value="">— Umum / Tidak Ditentukan —</option>
+                <option value="bebas">Obat Bebas (Hijau)</option>
+                <option value="bebas_terbatas">Bebas Terbatas (Biru)</option>
+                <option value="keras">Obat Keras / Resep (Merah)</option>
+                <option value="alkes">Alkes / Vitamin / Herbal</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </details>
       <div class="form-group">
         <label class="form-label">Foto Produk (Opsional)</label>
         <div class="image-upload-box" onclick="document.getElementById('produkImageFile').click()">
@@ -2694,6 +2755,46 @@ document.getElementById("filterKategori").onchange = function() {
 
   window.triggerRenderProducts = function() { renderProducts(); };
 
+  function getProductExpiryInfo(expiryDate) {
+    const raw = String(expiryDate || "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { state: "none", label: "", days: null };
+    const parts = raw.split("-").map(Number);
+    const exp = new Date(parts[0], parts[1] - 1, parts[2]);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const days = Math.round((exp - today) / 86400000);
+    const shortLbl = `${String(parts[2]).padStart(2, "0")}/${String(parts[1]).padStart(2, "0")}/${String(parts[0]).slice(-2)}`;
+    if (days < 0) return { state: "expired", label: `EXP ${shortLbl}`, days };
+    if (days <= 90) return { state: "soon", label: `ED ${shortLbl} (${days}hr)`, days };
+    return { state: "ok", label: `ED ${shortLbl}`, days };
+  }
+
+  function getProductExtraBadgesHtml(p) {
+    const tags = [];
+    const exp = getProductExpiryInfo(p.expiryDate);
+    if (exp.state === "expired") {
+      tags.push(`<span style="display:inline-block;font-size:0.62rem;font-weight:700;padding:1px 6px;border-radius:5px;background:#fee2e2;color:#b91c1c;">${Utils.escapeHtml(exp.label)}</span>`);
+    } else if (exp.state === "soon") {
+      tags.push(`<span style="display:inline-block;font-size:0.62rem;font-weight:700;padding:1px 6px;border-radius:5px;background:#fef3c7;color:#b45309;">${Utils.escapeHtml(exp.label)}</span>`);
+    } else if (exp.state === "ok") {
+      tags.push(`<span style="display:inline-block;font-size:0.62rem;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--bg-subtle);color:var(--text-muted);">${Utils.escapeHtml(exp.label)}</span>`);
+    }
+    if (p.rack) {
+      tags.push(`<span style="display:inline-block;font-size:0.62rem;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--bg-subtle);color:var(--text-sub);"><i class="fas fa-map-marker-alt" style="font-size:0.56rem;"></i> ${Utils.escapeHtml(p.rack)}</span>`);
+    }
+    const dcMap = {
+      bebas: { lbl: "Obat Bebas", bg: "#dcfce7", fg: "#15803d" },
+      bebas_terbatas: { lbl: "Bebas Terbatas", bg: "#dbeafe", fg: "#1d4ed8" },
+      keras: { lbl: "Obat Keras (K)", bg: "#fee2e2", fg: "#b91c1c" },
+      alkes: { lbl: "Alkes/Vit", bg: "#f3e8ff", fg: "#7e22ce" }
+    };
+    if (p.drugClass && dcMap[p.drugClass]) {
+      const dc = dcMap[p.drugClass];
+      tags.push(`<span style="display:inline-block;font-size:0.62rem;font-weight:700;padding:1px 6px;border-radius:5px;background:${dc.bg};color:${dc.fg};">${dc.lbl}</span>`);
+    }
+    return tags.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">${tags.join("")}</div>` : "";
+  }
+
   function renderProducts() {
     const grid = document.getElementById("produkGrid");
     const search = (document.getElementById("searchProduk").value || "").toLowerCase().trim();
@@ -2705,12 +2806,25 @@ document.getElementById("filterKategori").onchange = function() {
       const matchSearch = !search ||
         (p.name || "").toLowerCase().includes(search) ||
         (p.code || "").toLowerCase().includes(search) ||
-        (p.barcode || "").toLowerCase().includes(search);
-      const matchStatus = !statusFilter || p.status === statusFilter;
+        (p.barcode || "").toLowerCase().includes(search) ||
+        (p.rack || "").toLowerCase().includes(search) ||
+        (p.batchNo || "").toLowerCase().includes(search);
+      const minS = (Number(p.minStock) > 0 ? Number(p.minStock) : 5);
+      const exp = getProductExpiryInfo(p.expiryDate);
+      let matchStatus = true;
+      if (statusFilter === "active" || statusFilter === "inactive") {
+        matchStatus = p.status === statusFilter;
+      } else if (statusFilter === "low_stock") {
+        matchStatus = !p.isUnlimited && (Number(p.stock) || 0) <= minS;
+      } else if (statusFilter === "exp_soon") {
+        matchStatus = exp.state === "soon";
+      } else if (statusFilter === "expired") {
+        matchStatus = exp.state === "expired";
+      }
       const matchKat = !katFilter || p.categoryId === katFilter;
       return matchSearch && matchStatus && matchKat;
     });
-
+    
     if (sortVal === "name_asc") {
       filtered.sort((a, b) => (a.name || "").localeCompare(b.name || "", "id", { sensitivity: "base" }));
     } else if (sortVal === "name_desc") {
@@ -2765,6 +2879,7 @@ document.getElementById("filterKategori").onchange = function() {
               <div class="produk-info">
                 <div class="produk-name">${safeName}${offTag}</div>
                 <div class="produk-code">${safeCatName} • ${Utils.escapeHtml(stockText)}</div>
+                ${extraBadgesHtml}
               </div>
             </div>
             <div class="produk-list-meta">
@@ -2793,7 +2908,9 @@ document.getElementById("filterKategori").onchange = function() {
         const resellerText = p.resellerPrice
           ? `<div class="produk-reseller">Reseller: ${formatRupiah(p.resellerPrice)}</div>`
           : `<div class="produk-reseller" style="visibility:hidden;">-</div>`;
-        const stockBadgeText = p.isUnlimited ? "Unlimited ♾️" : `Stok: ${p.stock || 0}`;
+        const unitSuffix = p.unit ? (" " + p.unit) : "";
+      const stockBadgeText = p.isUnlimited ? "Unlimited ♾️" : `Stok: ${p.stock || 0}${unitSuffix}`;
+      const extraBadgesHtml = getProductExtraBadgesHtml(p);
 
         const safePid = Utils.escapeHtml(String(p.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
         const safeName = Utils.escapeHtml(p.name || '');
@@ -2822,6 +2939,7 @@ document.getElementById("filterKategori").onchange = function() {
             <div class="produk-info">
               <div class="produk-name">${safeName}</div>
               <div class="produk-code">${safeCatName} • ${safeCode}</div>
+              ${extraBadgesHtml}
               <div class="produk-price">Jual: ${formatRupiah(p.sellingPrice)}</div>
               ${resellerText}
             </div>
@@ -2944,6 +3062,21 @@ document.getElementById("filterKategori").onchange = function() {
     stockInput.style.opacity = isUnlimited ? "0.5" : "1";
 
     document.getElementById("produkStatus").value = prod ? (prod.status || "active") : "active";
+    document.getElementById("produkUnit").value = prod ? (prod.unit || "") : "";
+    document.getElementById("produkMinStock").value = (prod && Number(prod.minStock) > 0) ? prod.minStock : "";
+    document.getElementById("produkExpiryDate").value = prod ? (prod.expiryDate || "") : "";
+    document.getElementById("produkBatchNo").value = prod ? (prod.batchNo || "") : "";
+    document.getElementById("produkRack").value = prod ? (prod.rack || "") : "";
+    document.getElementById("produkDrugClass").value = prod ? (prod.drugClass || "") : "";
+
+    const isApotekBiz = !!(window.WebPOSTenant && typeof WebPOSTenant.isTenantMode === "function" && WebPOSTenant.isTenantMode() && typeof WebPOSTenant.getBusinessType === "function" && WebPOSTenant.getBusinessType() === "apotek");
+    const drugWrap = document.getElementById("produkDrugClassWrap");
+    if (drugWrap) drugWrap.style.display = isApotekBiz ? "" : "none";
+
+    const extraDetails = document.getElementById("produkExtraDetails");
+    if (extraDetails) {
+      extraDetails.open = !!(prod && (prod.unit || Number(prod.minStock) > 0 || prod.expiryDate || prod.batchNo || prod.rack || prod.drugClass));
+    }
     
     document.getElementById("produkImageUrl").value = prod && prod.imageUrl ? prod.imageUrl : "";
     const preview = document.getElementById("produkImagePreview");
@@ -3137,6 +3270,15 @@ document.getElementById("filterKategori").onchange = function() {
     const isUnlimited = document.getElementById("produkUnlimited").checked;
     const stock = isUnlimited ? 0 : (parseInt(document.getElementById("produkStock").value) || 0);
     const status = document.getElementById("produkStatus").value;
+    const unit = (document.getElementById("produkUnit").value || "").trim().slice(0, 30);
+    const rawMinStock = parseInt(document.getElementById("produkMinStock").value, 10);
+    const minStock = (!isNaN(rawMinStock) && rawMinStock > 0) ? rawMinStock : 0;
+    const rawExp = (document.getElementById("produkExpiryDate").value || "").trim();
+    const expiryDate = /^\d{4}-\d{2}-\d{2}$/.test(rawExp) ? rawExp : "";
+    const batchNo = (document.getElementById("produkBatchNo").value || "").trim().slice(0, 40);
+    const rack = (document.getElementById("produkRack").value || "").trim().slice(0, 40);
+    const rawDrugClass = (document.getElementById("produkDrugClass").value || "").trim();
+    const drugClass = ["bebas", "bebas_terbatas", "keras", "alkes"].includes(rawDrugClass) ? rawDrugClass : "";
     let imageUrl = document.getElementById("produkImageUrl").value;
 
     if (!name || sellingPrice <= 0) {
@@ -3154,7 +3296,13 @@ document.getElementById("filterKategori").onchange = function() {
         resellerPrice, 
         stock, 
         isUnlimited,
-        status, 
+        status,
+        unit,
+        minStock,
+        expiryDate,
+        batchNo,
+        rack,
+        drugClass,
         imageUrl: imageUrl.startsWith("data:") ? imageUrl : (imageUrl || ""),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp() 
       };
