@@ -148,13 +148,16 @@ if (!window.firebaseConfigInitialized) {
           "webpos_gas_webhook_url", "webpos_spreadsheet_url", "webpos_gas_secret_key",
           "last_backup", "webpos_supabase_config", "webpos_supabase_pending_queue",
           "webpos_bep_biaya_bulanan", "webpos_tx_sub_accounts", "webpos_bank_list", "webpos_gemini_key",
-          "webpos_activity_logs"
+          "webpos_activity_logs", "webpos_konter_live_target",
+          "webpos_hybrid_manual_awal", "webpos_hybrid_include_susulan"
         ].forEach(function(k) { localStorage.removeItem(k); });
         try {
           var lKeys = [];
           for (var li = 0; li < localStorage.length; li++) {
             var lk = localStorage.key(li);
-            if (lk && lk.indexOf("webpos_sub_acc_") === 0) lKeys.push(lk);
+            if (lk && (lk.indexOf("webpos_sub_acc_") === 0 || lk.indexOf("webpos_nota_seq_") === 0 || lk.indexOf("webpos_nota_map_") === 0)) {
+              lKeys.push(lk);
+            }
           }
           lKeys.forEach(function(k) { localStorage.removeItem(k); });
         } catch (le) {}
@@ -166,7 +169,7 @@ if (!window.firebaseConfigInitialized) {
           var sKeys = [];
           for (var i = 0; i < sessionStorage.length; i++) {
             var sk = sessionStorage.key(i);
-            if (sk && sk.indexOf("wpos_bgref_") === 0) sKeys.push(sk);
+            if (sk && (sk.indexOf("wpos_bgref_") === 0 || sk.indexOf("webpos_tx_range_") === 0)) sKeys.push(sk);
           }
           sKeys.forEach(function(k) { sessionStorage.removeItem(k); });
         } catch (se) {}
