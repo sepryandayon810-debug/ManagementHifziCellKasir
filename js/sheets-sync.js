@@ -689,12 +689,16 @@ var allCustomersRaw = custDir.concat(custApp, custPel, custData);
 // Kalkulasi akumulasi belanja dari transaksi penjualan
 var customerSpentMap = {};
 transactions.forEach(function (t) {
+  var st = String(t.status || "").toLowerCase();
+  if (st === "cancelled" || st === "canceled" || st === "voided" || st === "batal" || st === "dibatalkan") return;
+  var cat = String(t.kategori || t.category || t.type || "").toLowerCase();
+  if (cat && cat !== "jual" && cat !== "penjualan" && cat !== "sale" && cat !== "top_up" && cat !== "topup" && cat !== "tarik_tunai") return;
   var cName = (t.customerName || t.pelanggan || "").trim().toLowerCase();
   if (cName && cName !== "-" && cName !== "pelanggan umum" && cName !== "user") {
     customerSpentMap[cName] = (customerSpentMap[cName] || 0) + (t.total || 0);
   }
 });
-
+    
 // Kalkulasi akumulasi piutang aktif dari data debts
 var customerDebtMap = {};
 debts.forEach(function (d) {
