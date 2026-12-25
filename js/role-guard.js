@@ -374,7 +374,11 @@
       var laba = document.getElementById("totalLaba");
       if (laba && laba.closest(".stat-card")) laba.closest(".stat-card").style.display = disp;
       var headerLaba = document.getElementById("headerLaba");
-      if (headerLaba && headerLaba.closest(".stat-item")) headerLaba.closest(".stat-item").style.display = disp;
+      if (headerLaba && headerLaba.closest(".stat-item")) {
+        var labaStatItem = headerLaba.closest(".stat-item");
+        if (visible) labaStatItem.style.removeProperty("display");
+        else labaStatItem.style.setProperty("display", "none", "important");
+      }
       if (!visible) {
         var cartProfitBox = document.getElementById("cartProfitPreviewBox");
         if (cartProfitBox) cartProfitBox.style.display = "none";
@@ -382,6 +386,7 @@
         if (checkoutProfitBox) checkoutProfitBox.style.display = "none";
       }
     }
+    
     if (menuKey === "modal_awal") {
       var modal = document.getElementById("modalAwal");
       if (modal && modal.closest(".stat-card")) modal.closest(".stat-card").style.display = disp;
@@ -401,18 +406,26 @@
     function setKasirQuickBtn(sel, show) {
       var nodes = document.querySelectorAll(sel);
       if (!nodes.length) return;
+      var touchedBars = [];
       nodes.forEach(function(b) {
         if (show) b.style.removeProperty("display");
         else b.style.setProperty("display", "none", "important");
+        var parentBar = b.closest(".quick-actions-bar, .kas-action-bar");
+        if (parentBar && touchedBars.indexOf(parentBar) === -1) touchedBars.push(parentBar);
       });
-      [".quick-actions-bar", ".kas-action-bar"].forEach(function(barSel) {
-        var bar = document.querySelector(barSel);
-        if (!bar) return;
+      var isMobileView = window.innerWidth <= 768;
+      touchedBars.forEach(function(bar) {
+        var totalCount = bar.children.length;
         var visibleCount = 0;
         Array.prototype.forEach.call(bar.children, function(ch) {
           if (ch.style.display !== "none") visibleCount++;
         });
-        if (visibleCount > 0) {
+        if (visibleCount <= 0) return;
+        if (visibleCount === totalCount) {
+          bar.style.removeProperty("grid-template-columns");
+        } else if (bar.classList.contains("quick-actions-bar") && isMobileView) {
+          bar.style.setProperty("grid-template-columns", "repeat(" + Math.min(visibleCount, 2) + ", minmax(0, 1fr))", "important");
+        } else {
           bar.style.setProperty("grid-template-columns", "repeat(" + visibleCount + ", minmax(0, 1fr))", "important");
         }
       });
