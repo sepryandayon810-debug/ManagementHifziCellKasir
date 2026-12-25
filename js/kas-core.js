@@ -836,13 +836,13 @@ case 'setor_bank':
         // TARIK TUNAI
         if (category === 'tarik_tunai') {
           var withdrawalNominal = getNominal(tx);
-          var withdrawalAdmin = getAdmin(tx);
+          var withdrawalAdmin = calculateTransactionProfit(tx);
           summary.withdrawal += withdrawalNominal;
           summary.withdrawalAdmin += withdrawalAdmin;
           summary.withdrawalProfit += withdrawalAdmin;
           summary.totalProfit += withdrawalAdmin;
         }
-
+        
         // HUTANG
         if (classification.affectsDebt) {
           // hutang baru
@@ -963,7 +963,8 @@ if (category === 'kas_keluar') {
     async function loadTransactionsByRange(startDate, endDate) {
       var todayKey = formatDateKey(new Date());
       var isPastOnly = Boolean(startDate && endDate && endDate < todayKey);
-      var rangeCacheKey = 'webpos_tx_range_' + startDate + '_' + endDate;
+      var activeStoreScope = (window.WebPOSTenant && typeof window.WebPOSTenant.getActiveStoreId === 'function' && window.WebPOSTenant.getActiveStoreId()) || 'legacy_root';
+      var rangeCacheKey = 'webpos_tx_range_' + activeStoreScope + '_' + startDate + '_' + endDate;
 
       // HEMAT KUOTA: jika tarik laporan tanggal yang sudah lewat, pakai cache sesi (0 Read!)
       if (isPastOnly) {
