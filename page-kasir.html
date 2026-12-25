@@ -5824,11 +5824,11 @@ function renderCart() {
         <div class="cart-item-name">${safeItemName}</div>
         <div class="cart-item-price">${formatRupiah(item.price)}</div>
         <div class="cart-item-actions">
-          <button class="qty-btn" onclick="updateQty('${item.productId}', -1)">-</button>
+          <button class="qty-btn" onclick="updateQty('${safePid}', -1)">-</button>
           <input type="text" class="qty-input" value="${item.quantity}" 
-  onchange="editQtyDirect('${item.productId}', this.value)" 
+  onchange="editQtyDirect('${safePid}', this.value)" 
   onclick="this.select()">
-          <button class="qty-btn" onclick="updateQty('${item.productId}', 1)">+</button>
+          <button class="qty-btn" onclick="updateQty('${safePid}', 1)">+</button>
         </div>
       </div>
       <div class="cart-item-total">${formatRupiah(item.total)}</div>
@@ -5840,8 +5840,15 @@ function renderCart() {
 }
 
     // ===== UPDATE SUMMARY =====
-    function updateSummary() {
+   function updateSummary() {
   const subtotal = getCartSubtotal();
+  if (subtotal <= 0) {
+    discount = 0;
+  } else if (discountType === 'percent' && discountPercent > 0) {
+    discount = Math.round((subtotal * Math.min(100, Math.max(0, discountPercent))) / 100);
+  } else if (discount > subtotal) {
+    discount = subtotal;
+  }
   const total = calculateTotal();
   const subtotalEl = document.getElementById('subtotal');
   if (subtotalEl) subtotalEl.textContent = formatRupiah(subtotal);
@@ -9595,7 +9602,8 @@ function hitungUangFisikSementara() {
   document.getElementById('tempTotalFisik').textContent = formatRupiah(totalFisik);
 
   const rawSistem = document.getElementById('tempSistemKas').textContent || '0';
-  const kasSistem = parseInt(rawSistem.replace(/\D/g, '')) || 0;
+  const isNegSistem = rawSistem.trim().startsWith('-');
+  const kasSistem = (parseInt(rawSistem.replace(/\D/g, ''), 10) || 0) * (isNegSistem ? -1 : 1);
   const selisih = totalFisik - kasSistem;
 
   const box = document.getElementById('tempSelisihBox');
@@ -9616,7 +9624,7 @@ function hitungUangFisikSementara() {
     box.style.background = '#fef2f2'; box.style.borderColor = '#ef4444';
     label.style.color = '#b91c1c';
     label.innerHTML = '<i class="fas fa-exclamation-triangle"></i> STATUS: KURANG (MINUS)';
-    nominal.style.color = '#dc2626'; nominal.textContent = formatRupiah(selisih);
+    nominal.style.color = '#dc2626'; nominal.textContent = '-' + formatRupiah(Math.abs(selisih));
   }
 }
 
@@ -9930,7 +9938,7 @@ function klOnModalInput(val) {
   klModalOverride = String(val || '');
   renderKasirKalkulatorLaci();
   const el = document.getElementById('klModalInput');
-  if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  if (el) { el.focus(); }
 }
 function klResetModal() { klModalOverride = ''; renderKasirKalkulatorLaci(); }
 function klSetFilter(onlyCash) { klOnlyCash = !!onlyCash; renderKasirKalkulatorLaci(); }
