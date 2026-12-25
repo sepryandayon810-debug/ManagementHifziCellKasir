@@ -1583,7 +1583,7 @@ if (category === 'kas_keluar') {
         totalTransaksi: summary.transactionCount,
         totalLaba: summary.totalProfit,
         summary: summary,
-        transactions: transactions,
+        transactions: summary.validTransactions,
         modalEntries: modalEntries
       };
     }
