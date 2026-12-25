@@ -681,16 +681,20 @@
           const doc = await db.collection("users").doc(user.uid).get();
           if (doc.exists) {
             userData = doc.data();
-            if (typeof RoleGuard !== 'undefined') {
-              RoleGuard.apply((userData.role || 'kasir').toLowerCase());
-            }
           }
         } catch(e) {}
-        window.__kasPageRole = String(userData.role || 'kasir').toLowerCase();
+        const rawKasRole = String(userData.role || 'kasir').toLowerCase();
+        const effKasRole = (typeof window.getEffectiveUserRole === 'function')
+          ? window.getEffectiveUserRole(rawKasRole)
+          : rawKasRole;
+        if (typeof RoleGuard !== 'undefined') {
+          RoleGuard.apply(effKasRole);
+        }
+        window.__kasPageRole = effKasRole;
 
           const dName = userData.name || userData.username || user.email.split('@')[0];
           document.getElementById('userName').textContent = dName;
-         document.getElementById('userRole').textContent = (userData.role || 'Kasir').toUpperCase();
+          document.getElementById('userRole').textContent = effKasRole.toUpperCase();
           const avatar = document.getElementById('userAvatar');
           if (avatar) avatar.textContent = dName.slice(0, 2).toUpperCase();
 
