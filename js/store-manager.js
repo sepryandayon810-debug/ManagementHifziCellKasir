@@ -212,7 +212,7 @@
             '<h3 class="modal-title" id="storeModalTitle"><i class="fas fa-store" style="color:var(--primary);"></i> Tambah Toko Baru</h3>' +
             '<button class="modal-close" type="button" id="btnCloseStoreModalX"><i class="fas fa-times"></i></button>' +
           '</div>' +
-          '<div class="modal-body" style="max-height:70vh;">' +
+          '<div class="modal-body" style="max-height:70vh; overflow-y:auto;">' +
             '<input type="hidden" id="storeFormMode" value="create">' +
             '<div class="form-group" style="margin-bottom:0.85rem;">' +
               '<label class="form-label" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:0.35rem;">Nama Toko</label>' +
