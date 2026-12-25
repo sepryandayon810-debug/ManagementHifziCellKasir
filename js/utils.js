@@ -573,6 +573,29 @@ window.OwnerKasHistory = (function() {
     Utils.showLoading('Menyimpan koreksi kas...');
     try {
       await dbInst.collection('transactions').doc(item.id).update(payload);
+      const metodeEdit = String(item.metode_pembayaran || item.paymentMethod || '').toLowerCase();
+      if (metodeEdit === 'utang' || metodeEdit === 'hutang') {
+        try {
+          const oldTot = oldNom + ((_cfg && _cfg.hasAdmin) ? oldAdm : 0);
+          const newTot = newNom + ((_cfg && _cfg.hasAdmin) ? newAdm : 0);
+          const deltaTot = newTot - oldTot;
+          const dSnap = await dbInst.collection('debts').where('transactionId', '==', item.id).get();
+          const updJobs = [];
+          dSnap.forEach(d => {
+            const dd = d.data() || {};
+            const curRem = Math.max(0, Number(dd.remaining ?? dd.amount ?? 0));
+            const nextRem = Math.max(0, curRem + deltaTot);
+            updJobs.push(dbInst.collection('debts').doc(d.id).update({
+              amount: newTot,
+              remaining: nextRem,
+              status: nextRem <= 0 ? 'paid' : 'active',
+              note: newNote,
+              updatedAt: Date.now()
+            }));
+          });
+          if (updJobs.length) await Promise.all(updJobs);
+        } catch (e) {}
+      }
       if (window.AuditLogger) {
         const modName = (_cfg && _cfg.module) || 'Kas';
         const admTxt = (_cfg && _cfg.hasAdmin) ? ` (Admin ${Utils.formatRupiah(oldAdm)} -> ${Utils.formatRupiah(newAdm)})` : '';
