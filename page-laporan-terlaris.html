@@ -703,9 +703,13 @@
         await fetchAndProcessData(false);
       }
 
+      let productsCatMap = {};
       async function loadCategories() {
         try {
-          const snap = await db.collection("categories").get();
+          const [snap, prodSnap] = await Promise.all([
+            db.collection("categories").get(),
+            db.collection("products").get().catch(() => null)
+          ]);
           categoriesMap = {};
           let html = '<option value="all">Semua Kategori</option>';
           snap.forEach(doc => {
@@ -714,11 +718,17 @@
             html += `<option value="${Utils.escapeHtml(doc.id)}">${Utils.escapeHtml(data.name || '')}</option>`;
           });
           document.getElementById('filterCategory').innerHTML = html;
+          productsCatMap = {};
+          if (prodSnap) {
+            prodSnap.forEach(doc => {
+              const p = doc.data() || {};
+              if (p.categoryId) productsCatMap[doc.id] = p.categoryId;
+            });
+          }
         } catch(e) {
           console.error("Error loading categories:", e);
         }
       }
-
       // Cache per rentang tanggal agar pindah-pindah filter tidak boros kuota Read
       const loadedRangesCache = {};
 
@@ -844,24 +854,24 @@ let totalRevenue = 0;
           
           const items = t.items || [];
           items.forEach(item => {
-            const pId = item.productId || item.id;
+            const pId = item.productId || item.id || ('manual_' + String(item.productName || item.name || 'produk').trim().toLowerCase());
+            const resolvedCatId = item.categoryId || productsCatMap[pId] || '';
             const qty = parseInt(item.qty || item.quantity || 0);
             const price = parseFloat(item.harga || item.price || 0);
             const subtotal = item.total || (qty * price);
 
-           if (catId !== 'all' && (item.categoryId || '') !== catId) {
-  return;
-}
+            if (catId !== 'all' && resolvedCatId !== catId) {
+              return;
+            }
 
             if (!productSales[pId]) {
               productSales[pId] = {
                 name: item.productName || item.name || 'Produk',
-                categoryId: item.categoryId || '',
+                categoryId: resolvedCatId,
                 quantity: 0,
                 revenue: 0
               };
             }
-
             productSales[pId].quantity += qty;
             productSales[pId].revenue += subtotal;
             totalSold += qty;
