@@ -1050,7 +1050,7 @@ document.getElementById('btnStartImport').onclick = () => importCSV(importFileSe
 
         tbody.innerHTML = Object.entries(actionCounts).map(([act, count]) => `
           <tr>
-            <td><strong>${act}</strong></td>
+            <td><strong>${Utils.escapeHtml(act)}</strong></td>
             <td style="text-align: right; font-weight: 700; color: var(--primary);">${count}x</td>
           </tr>
         `).join('');
@@ -1073,23 +1073,23 @@ document.getElementById('btnStartImport').onclick = () => importCSV(importFileSe
           const timeMs = extractLogTime(l);
           const timeStr = timeMs ? new Date(timeMs).toLocaleString('id-ID') : (l.date || '-');
 
-          return `
+            return `
             <div class="transaction-item" style="border-left: 4px solid ${badgeColor}; padding-left: 1rem;">
               <div>
                 <div class="transaction-title">
                   <span style="display:inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; color: #fff; background: ${badgeColor}; margin-right: 6px;">
-                    ${(l.action || l.tipe || l.type || 'LOG').toUpperCase()}
+                    ${Utils.escapeHtml((l.action || l.tipe || l.type || 'LOG').toUpperCase())}
                   </span>
-                  ${l.detail || l.keterangan || l.note || l.deskripsi || '-'}
+                  ${Utils.escapeHtml(l.detail || l.keterangan || l.note || l.deskripsi || '-')}
                 </div>
                 <div class="transaction-meta" style="margin-top: 4px;">
-                  <i class="fas fa-clock"></i> ${timeStr} | 
-                  <i class="fas fa-user"></i> <b>${l.userName || l.userEmail || l.userId || 'Sistem'}</b> 
-                  (${l.userRole || l.role || 'User'})
+                  <i class="fas fa-clock"></i> ${Utils.escapeHtml(timeStr)} | 
+                  <i class="fas fa-user"></i> <b>${Utils.escapeHtml(l.userName || l.userEmail || l.userId || 'Sistem')}</b> 
+                  (${Utils.escapeHtml(l.userRole || l.role || 'User')})
                 </div>
               </div>
               <div class="transaction-amount" style="font-size:0.8rem; color:var(--text-muted);">
-                ${l.targetDoc || l.module || l.modul || ''}
+                ${Utils.escapeHtml(l.targetDoc || l.module || l.modul || '')}
               </div>
             </div>
           `;
@@ -1169,8 +1169,8 @@ document.getElementById('btnStartImport').onclick = () => importCSV(importFileSe
           document.getElementById('statRataRata').textContent = Utils.formatRupiah(rataRata);
           document.getElementById('statLaba').textContent = Utils.formatRupiah(summary.totalProfit);
         } else {
-  const masuk = transactions.filter(t => ['top_up','kas_masuk'].includes(KasCore.getCategory(t)));
-  const keluar = transactions.filter(t => ['tarik_tunai','kas_keluar'].includes(KasCore.getCategory(t)));
+  const masuk = transactions.filter(t => KasCore.isValidTransaction(t) && ['top_up','kas_masuk'].includes(KasCore.getCategory(t)));
+  const keluar = transactions.filter(t => KasCore.isValidTransaction(t) && ['tarik_tunai','kas_keluar'].includes(KasCore.getCategory(t)));
   document.getElementById('statPenjualan').textContent = Utils.formatRupiah(summary.netCashFlow);
   document.getElementById('statTransaksi').textContent = (masuk.length + keluar.length).toLocaleString('id-ID');
   document.getElementById('statRataRata').textContent = masuk.length + ' Masuk';
