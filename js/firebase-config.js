@@ -5811,4 +5811,18 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   } else {
     initDevSimAuthCheck();
   }
+
+  // Sabuk pengaman responsif global (cegah halaman & grid melebar keluar layar di semua 28 halaman)
+  (function injectGlobalResponsiveGuard() {
+    if (document.getElementById('wposGlobalResponsiveGuard')) return;
+    var st = document.createElement('style');
+    st.id = 'wposGlobalResponsiveGuard';
+    st.textContent = [
+      'html, body { max-width: 100%; overflow-x: clip; }',
+      '.app-container, .app-layout { max-width: 100%; }',
+      '.main-content, .page-content, .card, .card-body { min-width: 0; max-width: 100%; }',
+      '.table-container, .table-responsive, .table-wrapper { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(st);
+  })();
 })();
