@@ -5706,6 +5706,7 @@ function renderProducts() {
   } else {
     cart.push({
       productId: product.id,
+      categoryId: product.categoryId || '',
       name: product.name,
       price: getProductPrice(product),
       regularPrice: toMoney(product.sellingPrice),
@@ -6561,6 +6562,7 @@ document.getElementById('btnConfirmPaymentDesktop').addEventListener('click', pr
 
           const normalizedOfflineItems = cart.map(i => ({
             productId: i.productId,
+            categoryId: i.categoryId || '',
             name: i.name,
             price: i.price,
             cost: toMoney(i.cost || 0),
@@ -6588,7 +6590,7 @@ document.getElementById('btnConfirmPaymentDesktop').addEventListener('click', pr
             discount: discount,
             discountNote: discountNote || null,
             isOwnerTake: isOwnerTakeOffline,
-            profit: isOwnerTakeOffline ? 0 : getCartProfit(),
+            profit: offlineMutation.laba,
             laba: offlineMutation.laba,
             cash_in: offlineMutation.cash_in,
             cash_out: offlineMutation.cash_out,
@@ -6750,6 +6752,7 @@ if (finalHutangKonter) rememberResellerCounterName(finalHutangKonter);
 await firebase.firestore().collection('transactions').doc(result.id).update({
   items: cart.map(i => ({
     productId: i.productId,
+    categoryId: i.categoryId || '',
     name: i.name,
     price: i.price,
     cost: toMoney(i.cost || 0),
@@ -6799,13 +6802,12 @@ const transaction = {
             const snap = await ref.once('value');
             const prod = snap.val();
             if (prod) {
+              const prodUpd = { soldCount: (prod.soldCount || 0) + item.quantity };
               const newStock = Math.max(0, (prod.stock || 0) - item.quantity);
-              await ref.update({
-                stock: newStock,
-                soldCount: (prod.soldCount || 0) + item.quantity
-              });
+              if (!prod.isUnlimited) prodUpd.stock = newStock;
+              await ref.update(prodUpd);
               const localP = products.find(p => p.id === item.productId);
-              if (localP && !localP.isUnlimited) localP.stock = newStock;
+              if (localP && !localP.isUnlimited && !prod.isUnlimited) localP.stock = newStock;
             }
           }
 
@@ -6907,6 +6909,7 @@ const baseNote = localStorage.getItem('kasir_note') || '';
 await firebase.firestore().collection('transactions').doc(result.id).update({
   items: cart.map(i => ({
     productId: i.productId,
+    categoryId: i.categoryId || '',
     name: i.name,
     price: i.price,
     cost: toMoney(i.cost || 0),
@@ -6958,13 +6961,12 @@ const transaction = {
           const snap = await ref.once('value');
           const prod = snap.val();
           if (prod) {
+            const prodUpd = { soldCount: (prod.soldCount || 0) + item.quantity };
             const newStock = Math.max(0, (prod.stock || 0) - item.quantity);
-            await ref.update({
-              stock: newStock,
-              soldCount: (prod.soldCount || 0) + item.quantity
-            });
+            if (!prod.isUnlimited) prodUpd.stock = newStock;
+            await ref.update(prodUpd);
             const localP = products.find(p => p.id === item.productId);
-            if (localP && !localP.isUnlimited) localP.stock = newStock;
+            if (localP && !localP.isUnlimited && !prod.isUnlimited) localP.stock = newStock;
           }
         }
 
