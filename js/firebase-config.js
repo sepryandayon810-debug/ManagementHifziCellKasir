@@ -5812,7 +5812,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     initDevSimAuthCheck();
   }
 
-  // Sabuk pengaman responsif global (cegah halaman & grid melebar keluar layar di semua 28 halaman)
+  // Sabuk pengaman responsif global (cegah halaman, grid, & POP-UP/MODAL/STRUK terpotong di semua 28 halaman & semua device)
   (function injectGlobalResponsiveGuard() {
     if (document.getElementById('wposGlobalResponsiveGuard')) return;
     var st = document.createElement('style');
@@ -5821,7 +5821,21 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       'html, body { max-width: 100%; overflow-x: clip; }',
       '.app-container, .app-layout { max-width: 100%; }',
       '.main-content, .page-content, .card, .card-body { min-width: 0; max-width: 100%; }',
-      '.table-container, .table-responsive, .table-wrapper { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }'
+      '.table-container, .table-responsive, .table-wrapper { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }',
+      '.modal-overlay:not(#paymentModal):not(#manualModal), .struk-modal-overlay, .custom-modal-backdrop { padding: 0.75rem; box-sizing: border-box; }',
+      '.modal-content, .struk-modal, .custom-dialog-card, .modal-overlay:not(#paymentModal):not(#manualModal) > .modal { max-height: 92dvh; display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; }',
+      '.custom-dialog-card, .wp-pop-card { max-height: 90dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; }',
+      '.modal-header, .modal-footer, .struk-header, .struk-footer, .struk-modal-header, .struk-actions { flex-shrink: 0; min-width: 0; }',
+      '.modal-footer, .struk-footer, .struk-actions, .dialog-btn-group { flex-wrap: wrap; gap: 0.5rem; }',
+      '.modal-overlay:not(#paymentModal):not(#manualModal) .modal-body, .struk-modal .modal-body, .struk-body, .struk-modal-body, .struk-modal > .struk-paper { flex: 1 1 auto; min-height: 0; min-width: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }',
+      '.struk-body, .struk-modal .modal-body { align-items: flex-start; }',
+      '.struk-paper { max-width: 100%; box-sizing: border-box; }',
+      '.modal-body input, .modal-body select, .modal-body textarea { max-width: 100%; min-width: 0; box-sizing: border-box; }',
+      '@media (max-width: 480px) {',
+      '  .modal-overlay:not(#paymentModal):not(#manualModal), .struk-modal-overlay, .custom-modal-backdrop { padding: 0.5rem; }',
+      '  .modal-content, .struk-modal, .custom-dialog-card, .modal-overlay:not(#paymentModal):not(#manualModal) > .modal { max-height: 94dvh; }',
+      '  .modal-title { font-size: 0.95rem; word-break: break-word; }',
+      '}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   })();
