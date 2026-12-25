@@ -2216,7 +2216,13 @@
     if (username) {
       const dup = allUsers.find(x => x.id !== uid && (x.username || "").toLowerCase() === username);
       if (dup) { toast(`Username @${username} sudah dipakai pengguna lain!`, "error"); return; }
+      try {
+        const globalDupSnap = await db.collection("users").where("username", "==", username).limit(2).get();
+        const hasOtherGlobal = globalDupSnap.docs.some(d => d.id !== uid);
+        if (hasOtherGlobal) { toast(`Username @${username} sudah dipakai di toko lain! Pilih username berbeda.`, "error"); return; }
+      } catch (uChkErr) {}
     }
+    
 
     try {
       let data;
@@ -2353,7 +2359,7 @@ window.closeCreateUserModal = function() {
 
 window.saveNewUser = async function() {
   const name = document.getElementById("newUserName").value.trim();
-  const username = document.getElementById("newUserUsername").value.trim();
+  const username = document.getElementById("newUserUsername").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
   const email = document.getElementById("newUserEmail").value.trim();
   const phone = (document.getElementById("newUserPhone")?.value || "").trim();
   const licenseNo = (document.getElementById("newUserLicenseNo")?.value || "").trim();
@@ -2382,7 +2388,16 @@ window.saveNewUser = async function() {
     toast("Owner tidak dapat membuat akun Developer!", "error");
     return;
   }
-  
+  if (username) {
+    try {
+      const dupUserSnap = await db.collection("users").where("username", "==", username).limit(1).get();
+      if (!dupUserSnap.empty) {
+        toast(`Username @${username} sudah dipakai akun lain! Gunakan username berbeda.`, "error");
+        return;
+      }
+    } catch (uNewErr) {}
+  }
+
  try {
     const secondaryAppName = "secondary-" + Date.now();
     const secondaryApp = firebase.initializeApp(firebase.app().options, secondaryAppName);
