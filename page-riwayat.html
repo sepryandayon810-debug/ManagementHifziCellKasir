@@ -1469,7 +1469,8 @@ const TYPE_ICONS = {
         }
 
         const curUidForCache = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : 'anon';
-        const rangeKey = curUidForCache + '_' + startDate + '_' + endDate;
+        const activeSidForCache = (window.WebPOSTenant && typeof window.WebPOSTenant.getActiveStoreId === 'function' && window.WebPOSTenant.getActiveStoreId()) || 'legacy_root';
+        const rangeKey = activeSidForCache + '_' + curUidForCache + '_' + startDate + '_' + endDate;
         const todayStr = toLocalYMD(new Date());
         const includesToday = startDate <= todayStr && endDate >= todayStr;
 
@@ -2636,7 +2637,12 @@ if (cat === 'jual' || cat === 'kas_masuk' || cat === 'top_up') {
           const restoredCount = await appendStockRestoreToBatch(batch, transaction);
 
           if (cat === 'pembelian') {
-            batch.delete(db.collection('purchases').doc(id));
+            const purId = String(transaction.relatedPurchaseId || id);
+            batch.delete(db.collection('purchases').doc(purId));
+            const purDate = transaction.date || transaction.date_key || '';
+            if (purDate) {
+              batch.delete(db.collection('purchases').doc(String(purDate)).collection('items').doc(purId));
+            }
           }
 
           if (((cat === 'jual' || cat === 'top_up') && met === 'utang') || cat === 'pinjaman_tunai') {
@@ -2761,10 +2767,17 @@ Object.assign(updates, {
 });
           
           if (KasCore.getCategory(transaction) === 'pembelian') {
-  await db.collection('purchases').doc(id).update(updates);
+  const purId = String(transaction.relatedPurchaseId || id);
+  const purUpdates = { catatan: updates.catatan, updatedAt: updates.updatedAt };
+  if (typeof updates.nominal === 'number') purUpdates.grandTotal = updates.nominal;
+  await db.collection('purchases').doc(purId).set(purUpdates, { merge: true }).catch(() => {});
+  const purDate = transaction.date || transaction.date_key || '';
+  if (purDate) {
+    await db.collection('purchases').doc(String(purDate)).collection('items').doc(purId).set(purUpdates, { merge: true }).catch(() => {});
+  }
 }
 await db.collection('transactions').doc(id).update(updates);
-
+          
 // ⬇️ TAMBAHKAN BARIS INI (Catat Edit ke Log Audit)
 if (window.AuditLogger) {
   await AuditLogger.log(
