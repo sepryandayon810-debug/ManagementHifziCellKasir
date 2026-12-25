@@ -1428,10 +1428,14 @@ if (category === 'kas_keluar') {
       if (currentUserId) {
         try {
           var userDoc = await db.collection('users').doc(currentUserId).get();
-          if (userDoc.exists) role = String(userDoc.data().role || role || 'kasir').toLowerCase();
+          if (userDoc.exists) {
+            var rawRole = String(userDoc.data().role || role || 'kasir').toLowerCase();
+            role = (typeof window !== 'undefined' && typeof window.getEffectiveUserRole === 'function')
+              ? window.getEffectiveUserRole(rawRole)
+              : rawRole;
+          }
         } catch (e) {}
       }
-
       var isBoss = role === 'owner' || role === 'developer';
       var isAdmin = role === 'admin';
       var useTeamScope = scope === 'role' && (isBoss || isAdmin);
@@ -1578,7 +1582,9 @@ if (category === 'kas_keluar') {
         totalPenjualan: summary.totalSales,
         totalTransaksi: summary.transactionCount,
         totalLaba: summary.totalProfit,
-        summary: summary
+        summary: summary,
+        transactions: transactions,
+        modalEntries: modalEntries
       };
     }
 
