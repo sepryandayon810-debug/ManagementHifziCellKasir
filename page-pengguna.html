@@ -1181,6 +1181,14 @@
     return (!s || s === "legacy_root") ? "legacy_root" : s;
   }
 
+  function escHtml(v) {
+    return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+
+  function escJs(v) {
+    return escHtml(String(v == null ? "" : v).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/\r|\n/g," "));
+  }
+
   function toast(msg, type = "success") {
     const box = document.getElementById("toastContainer");
     const el = document.createElement("div");
@@ -1452,6 +1460,17 @@
     if (currentUserRole === "owner") return targetRole !== "developer";
     if (currentUserRole === "admin") return u.id === currentUserId || targetRole === "kasir";
     return u.id === currentUserId;
+  }
+
+  function canEditUser(u) {
+    if (!u) return false;
+    if (u.id === currentUserId) return true;
+    const targetRole = (u.role || "kasir").toLowerCase();
+    if (currentUserRole === "developer") return true;
+    if (getNormStoreId(u.storeId) !== currentUserStoreId) return false;
+    if (currentUserRole === "owner") return targetRole !== "developer";
+    if (currentUserRole === "admin") return targetRole === "kasir";
+    return false;
   }
 
   async function loadUsers() {
