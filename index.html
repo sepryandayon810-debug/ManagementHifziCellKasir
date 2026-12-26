@@ -3642,8 +3642,25 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     const btn = document.getElementById("mbRefreshBtn");
     if (!btn) return;
     btn.disabled = !!busy;
-    const icon = btn.querySelector("i");
-    if (icon) icon.classList.toggle("fa-spin", !!busy);
+    const icon = btn.querySelector("i, svg");
+    if (icon) icon.style.animation = busy ? "fa-spin 0.8s linear infinite" : "";
+  }
+
+  function getCachedStoresMeta() {
+    if (Array.isArray(mbStoresMetaCache)) return mbStoresMetaCache;
+    try {
+      const raw = localStorage.getItem("wpos_mb_stores_meta_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) { mbStoresMetaCache = parsed; return parsed; }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function saveCachedStoresMeta(list) {
+    mbStoresMetaCache = list;
+    try { localStorage.setItem("wpos_mb_stores_meta_v1", JSON.stringify(list)); } catch (e) {}
   }
 
   window.switchMultiBranchTab = function(tab) {
@@ -3662,6 +3679,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     mbCache.loaded = false;
     mbCache.date = "";
     mbStoresMetaCache = null;
+    try { localStorage.removeItem("wpos_mb_stores_meta_v1"); } catch (e) {}
     const isBoss = currentUserRole === "owner" || currentUserRole === "developer";
     loadMultiBranchAndHierarchy(selectedDashboardDate || getTodayString(), isBoss, true);
   };
@@ -3937,87 +3955,74 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     try {
       const isDevUser = currentUserRole === "developer";
       const activeSid = (window.WebPOSTenant && window.WebPOSTenant.getActiveStoreId) ? (window.WebPOSTenant.getActiveStoreId() || "legacy_root") : "legacy_root";
-      const branchesMeta = [];
+      const myStoreName = (window.WebPOSTenant && window.WebPOSTenant.getStoreName && window.WebPOSTenant.getStoreName()) || localStorage.getItem("webpos_store_name") || "Hifzi Cell";
+      const myBiz = (window.WebPOSTenant && window.WebPOSTenant.getBusinessType) ? window.WebPOSTenant.getBusinessType() : "konter";
 
+      // Tampilkan cabang aktif seketika agar tidak terasa stuck di 93%
+      if (!forceReload && latestDashboardKasForTarget && latestDashboardKasForTarget.kas) {
+        const k = latestDashboardKasForTarget.kas;
+        const instantRow = {
+          id: activeSid,
+          name: activeSid === "legacy_root" ? "Hifzi Cell (Utama / Cabang 1)" : myStoreName,
+          businessType: myBiz,
+          omzet: KasCore.normalizeNumber(k.totalPenjualan),
+          laba: KasCore.normalizeNumber(k.totalLaba),
+          txCount: KasCore.normalizeNumber(k.totalTransaksi),
+          modalAwal: KasCore.normalizeNumber(k.modalAwal),
+          kasLaci: KasCore.normalizeNumber(k.totalLaci),
+          error: false
+        };
+        mbCache = { date: targetDate, branches: [instantRow], users: mbCache.users || [], loaded: true };
+        renderMultiBranchSummaryUI();
+        if (!isDevUser) return;
+      }
+
+      const branchesMeta = [];
       if (isDevUser) {
         branchesMeta.push({ id: "legacy_root", name: "Hifzi Cell (Utama / Cabang 1)", businessType: "konter" });
-        if (!forceReload && Array.isArray(mbStoresMetaCache)) {
-          mbStoresMetaCache.forEach(s => branchesMeta.push(s));
+        const cachedStores = !forceReload ? getCachedStoresMeta() : null;
+        if (Array.isArray(cachedStores)) {
+          cachedStores.forEach(s => branchesMeta.push(s));
         } else {
           try {
-            const stSnap = await withMbTimeout(getRawCol("stores").get(), 5000, null);
+            const stSnap = await withMbTimeout(getRawCol("stores").get(), 2500, null);
             if (stSnap) {
               const loadedStores = [];
               stSnap.forEach(doc => {
                 const d = doc.data() || {};
                 if (String(d.status || "active").toLowerCase() === "suspended") return;
-                loadedStores.push({
-                  id: doc.id,
-                  name: d.name || doc.id,
-                  businessType: d.businessType || "konter"
-                });
+                loadedStores.push({ id: doc.id, name: d.name || doc.id, businessType: d.businessType || "konter" });
               });
-              mbStoresMetaCache = loadedStores;
+              saveCachedStoresMeta(loadedStores);
               loadedStores.forEach(s => branchesMeta.push(s));
+            } else {
+              const oldCache = getCachedStoresMeta();
+              if (Array.isArray(oldCache)) oldCache.forEach(s => branchesMeta.push(s));
             }
           } catch (e) {}
         }
       } else {
-        const myStoreName = (window.WebPOSTenant && window.WebPOSTenant.getStoreName && window.WebPOSTenant.getStoreName()) || localStorage.getItem("webpos_store_name") || "Hifzi Cell";
-        const myBiz = (window.WebPOSTenant && window.WebPOSTenant.getBusinessType) ? window.WebPOSTenant.getBusinessType() : "konter";
         branchesMeta.push({ id: activeSid, name: myStoreName, businessType: myBiz });
-      }
-
-      if (!forceReload && branchesMeta.length === 1 && branchesMeta[0].id === activeSid && latestDashboardKasForTarget && latestDashboardKasForTarget.kas) {
-        const k = latestDashboardKasForTarget.kas;
-        mbCache = {
-          date: targetDate,
-          branches: [{
-            ...branchesMeta[0],
-            omzet: KasCore.normalizeNumber(k.totalPenjualan),
-            laba: KasCore.normalizeNumber(k.totalLaba),
-            txCount: KasCore.normalizeNumber(k.totalTransaksi),
-            modalAwal: KasCore.normalizeNumber(k.modalAwal),
-            kasLaci: KasCore.normalizeNumber(k.totalLaci),
-            error: false
-          }],
-          users: mbCache.users || [],
-          loaded: true
-        };
-        renderMultiBranchSummaryUI();
-        return;
       }
 
       const results = await Promise.all(branchesMeta.map(b =>
         withMbTimeout(
           computeBranchDaySnapshot(b, targetDate, !!forceReload),
-          6000,
+          3500,
           { ...b, omzet: 0, laba: 0, txCount: 0, modalAwal: 0, kasLaci: 0, error: true }
         )
       ));
 
       mbCache = { date: targetDate, branches: results, users: mbCache.users || [], loaded: true };
       renderMultiBranchSummaryUI();
-
-      // Skip fetch users di index.html karena tab hirarki sudah pindah ke page-pengguna.html
-      if (document.getElementById("mbHierarchyTree")) {
-        try {
-          const uSnap = isDevUser
-            ? await withMbTimeout(getRawCol("users").get(), 5000, null)
-            : await withMbTimeout(
-                (window.WebPOSTenant && window.WebPOSTenant.getStoreUsers) ? window.WebPOSTenant.getStoreUsers(false) : db.collection("users").get(),
-                5000, null
-              );
-          if (uSnap) {
-            const allUsers = [];
-            uSnap.forEach(doc => allUsers.push({ id: doc.id, ...(doc.data() || {}) }));
-            mbCache.users = allUsers;
-            if (mbActiveTab === "hierarchy") window.renderMultiBranchHierarchy();
-          }
-        } catch (e) {}
-      }
-
       if (forceReload) toast("Data cabang diperbarui!", "success");
+    } catch (err) {
+      console.warn("Multi-branch load error:", err);
+      const listEl = document.getElementById("mbBranchList");
+      if (listEl) {
+        listEl.innerHTML = "<div style='grid-column:1/-1;text-align:center;padding:1.25rem;color:var(--danger);font-size:0.82rem;'>" +
+          "Gagal memuat ringkasan cabang. <button type='button' class='btn btn-secondary mb-header-btn' style='margin-left:6px;' onclick='window.refreshMultiBranchPanel()'>Coba Lagi</button></div>";
+      }
     } finally {
       mbLoading = false;
       setMbRefreshBtnBusy(false);
