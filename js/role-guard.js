@@ -202,7 +202,12 @@
     "kantor_agen": true
   };
 
- var KASIR_DEFAULT_DENIED = {
+ var IT_DEFAULT_DENIED = {
+    "reset": true
+  };
+  var IT_DEFAULT_DENIED_TABS = {};
+
+  var KASIR_DEFAULT_DENIED = {
     "kantor_agen": true,
     "pembelian": true,
     "laporan": true,
@@ -470,7 +475,7 @@
     var tabDefs = PAGE_TABS_MAP[pageName];
     if (!tabDefs || !tabDefs.length) return;
 
-    var defaultDeniedTabs = (r === "admin") ? ADMIN_DEFAULT_DENIED_TABS : KASIR_DEFAULT_DENIED_TABS;
+    var defaultDeniedTabs = (r === "admin") ? ADMIN_DEFAULT_DENIED_TABS : ((r === "it") ? IT_DEFAULT_DENIED_TABS : KASIR_DEFAULT_DENIED_TABS);
     var bizDeniedTabs = getActiveBizDeniedTabs();
     var hiddenActive = false;
     var firstVisibleBtn = null;
@@ -524,7 +529,7 @@
     if (explicit === true) return true;
     if (explicit === false) return false;
 
-    var defaultDenied = role === "admin" ? ADMIN_DEFAULT_DENIED : KASIR_DEFAULT_DENIED;
+    var defaultDenied = role === "admin" ? ADMIN_DEFAULT_DENIED : (role === "it" ? IT_DEFAULT_DENIED : KASIR_DEFAULT_DENIED);
     return !defaultDenied[permKey];
   }
 
@@ -544,7 +549,7 @@
     applyDefaults: function(userRole) {
       var role = (userRole || "kasir").toLowerCase();
       if (role === "developer" || role === "owner") return;
-      var deniedMap = role === "admin" ? ADMIN_DEFAULT_DENIED : KASIR_DEFAULT_DENIED;
+      var deniedMap = role === "admin" ? ADMIN_DEFAULT_DENIED : (role === "it" ? IT_DEFAULT_DENIED : KASIR_DEFAULT_DENIED);
       Object.keys(deniedMap).forEach(function(k) {
         setMenuVisibilityByKey(k, false);
       });
@@ -562,7 +567,7 @@
       }
       if (perms && perms[permKey] === true) return true;
       if (perms && perms[permKey] === false) return false;
-      return role === "admin" ? !!defaultAdmin : !!defaultKasir;
+      return role === "it" ? (permKey !== "reset") : (role === "admin" ? !!defaultAdmin : !!defaultKasir);
     },
 
     apply: function(userRole) {
