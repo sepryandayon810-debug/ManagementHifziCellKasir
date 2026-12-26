@@ -1510,9 +1510,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (c.indexOf('fa-stream') !== -1) return 'list';
     if (c.indexOf('fa-truck-loading') !== -1) return 'box';
     if (c.indexOf('fa-hand-holding') !== -1) return 'debt';
+    if (c.indexOf('fa-bullseye') !== -1) return 'star';
+    if (c.indexOf('fa-sitemap') !== -1) return 'layers';
     if (c.indexOf('fa-bars') !== -1) return 'menu';
     return null;
-  }
 
   var seq = window.__webpos3dUiSeq || 0;
   var SKIP_SEL = [
