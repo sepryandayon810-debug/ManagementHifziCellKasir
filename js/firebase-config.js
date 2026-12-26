@@ -5618,7 +5618,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   window.__webposDevRoleSimInit = true;
 
   var SIM_KEY = 'webpos_dev_sim_role';
-  var VALID_SIM = { owner: 1, admin: 1, kasir: 1 };
+  var VALID_SIM = { owner: 1, it: 1, admin: 1, kasir: 1 };
 
   window.getDevSimRole = function() {
     try {
@@ -5691,7 +5691,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
     var activeSim = window.getDevSimRole();
     var currentEffective = activeSim || 'developer';
-    var shortTag = activeSim ? ({ owner: 'OWN', admin: 'ADM', kasir: 'KSR' }[activeSim] || 'SIM') : '';
+    var shortTag = activeSim ? ({ owner: 'OWN', it: 'IT', admin: 'ADM', kasir: 'KSR' }[activeSim] || 'SIM') : '';
     var shieldSvg = '<svg style="width:18px;height:18px;flex-shrink:0;" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="wdsG" x1="8" y1="5" x2="40" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#4F46E5"/></linearGradient></defs><path d="M24 5L39 11V23C39 33 32.5 40 24 43C15.5 40 9 33 9 23V11L24 5Z" fill="url(#wdsG)" stroke="#FFFFFF" stroke-width="1.8"/><path d="M17 24L22 29L32 18.5" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
     var wrap = document.createElement('div');
@@ -5708,6 +5708,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         '<div class="wds-grid">' +
           '<button type="button" class="wds-role-btn' + (currentEffective === 'developer' ? ' active' : '') + '" data-sim-role="developer">Developer</button>' +
           '<button type="button" class="wds-role-btn' + (currentEffective === 'owner' ? ' active' : '') + '" data-sim-role="owner">Owner</button>' +
+          '<button type="button" class="wds-role-btn' + (currentEffective === 'it' ? ' active' : '') + '" data-sim-role="it" style="grid-column:span 2;">IT Support</button>' +
           '<button type="button" class="wds-role-btn' + (currentEffective === 'admin' ? ' active' : '') + '" data-sim-role="admin">Admin</button>' +
           '<button type="button" class="wds-role-btn' + (currentEffective === 'kasir' ? ' active' : '') + '" data-sim-role="kasir">Kasir</button>' +
         '</div>' +
