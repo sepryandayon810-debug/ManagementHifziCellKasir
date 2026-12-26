@@ -220,7 +220,10 @@
             '</div>' +
             '<div class="form-group" style="margin-bottom:0.85rem;">' +
               '<label class="form-label" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:0.35rem;">ID Toko Unik (huruf kecil, angka, _ atau -)</label>' +
-              '<div class="input-wrap"><i class="fas fa-fingerprint field-icon"></i><input type="text" class="form-control" id="storeIdInput" placeholder="contoh: warung_kopi_01"></div>' +
+              '<div style="display:flex; gap:0.45rem; align-items:center;">' +
+                '<div class="input-wrap" style="flex:1; min-width:0;"><i class="fas fa-fingerprint field-icon"></i><input type="text" class="form-control" id="storeIdInput" placeholder="contoh: warung_kopi_01"></div>' +
+                '<button type="button" class="btn btn-secondary" onclick="window.WebPOSStoreManager.copyStoreId(document.getElementById(\'storeIdInput\').value)" title="Salin ID Toko" style="height:42px; padding:0 0.75rem; flex-shrink:0;"><i class="fas fa-copy"></i></button>' +
+              '</div>' +
               '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:0.25rem;">ID Toko otomatis jadi ruang database terpisah (<code>stores/id_toko/...</code>) &amp; tidak dapat diubah setelah dibuat.</div>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:0.85rem;">' +
@@ -475,7 +478,11 @@
       '<tr>' +
         '<td>' +
           '<div style="font-weight:800; color:var(--text-main);">Hifzi Cell (Toko Utama)</div>' +
-          '<div style="font-size:0.74rem; color:var(--text-muted);">ID: <code>legacy_root</code> &bull; Database Root</div>' +
+          '<div style="font-size:0.74rem; color:var(--text-muted); display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">' +
+            '<span>ID: <code>legacy_root</code></span>' +
+            '<button type="button" onclick="window.WebPOSStoreManager.copyStoreId(\'legacy_root\')" title="Salin ID Toko" style="border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-sub); border-radius:6px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:3px;"><i class="fas fa-copy"></i> Salin</button>' +
+            '<span>&bull; Database Root</span>' +
+          '</div>' +
         '</td>' +
         '<td><span class="role-tag role-owner">Konter / PPOB</span></td>' +
         '<td>' +
@@ -511,7 +518,11 @@
         '<tr>' +
           '<td>' +
             '<div style="font-weight:800; color:var(--text-main);">' + safeName + '</div>' +
-            '<div style="font-size:0.74rem; color:var(--text-muted);">ID: <code>' + escHtml(st.id) + '</code>' + (safeNote ? ' &bull; ' + safeNote : '') + '</div>' +
+            '<div style="font-size:0.74rem; color:var(--text-muted); display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">' +
+              '<span>ID: <code>' + escHtml(st.id) + '</code></span>' +
+              '<button type="button" onclick="window.WebPOSStoreManager.copyStoreId(\'' + safeId + '\')" title="Salin ID Toko" style="border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-sub); border-radius:6px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:3px;"><i class="fas fa-copy"></i> Salin</button>' +
+              (safeNote ? '<span>&bull; ' + safeNote + '</span>' : '') +
+            '</div>' +
           '</td>' +
           '<td><span class="role-tag role-admin">' + bizLabel + '</span></td>' +
           '<td>' +
@@ -730,6 +741,41 @@
     setTimeout(function() { window.location.href = "index.html"; }, 400);
   }
 
+  function copyStoreId(storeId) {
+    var val = String(storeId || "").trim();
+    if (!val) {
+      if (ctx && ctx.toast) ctx.toast("ID Toko masih kosong.", "warning");
+      return;
+    }
+    function notifyOk() {
+      if (ctx && ctx.toast) ctx.toast("ID Toko \"" + val + "\" disalin!", "success");
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(val).then(notifyOk).catch(function() {
+        fallbackCopy(val, notifyOk);
+      });
+    } else {
+      fallbackCopy(val, notifyOk);
+    }
+  }
+
+  function fallbackCopy(text, onDone) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (typeof onDone === "function") onDone();
+    } catch (e) {
+      if (ctx && ctx.toast) ctx.toast("Gagal menyalin ID Toko.", "error");
+    }
+  }
+
   function init(options) {
     ctx = options || {};
     if (isDev()) {
@@ -750,6 +796,7 @@
     openStoreUsersModal: openStoreUsersModal,
     closeStoreUsersModal: closeStoreUsersModal,
     switchDevToStore: switchDevToStore,
+    copyStoreId: copyStoreId,
     prepareCreateModal: prepareCreateModal,
     prepareEditModal: prepareEditModal,
     normalizeStoreId: normalizeStoreId,
