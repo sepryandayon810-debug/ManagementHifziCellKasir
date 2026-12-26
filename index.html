@@ -3687,6 +3687,29 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     };
   }
 
+  window.copyBranchStoreId = function(storeId) {
+    const val = String(storeId || "").trim();
+    if (!val) return;
+    const done = () => showToast('ID Toko "' + val + '" disalin!', "success");
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(val).then(done).catch(() => {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = val; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select(); document.execCommand("copy");
+          document.body.removeChild(ta); done();
+        } catch (e) { showToast("Gagal menyalin ID Toko", "error"); }
+      });
+    } else {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = val; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select(); document.execCommand("copy");
+        document.body.removeChild(ta); done();
+      } catch (e) { showToast("Gagal menyalin ID Toko", "error"); }
+    }
+  };
+
   function renderMultiBranchSummaryUI() {
     const sumEl = document.getElementById("mbSummaryTotals");
     const listEl = document.getElementById("mbBranchList");
@@ -3724,7 +3747,10 @@ async function healLocalUserTransactions(user, displayName, roleName) {
         '<div class="mb-branch-head">' +
           '<div style="min-width:0;">' +
             '<div class="mb-branch-name">' + safeName + '</div>' +
-            '<div class="mb-branch-meta">' + safeBiz + ' · ID: <code>' + escDash(b.id) + '</code></div>' +
+            '<div class="mb-branch-meta" style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">' +
+              '<span>' + safeBiz + ' · ID: <code>' + escDash(b.id) + '</code></span>' +
+              '<button type="button" onclick="window.copyBranchStoreId(\'' + jsId + '\')" title="Salin ID Toko" style="border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-sub); border-radius:6px; padding:1px 6px; font-size:0.66rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:3px;"><i class="fas fa-copy"></i> Salin</button>' +
+            '</div>' +
           '</div>' +
           (isCur
             ? '<span style="font-size:0.66rem; font-weight:800; padding:0.18rem 0.55rem; border-radius:999px; background:var(--primary-light); color:var(--primary); flex-shrink:0;">Aktif</span>'
