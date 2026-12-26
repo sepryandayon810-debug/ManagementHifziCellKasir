@@ -218,6 +218,7 @@ if (!window.firebaseConfigInitialized) {
       });
     }
 
+    var _origCollection = null;
     window.WebPOSTenant = {
       getActiveStoreId: getActiveStoreId,
       isTenantMode: isTenantMode,
@@ -234,13 +235,16 @@ if (!window.firebaseConfigInitialized) {
       getPendingTxKey: function() {
         var sid = getActiveStoreId();
         return sid ? ("webpos_pending_transactions__" + sid) : "webpos_pending_transactions";
+      },
+      rawCollection: function(collectionPath) {
+        return _origCollection ? _origCollection.call(window.db, collectionPath) : window.db.collection(collectionPath);
       }
     };
     try {
       var fsProto = Object.getPrototypeOf(window.db);
       if (fsProto && typeof fsProto.collection === "function" && !fsProto.__wposTenantRouted) {
         fsProto.__wposTenantRouted = true;
-        var _origCollection = fsProto.collection;
+        _origCollection = fsProto.collection;
         fsProto.collection = function(collectionPath) {
           var targetPath = resolveCollectionPath(collectionPath);
           return _origCollection.call(this, targetPath);
