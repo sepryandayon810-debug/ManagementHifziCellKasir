@@ -285,6 +285,7 @@
     }
     .user-avatar-sm.role-developer { background: rgba(139, 92, 246, 0.14); color: #7c3aed; border-color: rgba(139, 92, 246, 0.3); }
     .user-avatar-sm.role-owner { background: var(--primary-light); color: var(--primary); border-color: rgba(79, 70, 229, 0.28); }
+    .user-avatar-sm.role-it { background: rgba(6, 182, 212, 0.14); color: #0891b2; border-color: rgba(6, 182, 212, 0.35); }
     .user-avatar-sm.role-admin { background: var(--success-light); color: var(--success); border-color: rgba(16, 185, 129, 0.28); }
     .user-avatar-sm.role-kasir { background: var(--bg-subtle); color: var(--text-muted); border-color: var(--border); }
     .user-cell-info { min-width: 0; }
@@ -332,6 +333,7 @@
     }
     .role-developer { border-color: #8b5cf6; color: #8b5cf6; background: rgba(139, 92, 246, 0.1); }
     .role-owner { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+    .role-it { border-color: #0891b2; color: #0891b2; background: rgba(6, 182, 212, 0.12); }
     .role-admin { border-color: var(--success); color: var(--success); background: var(--success-light); }
     .role-kasir { border-color: var(--text-muted); color: var(--text-muted); background: var(--bg-subtle); }
     /* Nama user bisa diklik untuk edit */
@@ -780,6 +782,7 @@
       transform: translateX(-50%);
     }
     .hier-tier.is-owner { border-top: 3px solid #f59e0b; }
+    .hier-tier.is-it { border-top: 3px solid #0891b2; }
     .hier-tier.is-admin { border-top: 3px solid #0ea5e9; }
     .hier-tier.is-kasir { border-top: 3px solid #10b981; }
     .hier-tier-head {
@@ -789,6 +792,7 @@
     }
     .hier-tier-head span { opacity: 0.75; font-weight: 700; }
     .hier-tier-head.is-owner { color: #d97706; }
+    .hier-tier-head.is-it { color: #0891b2; }
     .hier-tier-head.is-admin { color: #0284c7; }
     .hier-tier-head.is-kasir { color: #059669; }
     .hier-tier-members {
@@ -820,6 +824,7 @@
       font-size: 0.68rem; font-weight: 800; color: #fff;
     }
     .hier-person-avatar.is-owner { background: linear-gradient(145deg, #f59e0b, #d97706); }
+    .hier-person-avatar.is-it { background: linear-gradient(145deg, #06b6d4, #0e7490); }
     .hier-person-avatar.is-admin { background: linear-gradient(145deg, #0ea5e9, #0284c7); }
     .hier-person-avatar.is-kasir { background: linear-gradient(145deg, #10b981, #059669); }
     .hier-person-info { min-width: 0; flex: 1; }
@@ -1019,6 +1024,7 @@
             <option value="">Semua Role</option>
             <option value="kasir">Kasir</option>
             <option value="admin">Admin</option>
+            <option value="it">IT Support</option>
             <option value="owner">Owner</option>
             <option value="developer">Developer</option>
           </select>
@@ -1092,9 +1098,10 @@
         <label class="form-label" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:0.35rem;">Role Akses</label>
         <select class="form-select" id="newRoleSelect">
           <option value="kasir">Kasir</option>
-          <option value="admin">Admin</option>
-          <option value="owner">Owner</option>
-          <option value="developer">Developer</option>
+            <option value="admin">Admin</option>
+            <option value="it">IT Support</option>
+            <option value="owner">Owner</option>
+            <option value="developer">Developer</option>
         </select>
       </div>
     </div>
@@ -1474,9 +1481,13 @@
       if (roleFilterEl) {
         if (currentUserRole === "owner") {
           roleFilterEl.querySelector('option[value="developer"]')?.remove();
+        } else if (currentUserRole === "it") {
+          roleFilterEl.querySelector('option[value="developer"]')?.remove();
+          roleFilterEl.querySelector('option[value="owner"]')?.remove();
         } else if (currentUserRole === "admin") {
           roleFilterEl.querySelector('option[value="developer"]')?.remove();
           roleFilterEl.querySelector('option[value="owner"]')?.remove();
+          roleFilterEl.querySelector('option[value="it"]')?.remove();
         }
         roleFilterEl.addEventListener("change", renderTable);
       }
@@ -1515,7 +1526,7 @@
 
     const hierTabBtn = document.getElementById("tabHierarchyBtn");
     if (hierTabBtn) {
-      hierTabBtn.style.display = (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "admin") ? "inline-flex" : "none";
+      hierTabBtn.style.display = (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "it" || currentUserRole === "admin") ? "inline-flex" : "none";
     }
     document.getElementById("hierSearchInput")?.addEventListener("input", () => renderHierarchyPanel());
     document.getElementById("hierStatusFilter")?.addEventListener("change", () => renderHierarchyPanel());
@@ -1526,7 +1537,7 @@
       loadUsers();
     };
     // Tampilkan tombol tambah hanya untuk developer/owner/admin
-    if (currentUserRole === "owner" || currentUserRole === "developer" || currentUserRole === "admin") {
+    if (currentUserRole === "owner" || currentUserRole === "developer" || currentUserRole === "it" || currentUserRole === "admin") {
       document.getElementById("btnCreateUser").style.display = "inline-flex";
     } else {
       document.getElementById("btnCreateUser").style.display = "none";
@@ -1559,7 +1570,7 @@
     });
 
     const urlTab = new URLSearchParams(window.location.search).get("tab");
-    if (urlTab === "hierarchy" && (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "admin")) {
+    if (urlTab === "hierarchy" && (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "it" || currentUserRole === "admin")) {
       activatePenggunaTab("hierarchy");
     }
     
@@ -1620,6 +1631,7 @@
     if (currentUserRole === "developer") return true;
     if (getNormStoreId(u.storeId) !== currentUserStoreId) return false;
     if (currentUserRole === "owner") return targetRole !== "developer";
+    if (currentUserRole === "it") return u.id === currentUserId || (targetRole !== "developer" && targetRole !== "owner");
     if (currentUserRole === "admin") return u.id === currentUserId || targetRole === "kasir";
     return u.id === currentUserId;
   }
@@ -1631,6 +1643,7 @@
     if (currentUserRole === "developer") return true;
     if (getNormStoreId(u.storeId) !== currentUserStoreId) return false;
     if (currentUserRole === "owner") return targetRole !== "developer";
+    if (currentUserRole === "it") return targetRole === "admin" || targetRole === "kasir";
     if (currentUserRole === "admin") return targetRole === "kasir";
     return false;
   }
@@ -1695,7 +1708,7 @@
     if (!body) return;
     const q = String(document.getElementById("hierSearchInput")?.value || "").trim().toLowerCase();
     const stFilter = String(document.getElementById("hierStatusFilter")?.value || "active");
-    const roleRank = { developer: 1, owner: 2, admin: 3, kasir: 4 };
+    const roleRank = { developer: 1, owner: 2, it: 3, admin: 4, kasir: 5 };
 
     const visibleUsers = (allUsers || []).filter(u => {
       if (!canViewUser(u)) return false;
@@ -1743,8 +1756,8 @@
       const role = String(u.role || "kasir").toLowerCase();
       const isPending = String(u.status || "active").toLowerCase() === "pending";
       const safeUidJs = escJs(u.id || "");
-      const roleClass = role === "owner" ? "role-owner" : (role === "admin" ? "role-admin" : "role-kasir");
-      const levelClass = role === "owner" ? "is-owner" : (role === "admin" ? "is-admin" : "is-kasir");
+      const roleClass = role === "owner" ? "role-owner" : (role === "it" ? "role-it" : (role === "admin" ? "role-admin" : "role-kasir"));
+      const levelClass = role === "owner" ? "is-owner" : (role === "it" ? "is-it" : (role === "admin" ? "is-admin" : "is-kasir"));
       const displayName = u.name || u.username || "Tanpa Nama";
       return '<div class="hier-person-card ' + levelClass + '">' +
         '<div class="hier-person-avatar ' + levelClass + '">' + escHtml(getInitials(displayName)) + '</div>' +
@@ -1752,7 +1765,7 @@
           '<div class="hier-person-name">' + escHtml(displayName) + (isPending ? ' <span class="badge badge-pending" style="font-size:0.58rem;">PENDING</span>' : '') + '</div>' +
           '<div class="hier-person-meta">@' + escHtml(u.username || "-") + '</div>' +
           '<div class="hier-person-actions">' +
-            '<span class="role-tag ' + roleClass + '" style="font-size:0.6rem; padding:1px 6px;">' + escHtml(role.toUpperCase()) + '</span>' +
+            '<span class="role-tag ' + roleClass + '" style="font-size:0.6rem; padding:1px 6px;">' + escHtml(role === "it" ? "IT SUPPORT" : role.toUpperCase()) + '</span>' +
             (canEditUser(u) ? '<button type="button" class="btn-action btn-edit hier-edit-btn" onclick="window.openEditUserModal(\'' + safeUidJs + '\')" title="Edit Staf"><i class="fas fa-pen"></i></button>' : '') +
           '</div>' +
         '</div>' +
@@ -1774,6 +1787,7 @@
       if (!branchMatch && filtered.length === 0) return;
 
       const cOwner = bUsers.filter(u => String(u.role || "").toLowerCase() === "owner").length;
+      const cIt = bUsers.filter(u => String(u.role || "").toLowerCase() === "it").length;
       const cAdmin = bUsers.filter(u => String(u.role || "").toLowerCase() === "admin").length;
       const cKasir = bUsers.filter(u => String(u.role || "kasir").toLowerCase() === "kasir").length;
       const safeSidJs = escJs(sid);
@@ -1782,12 +1796,13 @@
         ? '<button type="button" class="hier-copy-btn" onclick="window.WebPOSStoreManager.copyStoreId(\'' + safeSidJs + '\')" title="Salin ID Toko"><i class="fas fa-copy"></i> Salin</button>'
         : '';
 
-      const addStaffBtn = (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "admin")
+      const addStaffBtn = (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "it" || currentUserRole === "admin")
         ? '<button type="button" class="btn btn-secondary btn-sm hier-add-btn" onclick="window.openCreateUserModal(\'' + safeSidJs + '\')"><i class="fas fa-user-plus"></i> + Staf</button>'
         : '';
 
       const tierDefs = [
         { key: "owner", label: "Owner", cls: "is-owner", icon: "fa-user-tie" },
+        { key: "it", label: "IT Support", cls: "is-it", icon: "fa-laptop-code" },
         { key: "admin", label: "Admin", cls: "is-admin", icon: "fa-user-shield" },
         { key: "kasir", label: "Kasir", cls: "is-kasir", icon: "fa-cash-register" }
       ];
@@ -1795,7 +1810,7 @@
         ...t,
         members: filtered.filter(u => {
           const r = String(u.role || "kasir").toLowerCase();
-          return t.key === "kasir" ? (r !== "owner" && r !== "admin") : (r === t.key);
+          return t.key === "kasir" ? (r !== "owner" && r !== "it" && r !== "admin") : (r === t.key);
         })
       })).filter(t => t.members.length > 0);
 
@@ -1826,7 +1841,7 @@
               '</div>' +
             '</div>' +
             '<div class="hier-store-stats">' +
-              '<span>O:' + cOwner + '</span><span>A:' + cAdmin + '</span><span>K:' + cKasir + '</span>' +
+              '<span>O:' + cOwner + '</span><span>IT:' + cIt + '</span><span>A:' + cAdmin + '</span><span>K:' + cKasir + '</span>' +
               '<span class="counter-badge" style="margin-left:auto; font-size:0.65rem; padding:1px 7px;">' + bUsers.length + ' Staf</span>' +
             '</div>' +
             (addStaffBtn ? '<div class="hier-store-foot">' + addStaffBtn + '</div>' : '') +
@@ -1838,7 +1853,7 @@
 
     const rootTitle = currentUserRole === "developer"
       ? "Developer Multi-Toko"
-      : (currentUserRole === "owner" ? "Owner Toko" : "Admin Toko");
+      : (currentUserRole === "owner" ? "Owner Toko" : (currentUserRole === "it" ? "IT Support Toko" : "Admin Toko"));
 
     const html = '<div class="hier-org-canvas">' +
       '<div class="hier-org-root-wrap">' +
@@ -1881,6 +1896,7 @@
     }
     if (r === "developer") return "Developer";
     if (r === "owner") return "Owner";
+    if (r === "it") return "IT Support";
     if (r === "admin") return "Admin";
     return "Kasir";
   }
@@ -1967,17 +1983,19 @@
 
       const canEditPassword = isSelf || currentUserRole === "developer" ||
                             (currentUserRole === "owner" && role !== "developer") ||
+                            (currentUserRole === "it" && (role === "admin" || role === "kasir")) ||
                             (currentUserRole === "admin" && role === "kasir");
-      const canChangeRole = !isSelf && (currentUserRole === "developer" || (currentUserRole === "owner" && !isDevOrOwner));
+      const canChangeRole = !isSelf && (currentUserRole === "developer" || (currentUserRole === "owner" && !isDevOrOwner) || (currentUserRole === "it" && (role === "admin" || role === "kasir")));
       const canDeleteUser = !isSelf && (
                             currentUserRole === "developer" ||
                             (currentUserRole === "owner" && !isDevOrOwner) ||
+                            (currentUserRole === "it" && (role === "admin" || role === "kasir")) ||
                             (currentUserRole === "admin" && role === "kasir")
                           );
       const canApprovePending = currentUserRole === "developer" ||
                             (currentUserRole === "owner" && role !== "developer") ||
+                            (currentUserRole === "it" && (role === "admin" || role === "kasir")) ||
                             (currentUserRole === "admin" && role === "kasir");
-
       const safeId = escJs(u.id);
       const safeNameHtml = escHtml(u.name || "-");
       const safeUserHtml = escHtml(u.username || "-");
@@ -2066,6 +2084,9 @@
     if (currentUserRole === "owner") {
       if (action === "approve") return targetRole !== "developer";
       return targetRole !== "developer" && targetRole !== "owner";
+    }
+    if (currentUserRole === "it") {
+      return targetRole === "admin" || targetRole === "kasir";
     }
     if (currentUserRole === "admin") {
       if (action === "role") return false;
@@ -2159,11 +2180,11 @@
   };
 
   window.openRoleModal = function(uid, name, currentRole) {
-    if (currentUserRole !== "developer" && currentUserRole !== "owner") return;
+    if (currentUserRole !== "developer" && currentUserRole !== "owner" && currentUserRole !== "it") return;
     const targetUser = allUsers.find(x => x.id === uid);
     const targetStore = targetUser ? targetUser.storeId : currentUserStoreId;
     const sel = document.getElementById("newRoleSelect");
-    const allowed = currentUserRole === "developer" ? ["kasir", "admin", "owner", "developer"] : ["kasir", "admin", "owner"];
+    const allowed = currentUserRole === "developer" ? ["kasir", "admin", "it", "owner", "developer"] : (currentUserRole === "owner" ? ["kasir", "admin", "it", "owner"] : ["kasir", "admin"]);
     sel.innerHTML = allowed.map(r => `<option value="${r}">${getRoleDisplayLabel(r, targetStore)}</option>`).join("");
     document.getElementById("targetRoleUserId").value = uid;
     document.getElementById("targetRoleUserName").textContent = name;
@@ -2185,6 +2206,10 @@
     }
     if (currentUserRole === "owner" && newRole === "developer") {
       toast("Owner tidak dapat menetapkan role Developer!", "error");
+      return;
+    }
+    if (currentUserRole === "it" && (newRole !== "admin" && newRole !== "kasir")) {
+      toast("IT Support hanya dapat menetapkan role Admin atau Kasir!", "error");
       return;
     }
 
@@ -2430,6 +2455,11 @@
 
   function canEditorGrantPerm(item) {
     if (currentUserRole === "developer" || currentUserRole === "owner") return true;
+    if (currentUserRole === "it") {
+      if (!item || item.key === "reset") return false;
+      if (currentUserPerms[item.key] !== undefined) return !!currentUserPerms[item.key];
+      return true;
+    }
     if (currentUserRole !== "admin") return false;
     if (!item) return false;
     if (item.key === "pelanggan" && currentUserPerms.pelanggan === undefined && currentUserPerms["data-pelanggan"] !== undefined) {
@@ -2479,7 +2509,7 @@
         } else if (perms[item.key] !== undefined) {
           checkedVal = !!perms[item.key];
         } else {
-          checkedVal = role === "admin" ? !!item.defAdmin : !!item.defKasir;
+          checkedVal = role === "it" ? (item.key !== "reset") : (role === "admin" ? !!item.defAdmin : !!item.defKasir);
         }
         if (!editorCanGrant) checkedVal = false;
         const searchStr = (g.title + " " + displayLabel + " " + item.key).toLowerCase().replace(/"/g, "");
@@ -2555,9 +2585,11 @@
     const roleSelect = document.getElementById("editUserRole");
     let allowedRoles = ["kasir"];
     if (currentUserRole === "developer") {
-      allowedRoles = ["kasir", "admin", "owner", "developer"];
+      allowedRoles = ["kasir", "admin", "it", "owner", "developer"];
     } else if (currentUserRole === "owner") {
-      allowedRoles = ["kasir", "admin", "owner"];
+      allowedRoles = ["kasir", "admin", "it", "owner"];
+    } else if (currentUserRole === "it") {
+      allowedRoles = ["kasir", "admin"];
     } else if (currentUserRole === "admin") {
       allowedRoles = ["kasir"];
     }
@@ -2653,6 +2685,10 @@
     }
     if (!isSelf && currentUserRole === "owner" && (existingRole === "developer" || role === "developer")) {
       toast("Owner tidak memiliki izin mengubah role Developer!", "error");
+      return;
+    }
+    if (!isSelf && currentUserRole === "it" && ((existingRole !== "admin" && existingRole !== "kasir") || (role !== "admin" && role !== "kasir"))) {
+      toast("IT Support hanya bisa mengatur pengguna dengan role Admin atau Kasir!", "error");
       return;
     }
     if (!isSelf && currentUserRole === "admin" && (existingRole !== "kasir" || role !== "kasir")) {
@@ -2824,6 +2860,10 @@ window.saveNewUser = async function() {
   // Validasi berjenjang: kasir dilarang, admin hanya boleh kasir, owner tidak boleh developer
   if (currentUserRole === "kasir") {
     toast("Kasir tidak memiliki izin membuat akun pengguna!", "error");
+    return;
+  }
+  if (currentUserRole === "it" && role !== "admin" && role !== "kasir") {
+    toast("IT Support hanya bisa membuat pengguna dengan role Admin atau Kasir!", "error");
     return;
   }
   if (currentUserRole === "admin" && role !== "kasir") {
