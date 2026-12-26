@@ -647,6 +647,42 @@
       }
       #storesPanel tbody tr td:nth-child(5) .btn-action { flex: 1 1 auto; min-height: 34px; }
     }
+
+    /* === TAB HIRARKI TOKO & STAF === */
+    .hier-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
+      padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); background: var(--bg-subtle);
+    }
+    .hier-tree { padding: 1rem; display: flex; flex-direction: column; gap: 0.9rem; }
+    .hier-root {
+      display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap;
+      padding: 0.8rem 1rem; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(14, 165, 233, 0.08));
+      border: 1px solid rgba(79, 70, 229, 0.25);
+    }
+    .hier-branch {
+      border: 1px solid var(--border); border-left: 4px solid var(--primary);
+      border-radius: var(--radius-md); padding: 0.85rem 0.95rem; background: var(--bg-surface);
+    }
+    .hier-branch-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem;
+      flex-wrap: wrap; margin-bottom: 0.65rem; padding-bottom: 0.55rem;
+      border-bottom: 1px dashed var(--border);
+    }
+    .hier-staff-list { display: flex; flex-direction: column; gap: 0.45rem; }
+    .hier-staff-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      flex-wrap: wrap; padding: 0.52rem 0.72rem; border-radius: 10px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+    }
+    .hier-staff-row.is-level-owner { border-left: 3px solid #f59e0b; }
+    .hier-staff-row.is-level-admin { margin-left: 14px; border-left: 3px solid #0ea5e9; }
+    .hier-staff-row.is-level-kasir { margin-left: 28px; border-left: 3px solid #10b981; }
+    @media (max-width: 480px) {
+      .hier-tree { padding: 0.75rem; }
+      .hier-staff-row.is-level-admin { margin-left: 8px; }
+      .hier-staff-row.is-level-kasir { margin-left: 16px; }
+    }
   </style>
   <!-- Firebase Compat -->
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -795,6 +831,10 @@
             <i class="fas fa-clock" style="color:var(--warning)"></i> Menunggu Persetujuan
             <span class="counter-badge warn" id="countPending">0</span>
           </button>
+          <button class="tab-item" data-tab="hierarchy" id="tabHierarchyBtn" style="display:none;">
+            <i class="fas fa-sitemap" style="color:var(--primary)"></i> Hirarki
+            <span class="counter-badge" id="countHierarchy">0</span>
+          </button>
         </div>
         <div style="display:flex; gap:0.5rem;">
   <button class="btn btn-primary btn-sm" id="btnCreateUser" title="Tambah Pengguna Baru" style="display:none;">
@@ -806,7 +846,7 @@
 </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="usersCard">
         <div id="userSearchBar" style="display:flex; flex-wrap:wrap; align-items:center; gap:0.6rem; padding:0.8rem 1rem; border-bottom:1px solid var(--border); background:var(--bg-subtle);">
           <div class="input-wrap" style="flex:1; min-width:210px;">
             <i class="fas fa-search field-icon"></i>
@@ -842,6 +882,25 @@
           </table>
         </div>
         </div>
+
+      <!-- PANEL TAB HIRARKI TOKO & STAF -->
+      <div class="card" id="hierarchyPanel" style="display:none;">
+        <div class="hier-toolbar">
+          <div class="input-wrap" style="flex:1; min-width:200px;">
+            <i class="fas fa-search field-icon"></i>
+            <input type="text" class="form-control" id="hierSearchInput" placeholder="Cari toko/cabang, nama staf, @username, atau role..." autocomplete="off">
+          </div>
+          <select class="form-select" id="hierStatusFilter" style="width:auto; min-width:138px; padding:0.5rem 2.1rem 0.5rem 0.85rem; min-height:42px; font-size:0.84rem;">
+            <option value="active">Aktif Saja</option>
+            <option value="all">Semua Status</option>
+          </select>
+        </div>
+        <div class="hier-tree" id="hierarchyTreeBody">
+          <div style="text-align:center; padding:1.5rem; color:var(--text-muted); font-size:0.84rem;">
+            <i class="fas fa-spinner fa-spin"></i> Memuat struktur hirarki...
+          </div>
+        </div>
+      </div>
       </div>
   </main>
 </div>
@@ -1277,9 +1336,19 @@
         showCustomConfirm: showCustomConfirm,
         openCreateUserModal: (sid) => window.openCreateUserModal(sid),
         onFilterChange: () => renderTable(),
-        onStoresLoaded: () => { if (currentActiveTab !== "stores") renderTable(); }
+        onStoresLoaded: () => {
+          if (currentActiveTab === "hierarchy") renderHierarchyPanel();
+          else if (currentActiveTab !== "stores") renderTable();
+        }
       });
     }
+
+    const hierTabBtn = document.getElementById("tabHierarchyBtn");
+    if (hierTabBtn) {
+      hierTabBtn.style.display = (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "admin") ? "inline-flex" : "none";
+    }
+    document.getElementById("hierSearchInput")?.addEventListener("input", () => renderHierarchyPanel());
+    document.getElementById("hierStatusFilter")?.addEventListener("change", () => renderHierarchyPanel());
 
     loadUsers();
     document.getElementById("btnRefresh").onclick = () => {
@@ -1293,16 +1362,37 @@
       document.getElementById("btnCreateUser").style.display = "none";
     }
     document.getElementById("btnCreateUser").onclick = () => window.openCreateUserModal();
-    
+
+    function activatePenggunaTab(tabKey) {
+      currentActiveTab = tabKey || "active";
+      document.querySelectorAll(".tab-item").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === currentActiveTab);
+      });
+      const usersCard = document.getElementById("usersCard");
+      const storesPanel = document.getElementById("storesPanel");
+      const hierPanel = document.getElementById("hierarchyPanel");
+
+      if (currentActiveTab === "hierarchy") {
+        if (usersCard) usersCard.style.display = "none";
+        if (storesPanel) storesPanel.style.display = "none";
+        if (hierPanel) hierPanel.style.display = "block";
+        renderHierarchyPanel();
+        return;
+      }
+      if (hierPanel) hierPanel.style.display = "none";
+      const handled = window.WebPOSStoreManager && window.WebPOSStoreManager.showTabView(currentActiveTab);
+      if (!handled) renderTable();
+    }
+
     document.querySelectorAll(".tab-item").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".tab-item").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentActiveTab = btn.dataset.tab;
-        const handled = window.WebPOSStoreManager && window.WebPOSStoreManager.showTabView(currentActiveTab);
-        if (!handled) renderTable();
-      };
+      btn.onclick = () => activatePenggunaTab(btn.dataset.tab);
     });
+
+    const urlTab = new URLSearchParams(window.location.search).get("tab");
+    if (urlTab === "hierarchy" && (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "admin")) {
+      activatePenggunaTab("hierarchy");
+    }
+    
     document.getElementById("btnThemeToggle")?.addEventListener("click", () => {
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
       const nextTheme = isDark ? "light" : "dark";
@@ -1401,12 +1491,17 @@
       const pendingCount = allUsers.filter(u => u.status === "pending").length;
       const elAct = document.getElementById("countActive");
       const elPen = document.getElementById("countPending");
+      const elHier = document.getElementById("countHierarchy");
       if (elAct) elAct.textContent = activeCount;
       if (elPen) elPen.textContent = pendingCount;
+      if (elHier) elHier.textContent = allUsers.filter(u => canViewUser(u) && u.status === "active").length;
 
       renderTable();
       if (window.WebPOSStoreManager && currentUserRole === "developer" && currentActiveTab === "stores") {
         window.WebPOSStoreManager.renderStoresTable();
+      }
+      if (currentActiveTab === "hierarchy") {
+        renderHierarchyPanel();
       }
     } catch(err) {
       console.error(err);
@@ -1414,6 +1509,130 @@
     }
   }
 
+  function renderHierarchyPanel() {
+    const body = document.getElementById("hierarchyTreeBody");
+    if (!body) return;
+    const q = String(document.getElementById("hierSearchInput")?.value || "").trim().toLowerCase();
+    const stFilter = String(document.getElementById("hierStatusFilter")?.value || "active");
+    const roleRank = { developer: 1, owner: 2, admin: 3, kasir: 4 };
+
+    const visibleUsers = (allUsers || []).filter(u => {
+      if (!canViewUser(u)) return false;
+      if (stFilter === "active" && String(u.status || "active").toLowerCase() !== "active") return false;
+      return true;
+    });
+
+    // Kumpulkan daftar cabang/toko
+    const storeMap = new Map();
+    if (currentUserRole === "developer") {
+      storeMap.set("legacy_root", "Hifzi Cell (Toko Utama)");
+      const selFilter = document.getElementById("userStoreFilter");
+      if (selFilter) {
+        Array.from(selFilter.options).forEach(opt => {
+          if (opt.value) storeMap.set(opt.value, opt.textContent.replace(/\s*\([^)]*\)\s*$/, "").trim() || opt.value);
+        });
+      }
+      visibleUsers.forEach(u => {
+        if (String(u.role || "").toLowerCase() === "developer") return;
+        const sid = getNormStoreId(u.storeId);
+        if (!storeMap.has(sid)) {
+          const nm = (window.WebPOSStoreManager && window.WebPOSStoreManager.getStoreDisplayName)
+            ? window.WebPOSStoreManager.getStoreDisplayName(sid) : sid;
+          storeMap.set(sid, nm);
+        }
+      });
+    } else {
+      const mySid = currentUserStoreId || "legacy_root";
+      const myName = (window.WebPOSTenant && window.WebPOSTenant.getStoreName && window.WebPOSTenant.getStoreName())
+        || localStorage.getItem("webpos_store_name") || "Hifzi Cell";
+      storeMap.set(mySid, myName);
+    }
+
+    const devUsers = visibleUsers.filter(u => String(u.role || "").toLowerCase() === "developer");
+    const topLabel = currentUserRole === "developer"
+      ? (devUsers.length ? devUsers.map(u => escHtml(u.name || u.username || "Developer")).join(", ") : "Developer")
+      : escHtml(document.getElementById("userName")?.textContent || currentUserRole.toUpperCase());
+
+    let html = '<div class="hier-root">' +
+      '<div style="width:38px; height:38px; border-radius:10px; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><i class="fas fa-crown"></i></div>' +
+      '<div style="min-width:0; flex:1;">' +
+        '<div style="font-size:0.86rem; font-weight:800; color:var(--text-main);">Puncak Struktur (' + (currentUserRole === "developer" ? "Developer Multi-Toko" : (currentUserRole === "owner" ? "Owner Toko" : "Admin Toko")) + ')</div>' +
+        '<div style="font-size:0.74rem; color:var(--text-muted);">' + topLabel + ' &bull; ' + storeMap.size + ' ruang toko/cabang</div>' +
+      '</div>' +
+    '</div>';
+
+    let shownBranches = 0;
+    storeMap.forEach((storeName, sid) => {
+      const bUsers = visibleUsers
+        .filter(u => String(u.role || "").toLowerCase() !== "developer" && getNormStoreId(u.storeId) === sid)
+        .sort((a, b) => (roleRank[String(a.role || "kasir").toLowerCase()] || 9) - (roleRank[String(b.role || "kasir").toLowerCase()] || 9));
+
+      const branchMatch = !q || storeName.toLowerCase().includes(q) || sid.toLowerCase().includes(q);
+      const filtered = branchMatch ? bUsers : bUsers.filter(u =>
+        String(u.name || "").toLowerCase().includes(q) ||
+        String(u.username || "").toLowerCase().includes(q) ||
+        String(u.role || "").toLowerCase().includes(q)
+      );
+      if (!branchMatch && filtered.length === 0) return;
+      shownBranches++;
+
+      const cOwner = bUsers.filter(u => String(u.role || "").toLowerCase() === "owner").length;
+      const cAdmin = bUsers.filter(u => String(u.role || "").toLowerCase() === "admin").length;
+      const cKasir = bUsers.filter(u => String(u.role || "kasir").toLowerCase() === "kasir").length;
+      const safeSidJs = sid.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+      const copyBtn = (window.WebPOSStoreManager && typeof window.WebPOSStoreManager.copyStoreId === "function")
+        ? '<button type="button" onclick="window.WebPOSStoreManager.copyStoreId(\'' + safeSidJs + '\')" title="Salin ID Toko" style="border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-sub); border-radius:6px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:3px;"><i class="fas fa-copy"></i> Salin</button>'
+        : '';
+
+      const addStaffBtn = (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "admin")
+        ? '<button type="button" class="btn btn-secondary btn-sm" onclick="window.openCreateUserModal(\'' + safeSidJs + '\')" style="padding:0.28rem 0.65rem; font-size:0.72rem;"><i class="fas fa-user-plus"></i> + Staf</button>'
+        : '';
+
+      html += '<div class="hier-branch">' +
+        '<div class="hier-branch-head">' +
+          '<div style="min-width:0;">' +
+            '<div style="font-size:0.9rem; font-weight:800; color:var(--text-main);"><i class="fas fa-store" style="color:var(--primary); margin-right:0.35rem;"></i>' + escHtml(storeName) + '</div>' +
+            '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px; display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">' +
+              '<span>ID: <code>' + escHtml(sid) + '</code></span>' + copyBtn +
+              '<span>&bull; Owner: ' + cOwner + ' &middot; Admin: ' + cAdmin + ' &middot; Kasir: ' + cKasir + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">' +
+            '<span class="counter-badge">' + bUsers.length + ' Staf</span>' +
+            addStaffBtn +
+          '</div>' +
+        '</div>' +
+        '<div class="hier-staff-list">' +
+          (filtered.length === 0
+            ? '<div style="font-size:0.78rem; color:var(--text-muted); padding:0.3rem 0.2rem;">Belum ada staf pada cabang ini.</div>'
+            : filtered.map(u => {
+                const role = String(u.role || "kasir").toLowerCase();
+                const isPending = String(u.status || "active").toLowerCase() === "pending";
+                const safeUidJs = String(u.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+                const roleClass = role === "owner" ? "role-owner" : (role === "admin" ? "role-admin" : "role-kasir");
+                const levelClass = role === "owner" ? "is-level-owner" : (role === "admin" ? "is-level-admin" : "is-level-kasir");
+                return '<div class="hier-staff-row ' + levelClass + '">' +
+                  '<div style="min-width:0; flex:1;">' +
+                    '<div style="font-size:0.84rem; font-weight:700; color:var(--text-main);">' + escHtml(u.name || u.username || "Tanpa Nama") + (isPending ? ' <span class="badge badge-pending" style="font-size:0.62rem;">PENDING</span>' : '') + '</div>' +
+                    '<div style="font-size:0.7rem; color:var(--text-muted);">@' + escHtml(u.username || "-") + (u.email ? ' &bull; ' + escHtml(u.email) : '') + '</div>' +
+                  '</div>' +
+                  '<div style="display:flex; align-items:center; gap:0.4rem; flex-shrink:0;">' +
+                    '<span class="role-tag ' + roleClass + '">' + escHtml(role.toUpperCase()) + '</span>' +
+                    (canEditUser(u) ? '<button type="button" class="btn-action btn-edit" onclick="window.openEditUserModal(\'' + safeUidJs + '\')" style="padding:0.25rem 0.55rem; font-size:0.72rem;" title="Edit Staf"><i class="fas fa-pen"></i></button>' : '') +
+                  '</div>' +
+                '</div>';
+              }).join("")) +
+        '</div>' +
+      '</div>';
+    });
+
+    if (shownBranches === 0) {
+      html += '<div style="text-align:center; padding:1.25rem; color:var(--text-muted); font-size:0.82rem;">Tidak ada cabang atau staf yang cocok dengan pencarian.</div>';
+    }
+    body.innerHTML = html;
+  }
+  
   function isStoreApotek(storeId) {
     const sid = getNormStoreId(storeId);
     if (window.WebPOSStoreManager && typeof window.WebPOSStoreManager.getStoreBusinessType === "function") {
