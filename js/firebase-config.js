@@ -1514,6 +1514,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (c.indexOf('fa-sitemap') !== -1) return 'layers';
     if (c.indexOf('fa-bars') !== -1) return 'menu';
     return null;
+  }
 
   var seq = window.__webpos3dUiSeq || 0;
   var SKIP_SEL = [
