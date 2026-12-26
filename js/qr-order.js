@@ -1,21 +1,75 @@
-// js/qr-order.js — Pesanan QR Real-Time + Generator Poster QR Menu per Toko/Cabang
+// js/qr-order.js — Pesanan QR Real-Time + Pengaturan Suara Lengkap + Generator Poster QR
 (function () {
   "use strict";
   if (window.WebPOSQrOrder) return;
 
-  var SOUND_KEY = "webpos_qr_order_sound";
+  var SOUND_CFG_KEY = "webpos_qr_sound_cfg_v2";
+  var CUSTOM_AUDIO_KEY = "webpos_qr_custom_audio_v1";
   var QR_CDN_URL = "https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js";
+  var MAX_CUSTOM_AUDIO_BYTES = 800 * 1024; // 800 KB
+
+  var DEFAULT_SOUND_CFG = {
+    enabled: true,
+    tone: "dingdong",   // dingdong | gofood | bell | alarm | voice | custom
+    volume: 0.9,        // 0.2 .. 1.0
+    repeat: "2",        // "1" | "2" | "3" | "loop"
+    vibrate: true
+  };
+
+  function loadSoundConfig() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(SOUND_CFG_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        return {
+          enabled: raw.enabled !== false,
+          tone: ["dingdong", "gofood", "bell", "alarm", "voice", "custom"].indexOf(raw.tone) >= 0 ? raw.tone : "dingdong",
+          volume: Math.min(1, Math.max(0.2, Number(raw.volume) || 0.9)),
+          repeat: ["1", "2", "3", "loop"].indexOf(String(raw.repeat)) >= 0 ? String(raw.repeat) : "2",
+          vibrate: raw.vibrate !== false
+        };
+      }
+      var legacy = localStorage.getItem("webpos_qr_order_sound");
+      if (legacy === "off") {
+        return Object.assign({}, DEFAULT_SOUND_CFG, { enabled: false });
+      }
+    } catch (e) {}
+    return Object.assign({}, DEFAULT_SOUND_CFG);
+  }
+
+  function saveSoundConfig(cfg) {
+    try { localStorage.setItem(SOUND_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  function loadCustomAudio() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(CUSTOM_AUDIO_KEY) || "null");
+      if (raw && raw.dataUrl && /^data:audio\//i.test(raw.dataUrl)) return raw;
+    } catch (e) {}
+    return null;
+  }
+
+  function saveCustomAudio(name, dataUrl) {
+    localStorage.setItem(CUSTOM_AUDIO_KEY, JSON.stringify({ name: String(name || "Audio Custom"), dataUrl: dataUrl }));
+  }
+
+  function clearCustomAudio() {
+    try { localStorage.removeItem(CUSTOM_AUDIO_KEY); } catch (e) {}
+  }
 
   var state = {
     orders: [],
     filter: "new",
     activeTab: "orders",
-    soundOn: localStorage.getItem(SOUND_KEY) !== "off",
+    soundCfg: loadSoundConfig(),
+    customAudio: loadCustomAudio(),
     unsub: null,
     initialLoaded: false,
     knownNewIds: {},
     catalogMeta: null,
     audioCtx: null,
+    audioUnlocked: false,
+    pendingChimeOrder: null,
+    loopTimer: null,
     qrLibLoading: null,
     mountedSetting: false
   };
@@ -107,38 +161,202 @@
     return url;
   }
 
-  function unlockAudio() {
+  // ===== ENGINE SUARA NOTIFIKASI (MULTI-NADA + TTS + CUSTOM MP3 + MOBILE UNLOCK) =====
+  async function unlockAudio() {
     try {
       var AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
+      if (!AudioCtx) return false;
       if (!state.audioCtx) state.audioCtx = new AudioCtx();
       if (state.audioCtx.state === "suspended") {
-        state.audioCtx.resume().catch(function () {});
+        await state.audioCtx.resume();
       }
-    } catch (e) {}
+      if (!state.audioUnlocked && state.audioCtx.state === "running") {
+        var buf = state.audioCtx.createBuffer(1, 1, 22050);
+        var src = state.audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(state.audioCtx.destination);
+        src.start(0);
+        state.audioUnlocked = true;
+      }
+      return state.audioCtx.state === "running";
+    } catch (e) {
+      return false;
+    }
   }
 
-  function playChime() {
-    if (!state.soundOn) return;
+  function playSynthNote(ctx, freq, startOffset, duration, gainLevel, waveType) {
+    var t0 = ctx.currentTime + startOffset;
+    var osc = ctx.createOscillator();
+    var oscHarm = ctx.createOscillator();
+    var gain = ctx.createGain();
+    var harmGain = ctx.createGain();
+
+    osc.type = waveType || "triangle";
+    osc.frequency.setValueAtTime(freq, t0);
+
+    oscHarm.type = "sine";
+    oscHarm.frequency.setValueAtTime(freq * 2, t0);
+
+    var peak = Math.min(0.95, Math.max(0.08, gainLevel));
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+    harmGain.gain.setValueAtTime(0.0001, t0);
+    harmGain.gain.exponentialRampToValueAtTime(peak * 0.25, t0 + 0.015);
+    harmGain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration * 0.7);
+
+    osc.connect(gain);
+    oscHarm.connect(harmGain);
+    harmGain.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(t0);
+    oscHarm.start(t0);
+    osc.stop(t0 + duration + 0.03);
+    oscHarm.stop(t0 + duration + 0.03);
+  }
+
+  function playSingleSynthPattern(ctx, tone, vol) {
+    var g = vol * 0.85;
+    if (tone === "gofood") {
+      playSynthNote(ctx, 1046.5, 0.00, 0.16, g, "triangle");
+      playSynthNote(ctx, 1318.5, 0.13, 0.16, g, "triangle");
+      playSynthNote(ctx, 1568.0, 0.26, 0.18, g, "triangle");
+      playSynthNote(ctx, 2093.0, 0.40, 0.36, g, "sine");
+      return 850;
+    }
+    if (tone === "bell") {
+      playSynthNote(ctx, 1760.0, 0.00, 0.55, g, "sine");
+      playSynthNote(ctx, 2637.0, 0.01, 0.42, g * 0.55, "sine");
+      playSynthNote(ctx, 1760.0, 0.28, 0.60, g, "sine");
+      return 950;
+    }
+    if (tone === "alarm") {
+      playSynthNote(ctx, 987.8, 0.00, 0.14, g, "square");
+      playSynthNote(ctx, 1318.5, 0.16, 0.14, g, "square");
+      playSynthNote(ctx, 987.8, 0.32, 0.14, g, "square");
+      playSynthNote(ctx, 1318.5, 0.48, 0.22, g, "square");
+      return 820;
+    }
+    playSynthNote(ctx, 1174.66, 0.00, 0.38, g, "triangle");
+    playSynthNote(ctx, 880.00, 0.26, 0.52, g, "triangle");
+    return 860;
+  }
+
+  function speakOrderVoice(orderInfo, vol) {
     try {
-      unlockAudio();
-      var ctx = state.audioCtx;
-      if (!ctx) return;
-      var now = ctx.currentTime;
-      [880, 1174.66].forEach(function (freq, idx) {
-        var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.28);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.14);
-        osc.stop(now + idx * 0.14 + 0.3);
-      });
-    } catch (e) {}
+      if (!("speechSynthesis" in window)) return false;
+      window.speechSynthesis.cancel();
+      var text = "Pesanan baru masuk";
+      if (orderInfo && orderInfo.customerName) {
+        text += " dari " + String(orderInfo.customerName).slice(0, 30);
+      }
+      if (orderInfo && orderInfo.tableNo) {
+        text += ", meja " + String(orderInfo.tableNo).slice(0, 15);
+      }
+      var utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "id-ID";
+      utter.volume = Math.min(1, Math.max(0.2, vol));
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function playCustomFileOnce(vol) {
+    if (!state.customAudio || !state.customAudio.dataUrl) return false;
+    try {
+      var audio = new Audio(state.customAudio.dataUrl);
+      audio.volume = Math.min(1, Math.max(0.2, vol));
+      await audio.play();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function playAlertSound(orderInfo, isTest) {
+    var cfg = state.soundCfg;
+    if (!isTest && !cfg.enabled) return;
+
+    if (cfg.vibrate && navigator.vibrate) {
+      try { navigator.vibrate([180, 90, 220]); } catch (e) {}
+    }
+
+    var vol = cfg.volume || 0.9;
+    var tone = cfg.tone || "dingdong";
+    var times = isTest ? 1 : (cfg.repeat === "loop" ? 1 : Math.max(1, parseInt(cfg.repeat, 10) || 1));
+
+    if (tone === "custom") {
+      var playedCustom = await playCustomFileOnce(vol);
+      if (playedCustom) {
+        if (times > 1) {
+          for (var c = 1; c < times; c++) {
+            (function (idx) {
+              setTimeout(function () { playCustomFileOnce(vol); }, idx * 1400);
+            })(c);
+          }
+        }
+        return;
+      }
+      tone = "dingdong";
+    }
+
+    var ok = await unlockAudio();
+    var ctx = state.audioCtx;
+
+    if (tone === "voice") {
+      if (ok && ctx) playSingleSynthPattern(ctx, "dingdong", vol * 0.75);
+      var spoke = speakOrderVoice(orderInfo || { customerName: "Pelanggan", tableNo: "1" }, vol);
+      if (!spoke && ok && ctx) {
+        playSingleSynthPattern(ctx, "dingdong", vol);
+      }
+      return;
+    }
+
+    if (!ok || !ctx) {
+      if (isTest) {
+        notify("Browser belum mengizinkan suara. Pastikan HP tidak mode senyap lalu ketuk Tes Bunyi lagi.", "warning");
+      }
+      return;
+    }
+
+    var patternMs = playSingleSynthPattern(ctx, tone, vol);
+    for (var i = 1; i < times; i++) {
+      (function (idx) {
+        setTimeout(function () {
+          if (state.audioCtx && state.audioCtx.state === "running") {
+            playSingleSynthPattern(state.audioCtx, tone, vol);
+          }
+        }, idx * (patternMs + 180));
+      })(i);
+    }
+  }
+
+  function syncLoopReminder() {
+    if (state.loopTimer) {
+      clearInterval(state.loopTimer);
+      state.loopTimer = null;
+    }
+    var cfg = state.soundCfg;
+    if (!cfg.enabled || cfg.repeat !== "loop") return;
+    var hasNew = state.orders.some(function (o) { return o.status === "new"; });
+    if (!hasNew) return;
+
+    state.loopTimer = setInterval(function () {
+      var newest = state.orders.find(function (o) { return o.status === "new"; });
+      if (!newest || !state.soundCfg.enabled || state.soundCfg.repeat !== "loop") {
+        clearInterval(state.loopTimer);
+        state.loopTimer = null;
+        return;
+      }
+      if (!document.hidden) {
+        playAlertSound(newest, false);
+      }
+    }, 8000);
   }
 
   function ensureQrLibrary() {
@@ -173,8 +391,8 @@
       ".wpos-qr-modal{width:100%;max-width:560px;max-height:92dvh;background:var(--bg-card,var(--bg-surface,#fff));color:var(--text-primary,var(--text-main,#0f172a));border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,0.28);border:1px solid var(--border-color,var(--border,#e2e8f0));display:flex;flex-direction:column;overflow:hidden;}",
       ".wpos-qr-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border-color,var(--border,#e2e8f0));flex-shrink:0;}",
       ".wpos-qr-title{margin:0;font-size:1rem;font-weight:800;display:flex;align-items:center;gap:8px;min-width:0;}",
-      ".wpos-qr-tabs{display:flex;gap:6px;padding:10px 16px 0;border-bottom:1px solid var(--border-color,var(--border,#e2e8f0));flex-shrink:0;}",
-      ".wpos-qr-tab{flex:1;padding:9px 10px;border:none;background:transparent;color:var(--text-muted,#64748b);font-weight:700;font-size:0.82rem;cursor:pointer;border-bottom:2px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;}",
+      ".wpos-qr-tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid var(--border-color,var(--border,#e2e8f0));flex-shrink:0;overflow-x:auto;}",
+      ".wpos-qr-tab{flex:1;padding:9px 8px;border:none;background:transparent;color:var(--text-muted,#64748b);font-weight:700;font-size:0.8rem;cursor:pointer;border-bottom:2px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;}",
       ".wpos-qr-tab.active{color:var(--primary,#4f46e5);border-bottom-color:var(--primary,#4f46e5);}",
       ".wpos-qr-body{padding:14px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;}",
 
@@ -206,7 +424,14 @@
       ".wpos-qr-preview-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;border-radius:14px;border:1px dashed var(--border-color,var(--border,#cbd5e1));background:#ffffff;color:#0f172a;text-align:center;}",
       ".wpos-qr-preview-wrap canvas,.wpos-qr-preview-wrap img{max-width:210px;width:100%;height:auto;border-radius:8px;}",
       ".wpos-qr-link-box{display:flex;gap:6px;align-items:center;}",
-      ".wpos-qr-link-box input{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--border-color,var(--border,#cbd5e1));background:var(--bg-subtle,#f8fafc);color:var(--text-primary,#0f172a);font-size:0.78rem;}"
+      ".wpos-qr-link-box input{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--border-color,var(--border,#cbd5e1));background:var(--bg-subtle,#f8fafc);color:var(--text-primary,#0f172a);font-size:0.78rem;}",
+
+      ".wpos-qr-sound-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}",
+      ".wpos-qr-tone-card{padding:10px;border-radius:12px;border:1px solid var(--border-color,var(--border,#e2e8f0));background:var(--bg-subtle,rgba(148,163,184,0.06));cursor:pointer;text-align:left;transition:border-color 0.15s,background 0.15s;}",
+      ".wpos-qr-tone-card.active{border-color:var(--primary,#4f46e5);background:rgba(79,70,229,0.1);}",
+      ".wpos-qr-tone-title{font-size:0.8rem;font-weight:800;color:var(--text-primary,#0f172a);}",
+      ".wpos-qr-tone-sub{font-size:0.7rem;color:var(--text-muted,#64748b);margin-top:2px;}",
+      ".wpos-qr-row-box{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--border-color,var(--border,#e2e8f0));background:var(--bg-subtle,rgba(148,163,184,0.06));}"
     ].join("\n");
     var style = document.createElement("style");
     style.id = "wposQrOrderStyles";
@@ -296,6 +521,104 @@
     }).join("");
 
     return filtersHtml + cardsHtml;
+  }
+
+  function buildSoundSettingHtml() {
+    var cfg = state.soundCfg;
+    var volPct = Math.round((cfg.volume || 0.9) * 100);
+    var tones = [
+      { id: "dingdong", title: "Ting-Tong Kasir", sub: "Bel toko jernih & klasik" },
+      { id: "gofood", title: "Order Masuk (4 Nada)", sub: "Ceria & cepat seperti ojol" },
+      { id: "bell", title: "Lonceng Resto", sub: "Nyaring untuk F&B ramai" },
+      { id: "alarm", title: "Alarm Perhatian", sub: "Tegas, anti terlewat" },
+      { id: "voice", title: "Suara Bicara (ID)", sub: "Sebut nama & meja pembeli" },
+      { id: "custom", title: "MP3 / Nada Sendiri", sub: state.customAudio ? ("File: " + state.customAudio.name.slice(0, 18)) : "Upload audio dari HP/PC" }
+    ];
+
+    var toneCards = tones.map(function (t) {
+      var active = cfg.tone === t.id ? " active" : "";
+      return (
+        '<button type="button" class="wpos-qr-tone-card' + active + '" data-qr-tone="' + t.id + '">' +
+          '<div class="wpos-qr-tone-title">' + escHtml(t.title) + '</div>' +
+          '<div class="wpos-qr-tone-sub">' + escHtml(t.sub) + '</div>' +
+        '</button>'
+      );
+    }).join("");
+
+    var customUploadHtml = cfg.tone === "custom"
+      ? '<div style="padding:10px 12px;border-radius:12px;border:1px dashed var(--primary,#4f46e5);background:rgba(79,70,229,0.05);">' +
+          '<div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Pilih File Audio (MP3 / WAV / OGG, maks 800 KB)</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+            '<label class="wpos-qr-actbtn primary" style="position:relative;overflow:hidden;margin:0;">' +
+              '<i class="fas fa-upload"></i> Pilih File Audio' +
+              '<input type="file" id="wposQrCustomAudioInput" accept="audio/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;">' +
+            '</label>' +
+            (state.customAudio
+              ? '<button type="button" class="wpos-qr-actbtn danger" data-qr-clear-audio="1"><i class="fas fa-trash"></i> Hapus Audio</button>'
+              : '') +
+          '</div>' +
+          (state.customAudio
+            ? '<div style="font-size:0.72rem;color:#059669;margin-top:6px;"><i class="fas fa-music"></i> Terpasang: ' + escHtml(state.customAudio.name) + '</div>'
+            : '<div style="font-size:0.72rem;color:var(--text-muted,#64748b);margin-top:6px;">Belum ada file audio. Jika kosong, otomatis memakai Ting-Tong Kasir.</div>') +
+        '</div>'
+      : '';
+
+    return (
+      '<div class="wpos-qr-setup-box">' +
+        '<div class="wpos-qr-row-box">' +
+          '<div>' +
+            '<div style="font-weight:800;font-size:0.86rem;">Bunyi Notifikasi Pesanan Masuk</div>' +
+            '<div style="font-size:0.73rem;color:var(--text-muted,#64748b);">Berbunyi otomatis saat ada order QR baru</div>' +
+          '</div>' +
+          '<button type="button" class="wpos-qr-actbtn ' + (cfg.enabled ? 'success' : '') + '" data-qr-sound-enable="1">' +
+            (cfg.enabled ? '<i class="fas fa-volume-up"></i> AKTIF' : '<i class="fas fa-volume-mute"></i> MATI') +
+          '</button>' +
+        '</div>' +
+
+        '<div>' +
+          '<div style="font-size:0.78rem;font-weight:800;margin-bottom:6px;">Pilih Jenis Nada (ketuk untuk langsung coba)</div>' +
+          '<div class="wpos-qr-sound-grid">' + toneCards + '</div>' +
+        '</div>' +
+
+        customUploadHtml +
+
+        '<div class="wpos-qr-row-box" style="flex-direction:column;align-items:stretch;gap:8px;">' +
+          '<div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;">' +
+            '<span>Volume Suara</span>' +
+            '<span id="wposQrVolLabel">' + volPct + '%</span>' +
+          '</div>' +
+          '<input type="range" id="wposQrVolRange" min="20" max="100" step="5" value="' + volPct + '" style="width:100%;accent-color:var(--primary,#4f46e5);">' +
+        '</div>' +
+
+        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
+          '<div>' +
+            '<label style="display:block;font-size:0.75rem;font-weight:800;margin-bottom:4px;">Ulangi Bunyi</label>' +
+            '<select id="wposQrRepeatSelect" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--border-color,var(--border,#cbd5e1));background:var(--bg-card,#fff);color:var(--text-primary,#0f172a);font-size:0.8rem;font-weight:700;">' +
+              '<option value="1"' + (cfg.repeat === "1" ? " selected" : "") + '>1x Bunyi</option>' +
+              '<option value="2"' + (cfg.repeat === "2" ? " selected" : "") + '>2x Bunyi (Disarankan)</option>' +
+              '<option value="3"' + (cfg.repeat === "3" ? " selected" : "") + '>3x Bunyi</option>' +
+              '<option value="loop"' + (cfg.repeat === "loop" ? " selected" : "") + '>Berulang tiap 8 dtk (sampai dibuka)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div>' +
+            '<label style="display:block;font-size:0.75rem;font-weight:800;margin-bottom:4px;">Getar di HP</label>' +
+            '<button type="button" class="wpos-qr-actbtn ' + (cfg.vibrate ? 'primary' : '') + '" data-qr-vibrate-toggle="1" style="width:100%;justify-content:center;height:36px;">' +
+              (cfg.vibrate ? '<i class="fas fa-mobile-alt"></i> Getar AKTIF' : '<i class="fas fa-ban"></i> Getar MATI') +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+          '<button type="button" class="wpos-qr-actbtn primary" data-qr-test-sound="1" style="flex:1;justify-content:center;padding:10px 14px;font-size:0.84rem;">' +
+            '<i class="fas fa-play-circle"></i> Tes Bunyi Sekarang' +
+          '</button>' +
+        '</div>' +
+
+        '<div style="font-size:0.72rem;color:var(--text-muted,#64748b);line-height:1.45;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.08);">' +
+          '<i class="fas fa-info-circle" style="color:#d97706;"></i> <strong>Tips di HP:</strong> Pastikan volume media HP naik (tidak mode senyap) dan tekan <strong>Tes Bunyi Sekarang</strong> sekali setelah membuka halaman Kasir agar izin suara HP langsung aktif.' +
+        '</div>' +
+      '</div>'
+    );
   }
 
   function buildQrSetupHtml(prefix) {
@@ -634,6 +957,66 @@
     if (btn) {
       btn.classList.toggle("has-new", newCount > 0);
     }
+    var soundBtn = document.getElementById("wposQrSoundToggle");
+    if (soundBtn) {
+      soundBtn.innerHTML = '<i class="fas ' + (state.soundCfg.enabled ? "fa-volume-up" : "fa-volume-mute") + '"></i>';
+    }
+  }
+
+  function bindSoundTabControls() {
+    var volRange = document.getElementById("wposQrVolRange");
+    var volLbl = document.getElementById("wposQrVolLabel");
+    if (volRange) {
+      volRange.addEventListener("input", function () {
+        var v = Math.min(100, Math.max(20, parseInt(volRange.value, 10) || 90));
+        if (volLbl) volLbl.textContent = v + "%";
+        state.soundCfg.volume = v / 100;
+        saveSoundConfig(state.soundCfg);
+      });
+      volRange.addEventListener("change", function () {
+        playAlertSound(null, true);
+      });
+    }
+
+    var repSel = document.getElementById("wposQrRepeatSelect");
+    if (repSel) {
+      repSel.addEventListener("change", function () {
+        state.soundCfg.repeat = repSel.value;
+        saveSoundConfig(state.soundCfg);
+        syncLoopReminder();
+        notify("Pengulangan bunyi disimpan", "success");
+      });
+    }
+
+    var fileInp = document.getElementById("wposQrCustomAudioInput");
+    if (fileInp) {
+      fileInp.addEventListener("change", function () {
+        var file = fileInp.files && fileInp.files[0];
+        if (!file) return;
+        if (!/^audio\//i.test(file.type)) {
+          notify("Pilih file audio (MP3, WAV, atau OGG)", "warning");
+          return;
+        }
+        if (file.size > MAX_CUSTOM_AUDIO_BYTES) {
+          notify("Ukuran audio terlalu besar (maks 800 KB / nada pendek 2-10 detik)", "warning");
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var dataUrl = String(reader.result || "");
+            saveCustomAudio(file.name, dataUrl);
+            state.customAudio = { name: file.name, dataUrl: dataUrl };
+            refreshModalBody();
+            playAlertSound(null, true);
+            notify("Audio notifikasi berhasil dipasang!", "success");
+          } catch (e) {
+            notify("Memori browser penuh untuk file ini, coba file lebih kecil (< 400 KB)", "error");
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
   }
 
   function refreshModalBody() {
@@ -641,6 +1024,9 @@
     if (!body) return;
     if (state.activeTab === "orders") {
       body.innerHTML = buildOrderListHtml();
+    } else if (state.activeTab === "sound") {
+      body.innerHTML = buildSoundSettingHtml();
+      bindSoundTabControls();
     } else {
       body.innerHTML = buildQrSetupHtml("modal");
       var inp = document.getElementById("wposQrTableInput_modal");
@@ -664,6 +1050,7 @@
 
   function refreshViews() {
     updateHeaderBadge();
+    syncLoopReminder();
     var modal = document.getElementById("wposQrModalBackdrop");
     if (modal && modal.classList.contains("active")) {
       refreshModalBody();
@@ -681,15 +1068,16 @@
         '<div class="wpos-qr-header">' +
           '<h3 class="wpos-qr-title"><i class="fas fa-qrcode" style="color:var(--primary,#4f46e5);"></i> Pesanan &amp; Menu QR</h3>' +
           '<div style="display:flex;align-items:center;gap:6px;">' +
-            '<button type="button" class="wpos-qr-actbtn" id="wposQrSoundToggle" title="Suara Notifikasi">' +
-              '<i class="fas ' + (state.soundOn ? "fa-volume-up" : "fa-volume-mute") + '"></i>' +
+            '<button type="button" class="wpos-qr-actbtn" id="wposQrSoundToggle" title="Aktif/Matikan Suara">' +
+              '<i class="fas ' + (state.soundCfg.enabled ? "fa-volume-up" : "fa-volume-mute") + '"></i>' +
             '</button>' +
             '<button type="button" class="wpos-qr-actbtn" id="wposQrModalClose" aria-label="Tutup"><i class="fas fa-times"></i></button>' +
           '</div>' +
         '</div>' +
         '<div class="wpos-qr-tabs">' +
-          '<button type="button" class="wpos-qr-tab active" data-qr-tab="orders"><i class="fas fa-bell"></i> Pesanan Masuk</button>' +
-          '<button type="button" class="wpos-qr-tab" data-qr-tab="setup"><i class="fas fa-qrcode"></i> Menu &amp; QR Toko</button>' +
+          '<button type="button" class="wpos-qr-tab active" data-qr-tab="orders"><i class="fas fa-bell"></i> Pesanan</button>' +
+          '<button type="button" class="wpos-qr-tab" data-qr-tab="setup"><i class="fas fa-qrcode"></i> Menu &amp; QR</button>' +
+          '<button type="button" class="wpos-qr-tab" data-qr-tab="sound"><i class="fas fa-volume-up"></i> Suara</button>' +
         '</div>' +
         '<div class="wpos-qr-body" id="wposQrModalBody"></div>' +
       '</div>';
@@ -707,11 +1095,13 @@
     var soundBtn = document.getElementById("wposQrSoundToggle");
     if (soundBtn) {
       soundBtn.addEventListener("click", function () {
-        state.soundOn = !state.soundOn;
-        try { localStorage.setItem(SOUND_KEY, state.soundOn ? "on" : "off"); } catch (e) {}
-        soundBtn.innerHTML = '<i class="fas ' + (state.soundOn ? "fa-volume-up" : "fa-volume-mute") + '"></i>';
-        if (state.soundOn) playChime();
-        notify(state.soundOn ? "Suara notifikasi pesanan aktif" : "Suara notifikasi dimatikan", "info");
+        state.soundCfg.enabled = !state.soundCfg.enabled;
+        saveSoundConfig(state.soundCfg);
+        updateHeaderBadge();
+        syncLoopReminder();
+        if (state.soundCfg.enabled) playAlertSound(null, true);
+        if (state.activeTab === "sound") refreshModalBody();
+        notify(state.soundCfg.enabled ? "Suara notifikasi pesanan aktif" : "Suara notifikasi dimatikan", "info");
       });
     }
 
@@ -746,6 +1136,50 @@
       else if (act === "process") updateOrderStatus(oid, "processing");
       else if (act === "complete") updateOrderStatus(oid, "completed");
       else if (act === "delete") deleteOrder(oid);
+      return;
+    }
+
+    var toneBtn = e.target.closest("[data-qr-tone]");
+    if (toneBtn) {
+      state.soundCfg.tone = toneBtn.getAttribute("data-qr-tone") || "dingdong";
+      state.soundCfg.enabled = true;
+      saveSoundConfig(state.soundCfg);
+      updateHeaderBadge();
+      refreshModalBody();
+      playAlertSound(null, true);
+      return;
+    }
+
+    if (e.target.closest("[data-qr-sound-enable]")) {
+      state.soundCfg.enabled = !state.soundCfg.enabled;
+      saveSoundConfig(state.soundCfg);
+      updateHeaderBadge();
+      syncLoopReminder();
+      refreshModalBody();
+      if (state.soundCfg.enabled) playAlertSound(null, true);
+      return;
+    }
+
+    if (e.target.closest("[data-qr-vibrate-toggle]")) {
+      state.soundCfg.vibrate = !state.soundCfg.vibrate;
+      saveSoundConfig(state.soundCfg);
+      refreshModalBody();
+      if (state.soundCfg.vibrate && navigator.vibrate) {
+        try { navigator.vibrate(150); } catch (err) {}
+      }
+      return;
+    }
+
+    if (e.target.closest("[data-qr-test-sound]")) {
+      playAlertSound({ customerName: "Budi", tableNo: "3" }, true);
+      return;
+    }
+
+    if (e.target.closest("[data-qr-clear-audio]")) {
+      clearCustomAudio();
+      state.customAudio = null;
+      refreshModalBody();
+      notify("Audio custom dihapus", "info");
       return;
     }
 
@@ -872,10 +1306,15 @@
           refreshViews();
 
           if (incomingNew.length > 0) {
-            playChime();
             var first = incomingNew[0];
             var who = (first.customerName || "Pelanggan") + (first.tableNo ? (" (Meja " + first.tableNo + ")") : "");
             notify("Pesanan QR baru dari " + who + "!", "success");
+
+            if (document.hidden) {
+              state.pendingChimeOrder = first;
+            } else {
+              playAlertSound(first, false);
+            }
           }
         }, function (err) {
           console.warn("Listener online_orders belum aktif / menunggu rules:", err && err.message);
@@ -887,7 +1326,23 @@
 
   function boot() {
     injectStyles();
-    document.addEventListener("pointerdown", unlockAudio, { once: true });
+
+    var onGesture = function () {
+      if (!state.audioUnlocked || (state.audioCtx && state.audioCtx.state === "suspended")) {
+        unlockAudio();
+      }
+    };
+    document.addEventListener("click", onGesture, true);
+    document.addEventListener("touchstart", onGesture, true);
+    document.addEventListener("keydown", onGesture, true);
+
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && state.pendingChimeOrder) {
+        var pending = state.pendingChimeOrder;
+        state.pendingChimeOrder = null;
+        playAlertSound(pending, false);
+      }
+    });
 
     var isKasir = /page-kasir\.html/i.test(window.location.pathname) || Boolean(document.getElementById("headerPenjualan"));
     var isSetting = /page-setting\.html/i.test(window.location.pathname) || Boolean(document.querySelector("#tab-toko .settings-grid"));
@@ -911,7 +1366,8 @@
     openModal: openModal,
     closeModal: closeModal,
     syncPublicCatalog: syncPublicCatalog,
-    buildOrderUrl: buildOrderUrl
+    buildOrderUrl: buildOrderUrl,
+    testSound: function () { return playAlertSound({ customerName: "Pelanggan", tableNo: "1" }, true); }
   };
 
   if (document.readyState === "loading") {
