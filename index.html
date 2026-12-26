@@ -3584,9 +3584,9 @@ async function healLocalUserTransactions(user, displayName, roleName) {
         paintDailyTargetUI(latestDashboardKasForTarget.kas.totalPenjualan, val, latestDashboardKasForTarget.canEdit);
       }
       window.closeDailyTargetModal();
-      showToast("Target omzet harian disimpan!", "success");
+      toast("Target omzet harian disimpan!", "success");
     } catch (err) {
-      showToast("Gagal menyimpan target: " + (err.message || err), "error");
+      toast("Gagal menyimpan target: " + (err.message || err), "error");
     }
   };
 
@@ -3616,6 +3616,9 @@ async function healLocalUserTransactions(user, displayName, roleName) {
 
   window.enterBranchDashboard = function(storeId, bizType, storeName) {
     if (!window.WebPOSTenant || typeof window.WebPOSTenant.setDevViewStore !== "function") return;
+    if (typeof window.WebPOSTenant.clearTenantCaches === "function") {
+      window.WebPOSTenant.clearTenantCaches();
+    }
     if (storeId === "legacy_root") {
       window.WebPOSTenant.setDevViewStore("", "konter", "Hifzi Cell");
     } else {
@@ -3664,7 +3667,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       txSnap.forEach(doc => {
         const tx = { id: doc.id, ...(doc.data() || {}) };
         const cat = (typeof KasCore.getCategory === "function") ? KasCore.getCategory(tx) : "";
-        if (cat === "modal") {
+        if (cat === "modal_awal" || cat === "modal") {
           if (modalFromCol <= 0) modalFromTx += KasCore.normalizeNumber(tx.nominal ?? tx.total ?? tx.amount ?? tx.cash_in ?? 0);
           return;
         }
@@ -3708,7 +3711,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
   window.copyBranchStoreId = function(storeId) {
     const val = String(storeId || "").trim();
     if (!val) return;
-    const done = () => showToast('ID Toko "' + val + '" disalin!', "success");
+    const done = () => toast('ID Toko "' + val + '" disalin!', "success");
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       navigator.clipboard.writeText(val).then(done).catch(() => {
         try {
@@ -3716,7 +3719,16 @@ async function healLocalUserTransactions(user, displayName, roleName) {
           ta.value = val; ta.style.position = "fixed"; ta.style.opacity = "0";
           document.body.appendChild(ta); ta.select(); document.execCommand("copy");
           document.body.removeChild(ta); done();
-        } catch (e) { showToast("Gagal menyalin ID Toko", "error"); }
+        } catch (e) { toast("Gagal menyalin ID Toko", "error"); }
+      });
+    } else {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = val; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select(); document.execCommand("copy");
+        document.body.removeChild(ta); done();
+      } catch (e) { toast("Gagal menyalin ID Toko", "error"); }
+    }
       });
     } else {
       try {
