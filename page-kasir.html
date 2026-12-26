@@ -11468,8 +11468,125 @@ function renderRekapFromCurrentState() {
     });
   }
   updateHoldBadge();
+
+  // ===== MUAT PESANAN QR KE KERANJANG KASIR =====
+  window.wposLoadQrOrderToCart = function(order, onLoaded) {
+    if (!order || !Array.isArray(order.items) || !order.items.length) {
+      showToast('Pesanan QR tidak memiliki item', 'warning');
+      return;
+    }
+
+    function applyQrOrder() {
+      if (typeof resellerMode !== 'undefined' && resellerMode) {
+        if (typeof setResellerMode === 'function') setResellerMode(false);
+        else resellerMode = false;
+      }
+
+      var nextCart = [];
+      var skippedNames = [];
+
+      order.items.forEach(function(it) {
+        var reqQty = Math.max(1, parseInt(it.quantity, 10) || 1);
+        var prod = products.find(function(p) { return p.id === it.productId; });
+
+        if (prod) {
+          var isUnlim = prod.isUnlimited === true;
+          if (!isUnlim && Number(prod.stock || 0) <= 0) {
+            skippedNames.push(prod.name || it.name || 'Produk');
+            return;
+          }
+          var finalQty = (!isUnlim && reqQty > Number(prod.stock || 0)) ? Number(prod.stock || 0) : reqQty;
+          var unitPrice = toMoney(prod.sellingPrice || getProductPrice(prod));
+          nextCart.push({
+            productId: prod.id,
+            categoryId: prod.categoryId || '',
+            name: prod.name,
+            price: unitPrice,
+            regularPrice: unitPrice,
+            resellerPrice: getResellerPrice(prod),
+            priceType: 'regular',
+            cost: toMoney(prod.costPrice || 0),
+            quantity: finalQty,
+            total: unitPrice * finalQty,
+            image: getProductImage(prod),
+            isUnlimited: isUnlim
+          });
+        } else {
+          var fallbackPrice = toMoney(it.price || 0);
+          nextCart.push({
+            productId: it.productId || ('qr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+            categoryId: '',
+            name: String(it.name || 'Item QR'),
+            price: fallbackPrice,
+            regularPrice: fallbackPrice,
+            resellerPrice: fallbackPrice,
+            priceType: 'regular',
+            cost: 0,
+            quantity: reqQty,
+            total: fallbackPrice * reqQty,
+            image: '',
+            isUnlimited: true
+          });
+        }
+      });
+
+      if (!nextCart.length) {
+        showToast('Semua produk di pesanan QR ini sedang habis stok', 'warning');
+        return;
+      }
+
+      cart = nextCart;
+      if (typeof normalizeCart === 'function') normalizeCart();
+      discount = 0;
+      discountType = 'nominal';
+      discountPercent = 0;
+      discountNote = '';
+
+      var refLabel = (order.tableNo ? ('Meja ' + order.tableNo + ' - ') : '') + (order.customerName || 'Pelanggan');
+      var noteLabel = '#' + (order.orderCode || 'QR') + (order.note ? (' | ' + order.note) : '');
+      try {
+        localStorage.setItem('kasir_note', refLabel + ' (' + noteLabel + ')');
+      } catch (e) {}
+
+      var bizPanel = document.getElementById('wposBizOrderPanel');
+      if (bizPanel) {
+        var modeMap = { dine_in: 'Dine-in', takeaway: 'Take Away', delivery: 'Online' };
+        var targetMode = modeMap[order.orderType] || 'Dine-in';
+        bizPanel.querySelectorAll('.wpos-biz-mode-btn').forEach(function(b) {
+          if (b.getAttribute('data-mode') === targetMode) {
+            b.click();
+          }
+        });
+        var bizRefEl = document.getElementById('wposBizRefInput');
+        var bizNoteEl = document.getElementById('wposBizNoteInput');
+        if (bizRefEl) bizRefEl.value = refLabel;
+        if (bizNoteEl) bizNoteEl.value = noteLabel;
+      }
+
+      saveCart();
+      renderCart();
+      updateSummary();
+
+      if (skippedNames.length) {
+        showToast('Dimuat ke kasir. Stok habis (dilewati): ' + skippedNames.join(', '), 'warning');
+      } else {
+        showToast('Pesanan #' + (order.orderCode || 'QR') + ' dimuat ke keranjang kasir!', 'success');
+      }
+      if (typeof onLoaded === 'function') onLoaded();
+    }
+
+    if (Array.isArray(cart) && cart.length > 0) {
+      showCustomConfirm(
+        'Keranjang kasir masih berisi ' + cart.length + ' produk. Ganti isi keranjang dengan pesanan QR #' + (order.orderCode || '') + '?',
+        applyQrOrder
+      );
+    } else {
+      applyQrOrder();
+    }
+  };
 })();
 </script>
+<script src="js/qr-order.js"></script>
 
 </body>
 </html>
