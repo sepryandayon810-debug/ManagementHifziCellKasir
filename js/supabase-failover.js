@@ -344,6 +344,7 @@
 
   var _flushing = false;
   async function flushPendingToFirebase() {
+    if (isTenantActive()) return { synced: 0, remaining: getQueue().length };
     if (_flushing || !window.db || !navigator.onLine) return { synced: 0, remaining: getQueue().length };
     var q = getQueue();
     if (!q.length) return { synced: 0, remaining: 0 };
