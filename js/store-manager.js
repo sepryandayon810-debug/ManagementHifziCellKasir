@@ -657,7 +657,7 @@
       if (r === "developer") return false;
       return normalizeStoreId(u.storeId) === sid;
     });
-    var roleOrder = { owner: 1, admin: 2, kasir: 3 };
+    var roleOrder = { owner: 1, it: 2, admin: 3, kasir: 4 };
     storeUsers.sort(function(a, b) {
       var ra = roleOrder[String(a.role || "kasir").toLowerCase()] || 9;
       var rb = roleOrder[String(b.role || "kasir").toLowerCase()] || 9;
