@@ -648,40 +648,202 @@
       #storesPanel tbody tr td:nth-child(5) .btn-action { flex: 1 1 auto; min-height: 34px; }
     }
 
-    /* === TAB HIRARKI TOKO & STAF === */
+    /* === TAB HIRARKI POHON KELUARGA / ORG-CHART 3D === */
     .hier-toolbar {
       display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
       padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); background: var(--bg-subtle);
     }
-    .hier-tree { padding: 1rem; display: flex; flex-direction: column; gap: 0.9rem; }
-    .hier-root {
-      display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap;
-      padding: 0.8rem 1rem; border-radius: var(--radius-md);
-      background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(14, 165, 233, 0.08));
-      border: 1px solid rgba(79, 70, 229, 0.25);
+    .hier-tree {
+      --hier-line: rgba(99, 102, 241, 0.48);
+      padding: 1.25rem 1rem 1.6rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: radial-gradient(circle at top center, rgba(79, 70, 229, 0.05), transparent 60%);
     }
-    .hier-branch {
-      border: 1px solid var(--border); border-left: 4px solid var(--primary);
-      border-radius: var(--radius-md); padding: 0.85rem 0.95rem; background: var(--bg-surface);
+    [data-theme="dark"] .hier-tree { --hier-line: rgba(129, 140, 248, 0.55); }
+    .hier-org-canvas {
+      display: inline-flex; flex-direction: column; align-items: center;
+      min-width: 100%; padding: 0 8px;
     }
-    .hier-branch-head {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem;
-      flex-wrap: wrap; margin-bottom: 0.65rem; padding-bottom: 0.55rem;
-      border-bottom: 1px dashed var(--border);
+    .hier-org-root-wrap {
+      display: flex; justify-content: center;
     }
-    .hier-staff-list { display: flex; flex-direction: column; gap: 0.45rem; }
-    .hier-staff-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-      flex-wrap: wrap; padding: 0.52rem 0.72rem; border-radius: 10px;
-      background: var(--bg-subtle); border: 1px solid var(--border);
+    .hier-root-card {
+      display: flex; align-items: center; gap: 0.75rem;
+      min-width: 240px; max-width: 340px;
+      padding: 0.8rem 1.05rem;
+      border-radius: 14px;
+      background: linear-gradient(145deg, var(--bg-surface), var(--primary-light));
+      border: 1.5px solid rgba(79, 70, 229, 0.38);
+      box-shadow: 0 4px 0 rgba(79, 70, 229, 0.22), 0 10px 20px rgba(15, 23, 42, 0.09);
     }
-    .hier-staff-row.is-level-owner { border-left: 3px solid #f59e0b; }
-    .hier-staff-row.is-level-admin { margin-left: 14px; border-left: 3px solid #0ea5e9; }
-    .hier-staff-row.is-level-kasir { margin-left: 28px; border-left: 3px solid #10b981; }
-    @media (max-width: 480px) {
-      .hier-tree { padding: 0.75rem; }
-      .hier-staff-row.is-level-admin { margin-left: 8px; }
-      .hier-staff-row.is-level-kasir { margin-left: 16px; }
+    .hier-root-icon {
+      width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(145deg, var(--primary), var(--primary-hover));
+      color: #fff; font-size: 1rem;
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.22);
+    }
+    .hier-root-title { font-size: 0.88rem; font-weight: 800; color: var(--text-main); line-height: 1.2; }
+    .hier-root-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* Cabang Horizontal (Puncak -> Toko/Cabang) */
+    .hier-branch-list {
+      position: relative;
+      display: flex; justify-content: center; align-items: flex-start;
+      list-style: none; margin: 0; padding: 22px 0 0;
+    }
+    .hier-branch-list::before {
+      content: ""; position: absolute; top: 0; left: 50%;
+      width: 2px; height: 22px; background: var(--hier-line);
+      transform: translateX(-50%);
+    }
+    .hier-branch-col {
+      position: relative; display: flex; flex-direction: column; align-items: center;
+      padding: 22px 10px 0; flex: 0 0 auto;
+    }
+    .hier-branch-col::before,
+    .hier-branch-col::after {
+      content: ""; position: absolute; top: 0; right: 50%;
+      width: 50%; height: 22px; border-top: 2px solid var(--hier-line);
+    }
+    .hier-branch-col::after {
+      left: 50%; right: auto; border-left: 2px solid var(--hier-line);
+    }
+    .hier-branch-col:only-child::before,
+    .hier-branch-col:only-child::after { display: none; }
+    .hier-branch-col:only-child { padding-top: 0; }
+    .hier-branch-col:first-child::before,
+    .hier-branch-col:last-child::after { border: 0 none; }
+    .hier-branch-col:last-child::before {
+      border-right: 2px solid var(--hier-line); border-radius: 0 10px 0 0;
+    }
+    .hier-branch-col:first-child::after { border-radius: 10px 0 0 0; }
+
+    /* Kartu Toko/Cabang 3D */
+    .hier-store-card {
+      width: 248px; padding: 0.78rem 0.85rem; border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border);
+      border-top: 4px solid var(--primary);
+      box-shadow: 0 4px 0 rgba(148, 163, 184, 0.25), 0 8px 18px rgba(15, 23, 42, 0.08);
+    }
+    [data-theme="dark"] .hier-store-card {
+      box-shadow: 0 4px 0 rgba(2, 6, 23, 0.55), 0 8px 18px rgba(0, 0, 0, 0.3);
+    }
+    .hier-store-top { display: flex; align-items: center; gap: 0.55rem; }
+    .hier-store-icon {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--primary-light); color: var(--primary); font-size: 0.9rem;
+    }
+    .hier-store-name {
+      font-size: 0.84rem; font-weight: 800; color: var(--text-main);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hier-store-id {
+      font-size: 0.66rem; color: var(--text-muted); margin-top: 2px;
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    }
+    .hier-copy-btn {
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-sub);
+      border-radius: 6px; padding: 1px 5px; font-size: 0.62rem; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+    }
+    .hier-store-stats {
+      margin-top: 0.55rem; padding-top: 0.45rem; border-top: 1px dashed var(--border);
+      display: flex; align-items: center; gap: 6px; font-size: 0.67rem; font-weight: 700; color: var(--text-sub);
+    }
+    .hier-store-foot { margin-top: 0.45rem; }
+    .hier-add-btn { width: 100%; justify-content: center; padding: 0.28rem 0.6rem; font-size: 0.72rem; }
+
+    /* Cabang Vertikal (Toko -> Owner -> Admin -> Kasir) */
+    .hier-tiers {
+      position: relative; width: 248px;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 16px; padding-top: 20px;
+    }
+    .hier-tiers::before {
+      content: ""; position: absolute; top: 0; left: 50%;
+      width: 2px; height: 20px; background: var(--hier-line);
+      transform: translateX(-50%);
+    }
+    .hier-tier {
+      position: relative; width: 100%; padding: 0.55rem;
+      border-radius: 12px; background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      box-shadow: 0 3px 0 rgba(148, 163, 184, 0.18);
+    }
+    .hier-tier + .hier-tier::before {
+      content: ""; position: absolute; top: -16px; left: 50%;
+      width: 2px; height: 16px; background: var(--hier-line);
+      transform: translateX(-50%);
+    }
+    .hier-tier.is-owner { border-top: 3px solid #f59e0b; }
+    .hier-tier.is-admin { border-top: 3px solid #0ea5e9; }
+    .hier-tier.is-kasir { border-top: 3px solid #10b981; }
+    .hier-tier-head {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 0.7rem; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
+      padding: 0.2rem 0.35rem;
+    }
+    .hier-tier-head span { opacity: 0.75; font-weight: 700; }
+    .hier-tier-head.is-owner { color: #d97706; }
+    .hier-tier-head.is-admin { color: #0284c7; }
+    .hier-tier-head.is-kasir { color: #059669; }
+    .hier-tier-members {
+      position: relative; display: flex; flex-direction: column;
+      gap: 7px; padding-left: 16px; margin-top: 7px;
+    }
+
+    /* Kartu Staf + garis silsilah ├─ / └─ */
+    .hier-person-card {
+      position: relative; display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.48rem 0.55rem; border-radius: 10px;
+      background: var(--bg-surface); border: 1px solid var(--border);
+      box-shadow: 0 2px 0 rgba(148, 163, 184, 0.18);
+    }
+    .hier-person-card::before {
+      content: ""; position: absolute; left: -10px; top: 50%;
+      width: 10px; height: 2px; background: var(--hier-line);
+      transform: translateY(-50%);
+    }
+    .hier-person-card::after {
+      content: ""; position: absolute; left: -10px; top: 0; bottom: -7px;
+      width: 2px; background: var(--hier-line);
+    }
+    .hier-person-card:first-child::after { top: -7px; }
+    .hier-person-card:last-child::after { bottom: 50%; }
+    .hier-person-avatar {
+      width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.68rem; font-weight: 800; color: #fff;
+    }
+    .hier-person-avatar.is-owner { background: linear-gradient(145deg, #f59e0b, #d97706); }
+    .hier-person-avatar.is-admin { background: linear-gradient(145deg, #0ea5e9, #0284c7); }
+    .hier-person-avatar.is-kasir { background: linear-gradient(145deg, #10b981, #059669); }
+    .hier-person-info { min-width: 0; flex: 1; }
+    .hier-person-name {
+      font-size: 0.78rem; font-weight: 700; color: var(--text-main);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hier-person-meta {
+      font-size: 0.65rem; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hier-person-actions {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 4px; margin-top: 3px;
+    }
+    .hier-edit-btn { padding: 0.16rem 0.42rem !important; font-size: 0.66rem !important; }
+    .hier-empty-node {
+      text-align: center; font-size: 0.73rem; color: var(--text-muted);
+      padding: 0.45rem 0.35rem;
+    }
+    @media (max-width: 640px) {
+      .hier-tree { padding: 1rem 0.5rem 1.25rem; }
+      .hier-branch-col { padding: 20px 7px 0; }
+      .hier-store-card, .hier-tiers { width: 232px; }
     }
   </style>
   <!-- Firebase Compat -->
@@ -1541,7 +1703,6 @@
       return true;
     });
 
-    // Kumpulkan daftar cabang/toko
     const storeMap = new Map();
     if (currentUserRole === "developer") {
       storeMap.set("legacy_root", "Hifzi Cell (Toko Utama)");
@@ -1572,15 +1733,33 @@
       ? (devUsers.length ? devUsers.map(u => escHtml(u.name || u.username || "Developer")).join(", ") : "Developer")
       : escHtml(document.getElementById("userName")?.textContent || currentUserRole.toUpperCase());
 
-    let html = '<div class="hier-root">' +
-      '<div style="width:38px; height:38px; border-radius:10px; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><i class="fas fa-crown"></i></div>' +
-      '<div style="min-width:0; flex:1;">' +
-        '<div style="font-size:0.86rem; font-weight:800; color:var(--text-main);">Puncak Struktur (' + (currentUserRole === "developer" ? "Developer Multi-Toko" : (currentUserRole === "owner" ? "Owner Toko" : "Admin Toko")) + ')</div>' +
-        '<div style="font-size:0.74rem; color:var(--text-muted);">' + topLabel + ' &bull; ' + storeMap.size + ' ruang toko/cabang</div>' +
-      '</div>' +
-    '</div>';
+    const getInitials = (txt) => {
+      const parts = String(txt || "?").trim().split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(parts[0] || "?").slice(0, 2).toUpperCase();
+    };
 
-    let shownBranches = 0;
+    const renderMemberCard = (u) => {
+      const role = String(u.role || "kasir").toLowerCase();
+      const isPending = String(u.status || "active").toLowerCase() === "pending";
+      const safeUidJs = escJs(u.id || "");
+      const roleClass = role === "owner" ? "role-owner" : (role === "admin" ? "role-admin" : "role-kasir");
+      const levelClass = role === "owner" ? "is-owner" : (role === "admin" ? "is-admin" : "is-kasir");
+      const displayName = u.name || u.username || "Tanpa Nama";
+      return '<div class="hier-person-card ' + levelClass + '">' +
+        '<div class="hier-person-avatar ' + levelClass + '">' + escHtml(getInitials(displayName)) + '</div>' +
+        '<div class="hier-person-info">' +
+          '<div class="hier-person-name">' + escHtml(displayName) + (isPending ? ' <span class="badge badge-pending" style="font-size:0.58rem;">PENDING</span>' : '') + '</div>' +
+          '<div class="hier-person-meta">@' + escHtml(u.username || "-") + '</div>' +
+          '<div class="hier-person-actions">' +
+            '<span class="role-tag ' + roleClass + '" style="font-size:0.6rem; padding:1px 6px;">' + escHtml(role.toUpperCase()) + '</span>' +
+            (canEditUser(u) ? '<button type="button" class="btn-action btn-edit hier-edit-btn" onclick="window.openEditUserModal(\'' + safeUidJs + '\')" title="Edit Staf"><i class="fas fa-pen"></i></button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    };
+
+    const branches = [];
     storeMap.forEach((storeName, sid) => {
       const bUsers = visibleUsers
         .filter(u => String(u.role || "").toLowerCase() !== "developer" && getNormStoreId(u.storeId) === sid)
@@ -1593,62 +1772,89 @@
         String(u.role || "").toLowerCase().includes(q)
       );
       if (!branchMatch && filtered.length === 0) return;
-      shownBranches++;
 
       const cOwner = bUsers.filter(u => String(u.role || "").toLowerCase() === "owner").length;
       const cAdmin = bUsers.filter(u => String(u.role || "").toLowerCase() === "admin").length;
       const cKasir = bUsers.filter(u => String(u.role || "kasir").toLowerCase() === "kasir").length;
-      const safeSidJs = sid.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const safeSidJs = escJs(sid);
 
       const copyBtn = (window.WebPOSStoreManager && typeof window.WebPOSStoreManager.copyStoreId === "function")
-        ? '<button type="button" onclick="window.WebPOSStoreManager.copyStoreId(\'' + safeSidJs + '\')" title="Salin ID Toko" style="border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-sub); border-radius:6px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:3px;"><i class="fas fa-copy"></i> Salin</button>'
+        ? '<button type="button" class="hier-copy-btn" onclick="window.WebPOSStoreManager.copyStoreId(\'' + safeSidJs + '\')" title="Salin ID Toko"><i class="fas fa-copy"></i> Salin</button>'
         : '';
 
       const addStaffBtn = (currentUserRole === "developer" || currentUserRole === "owner" || currentUserRole === "admin")
-        ? '<button type="button" class="btn btn-secondary btn-sm" onclick="window.openCreateUserModal(\'' + safeSidJs + '\')" style="padding:0.28rem 0.65rem; font-size:0.72rem;"><i class="fas fa-user-plus"></i> + Staf</button>'
+        ? '<button type="button" class="btn btn-secondary btn-sm hier-add-btn" onclick="window.openCreateUserModal(\'' + safeSidJs + '\')"><i class="fas fa-user-plus"></i> + Staf</button>'
         : '';
 
-      html += '<div class="hier-branch">' +
-        '<div class="hier-branch-head">' +
-          '<div style="min-width:0;">' +
-            '<div style="font-size:0.9rem; font-weight:800; color:var(--text-main);"><i class="fas fa-store" style="color:var(--primary); margin-right:0.35rem;"></i>' + escHtml(storeName) + '</div>' +
-            '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px; display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">' +
-              '<span>ID: <code>' + escHtml(sid) + '</code></span>' + copyBtn +
-              '<span>&bull; Owner: ' + cOwner + ' &middot; Admin: ' + cAdmin + ' &middot; Kasir: ' + cKasir + '</span>' +
+      const tierDefs = [
+        { key: "owner", label: "Owner", cls: "is-owner", icon: "fa-user-tie" },
+        { key: "admin", label: "Admin", cls: "is-admin", icon: "fa-user-shield" },
+        { key: "kasir", label: "Kasir", cls: "is-kasir", icon: "fa-cash-register" }
+      ];
+      const activeTiers = tierDefs.map(t => ({
+        ...t,
+        members: filtered.filter(u => {
+          const r = String(u.role || "kasir").toLowerCase();
+          return t.key === "kasir" ? (r !== "owner" && r !== "admin") : (r === t.key);
+        })
+      })).filter(t => t.members.length > 0);
+
+      let staffTreeHtml = "";
+      if (activeTiers.length === 0) {
+        staffTreeHtml = '<div class="hier-tiers"><div class="hier-tier"><div class="hier-empty-node">Belum ada staf pada cabang ini</div></div></div>';
+      } else {
+        staffTreeHtml = '<div class="hier-tiers">' +
+          activeTiers.map(t =>
+            '<div class="hier-tier ' + t.cls + '">' +
+              '<div class="hier-tier-head ' + t.cls + '"><i class="fas ' + t.icon + '"></i> ' + t.label + ' <span>(' + t.members.length + ')</span></div>' +
+              '<div class="hier-tier-members">' +
+                t.members.map(renderMemberCard).join("") +
+              '</div>' +
+            '</div>'
+          ).join("") +
+        '</div>';
+      }
+
+      branches.push(
+        '<li class="hier-branch-col">' +
+          '<div class="hier-store-card">' +
+            '<div class="hier-store-top">' +
+              '<div class="hier-store-icon"><i class="fas fa-store"></i></div>' +
+              '<div style="min-width:0; flex:1; text-align:left;">' +
+                '<div class="hier-store-name">' + escHtml(storeName) + '</div>' +
+                '<div class="hier-store-id"><code>' + escHtml(sid) + '</code> ' + copyBtn + '</div>' +
+              '</div>' +
             '</div>' +
+            '<div class="hier-store-stats">' +
+              '<span>O:' + cOwner + '</span><span>A:' + cAdmin + '</span><span>K:' + cKasir + '</span>' +
+              '<span class="counter-badge" style="margin-left:auto; font-size:0.65rem; padding:1px 7px;">' + bUsers.length + ' Staf</span>' +
+            '</div>' +
+            (addStaffBtn ? '<div class="hier-store-foot">' + addStaffBtn + '</div>' : '') +
           '</div>' +
-          '<div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">' +
-            '<span class="counter-badge">' + bUsers.length + ' Staf</span>' +
-            addStaffBtn +
-          '</div>' +
-        '</div>' +
-        '<div class="hier-staff-list">' +
-          (filtered.length === 0
-            ? '<div style="font-size:0.78rem; color:var(--text-muted); padding:0.3rem 0.2rem;">Belum ada staf pada cabang ini.</div>'
-            : filtered.map(u => {
-                const role = String(u.role || "kasir").toLowerCase();
-                const isPending = String(u.status || "active").toLowerCase() === "pending";
-                const safeUidJs = String(u.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-                const roleClass = role === "owner" ? "role-owner" : (role === "admin" ? "role-admin" : "role-kasir");
-                const levelClass = role === "owner" ? "is-level-owner" : (role === "admin" ? "is-level-admin" : "is-level-kasir");
-                return '<div class="hier-staff-row ' + levelClass + '">' +
-                  '<div style="min-width:0; flex:1;">' +
-                    '<div style="font-size:0.84rem; font-weight:700; color:var(--text-main);">' + escHtml(u.name || u.username || "Tanpa Nama") + (isPending ? ' <span class="badge badge-pending" style="font-size:0.62rem;">PENDING</span>' : '') + '</div>' +
-                    '<div style="font-size:0.7rem; color:var(--text-muted);">@' + escHtml(u.username || "-") + (u.email ? ' &bull; ' + escHtml(u.email) : '') + '</div>' +
-                  '</div>' +
-                  '<div style="display:flex; align-items:center; gap:0.4rem; flex-shrink:0;">' +
-                    '<span class="role-tag ' + roleClass + '">' + escHtml(role.toUpperCase()) + '</span>' +
-                    (canEditUser(u) ? '<button type="button" class="btn-action btn-edit" onclick="window.openEditUserModal(\'' + safeUidJs + '\')" style="padding:0.25rem 0.55rem; font-size:0.72rem;" title="Edit Staf"><i class="fas fa-pen"></i></button>' : '') +
-                  '</div>' +
-                '</div>';
-              }).join("")) +
-        '</div>' +
-      '</div>';
+          staffTreeHtml +
+        '</li>'
+      );
     });
 
-    if (shownBranches === 0) {
-      html += '<div style="text-align:center; padding:1.25rem; color:var(--text-muted); font-size:0.82rem;">Tidak ada cabang atau staf yang cocok dengan pencarian.</div>';
-    }
+    const rootTitle = currentUserRole === "developer"
+      ? "Developer Multi-Toko"
+      : (currentUserRole === "owner" ? "Owner Toko" : "Admin Toko");
+
+    const html = '<div class="hier-org-canvas">' +
+      '<div class="hier-org-root-wrap">' +
+        '<div class="hier-root-card">' +
+          '<div class="hier-root-icon"><i class="fas fa-crown"></i></div>' +
+          '<div style="min-width:0;">' +
+            '<div class="hier-root-title">' + rootTitle + '</div>' +
+            '<div class="hier-root-sub">' + topLabel + ' &bull; ' + storeMap.size + ' toko/cabang</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      (branches.length === 0
+        ? '<div style="text-align:center; padding:1.25rem; color:var(--text-muted); font-size:0.82rem;">Tidak ada cabang atau staf yang cocok dengan pencarian.</div>'
+        : '<ul class="hier-branch-list">' + branches.join("") + '</ul>') +
+    '</div>';
+
     body.innerHTML = html;
   }
   
