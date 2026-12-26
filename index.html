@@ -3631,62 +3631,80 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     return db.collection(path);
   }
 
-  async function computeBranchDaySnapshot(branch, targetDate) {
-    const prefix = branch.id === "legacy_root" ? "" : ("stores/" + branch.id + "/");
-    let omzet = 0, laba = 0, txCount = 0, modalAwal = 0, laciFlow = 0;
+ async function computeBranchDaySnapshot(branch, targetDate) {
+    const activeSid = (window.WebPOSTenant && window.WebPOSTenant.getActiveStoreId) ? (window.WebPOSTenant.getActiveStoreId() || "legacy_root") : "legacy_root";
+    if (branch.id === activeSid && latestDashboardKasForTarget && latestDashboardKasForTarget.kas) {
+      const k = latestDashboardKasForTarget.kas;
+      return {
+        ...branch,
+        omzet: KasCore.normalizeNumber(k.totalPenjualan),
+        laba: KasCore.normalizeNumber(k.totalLaba),
+        txCount: KasCore.normalizeNumber(k.totalTransaksi),
+        modalAwal: KasCore.normalizeNumber(k.modalAwal),
+        kasLaci: KasCore.normalizeNumber(k.totalLaci),
+        error: false
+      };
+    }
 
+    const prefix = branch.id === "legacy_root" ? "" : ("stores/" + branch.id + "/");
     try {
       const [txSnap, modSnap] = await Promise.all([
         getRawCol(prefix + "transactions").where("date", "==", targetDate).get(),
         getRawCol(prefix + "modal").where("date", "==", targetDate).get()
       ]);
 
+      let modalFromCol = 0;
       modSnap.forEach(doc => {
         const m = doc.data() || {};
-        modalAwal += KasCore.normalizeNumber(m.amount ?? m.modal ?? 0);
+        modalFromCol += KasCore.normalizeNumber(m.amount ?? m.modal ?? 0);
       });
 
+      const txList = [];
+      let modalFromTx = 0;
       txSnap.forEach(doc => {
-        const tx = doc.data() || {};
-        if (typeof KasCore.isValidTransaction === "function" && !KasCore.isValidTransaction(tx)) return;
-        const cat = (typeof KasCore.getCategory === "function") ? KasCore.getCategory(tx) : String(tx.category || tx.type || "jual").toLowerCase();
-        const cIn = KasCore.normalizeNumber(tx.cash_in ?? tx.cashIn ?? 0);
-        const cOut = KasCore.normalizeNumber(tx.cash_out ?? tx.cashOut ?? 0);
-        const total = KasCore.normalizeNumber(tx.total ?? tx.grandTotal ?? tx.amount ?? tx.nominal ?? 0);
-        const profit = KasCore.normalizeNumber(tx.profit ?? tx.laba ?? tx.netProfit ?? 0);
-
-        if (cat === "jual" || cat === "sale" || cat === "penjualan") {
-          omzet += total;
-          laba += profit;
-          txCount++;
-          laciFlow += cIn;
-        } else if (cat === "kas_masuk" || cat === "topup" || cat === "top_up") {
-          laciFlow += (cIn > 0 ? cIn : total);
-          laba += KasCore.normalizeNumber(tx.admin ?? tx.biayaAdmin ?? tx.profit ?? 0);
-          txCount++;
-        } else if (cat === "kas_keluar" || cat === "expense" || cat === "tarik" || cat === "tarik_tunai") {
-          laciFlow -= (cOut > 0 ? cOut : total);
-          laba += KasCore.normalizeNumber(tx.admin ?? tx.biayaAdmin ?? tx.profit ?? 0);
-          txCount++;
-        } else {
-          laciFlow += (cIn - cOut);
+        const tx = { id: doc.id, ...(doc.data() || {}) };
+        const cat = (typeof KasCore.getCategory === "function") ? KasCore.getCategory(tx) : "";
+        if (cat === "modal") {
+          if (modalFromCol <= 0) modalFromTx += KasCore.normalizeNumber(tx.nominal ?? tx.total ?? tx.amount ?? tx.cash_in ?? 0);
+          return;
         }
+        txList.push(tx);
       });
+
+      const modalAwal = modalFromCol > 0 ? modalFromCol : modalFromTx;
+      const summary = KasCore.createSummary(txList);
+      const kasFisik = KasCore.calculateKasFisikLaciFromSummary(modalAwal, summary);
+      const cfg = KasCore.config || {};
+      let totalLaci = KasCore.normalizeNumber(kasFisik && kasFisik.totalKasFisikDiLaci);
+
+      let topupAdminTunai = 0, pembelianTunai = 0, pelunasanMasuk = 0;
+      txList.forEach(tx => {
+        if (!KasCore.isValidTransaction(tx)) return;
+        const cat = KasCore.getCategory(tx);
+        const met = KasCore.getPaymentMethod(tx);
+        const mut = (tx.cash_in != null || tx.cash_out != null) ? tx : KasCore.mapTransactionMutation(tx);
+        if (cat === "top_up" && met === "tunai") topupAdminTunai += KasCore.getAdmin(tx);
+        else if (cat === "pembelian" && met === "tunai") pembelianTunai += KasCore.normalizeNumber(mut.cash_out);
+        else if (cat === "bayar_hutang" || cat === "pengembalian_pinjaman") pelunasanMasuk += KasCore.normalizeNumber(mut.cash_in);
+      });
+
+      if (cfg.adminTopupMasukLaci === false) totalLaci -= topupAdminTunai;
+      if (cfg.pembelianKurangiLaci === false) totalLaci += pembelianTunai;
+      if (cfg.pelunasanMasukLaci === false) totalLaci -= pelunasanMasuk;
+
+      return {
+        ...branch,
+        omzet: KasCore.normalizeNumber(summary.totalSales),
+        laba: KasCore.normalizeNumber(summary.totalProfit),
+        txCount: KasCore.normalizeNumber(summary.transactionCount),
+        modalAwal,
+        kasLaci: totalLaci,
+        error: false
+      };
     } catch (e) {
-      return { ...branch, omzet: 0, laba: 0, txCount: 0, kasLaci: 0, error: true };
+      return { ...branch, omzet: 0, laba: 0, txCount: 0, modalAwal: 0, kasLaci: 0, error: true };
     }
-
-    return {
-      ...branch,
-      omzet,
-      laba,
-      txCount,
-      modalAwal,
-      kasLaci: modalAwal + laciFlow,
-      error: false
-    };
   }
-
   window.copyBranchStoreId = function(storeId) {
     const val = String(storeId || "").trim();
     if (!val) return;
