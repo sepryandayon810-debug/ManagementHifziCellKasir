@@ -1235,6 +1235,34 @@
     }
   }
 
+  function showQrConfirm(message, onConfirm) {
+    var old = document.getElementById("wposQrConfirmOverlay");
+    if (old) old.remove();
+    var ov = document.createElement("div");
+    ov.id = "wposQrConfirmOverlay";
+    ov.style.cssText = "position:fixed;inset:0;z-index:10090;background:rgba(15,23,42,0.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;";
+    ov.innerHTML =
+      '<div role="dialog" aria-modal="true" style="width:100%;max-width:360px;background:var(--bg-card,var(--bg-surface,#ffffff));color:var(--text-primary,var(--text-main,#0f172a));border:1px solid var(--border-color,var(--border,#e2e8f0));border-radius:20px;padding:22px 20px;box-shadow:0 24px 55px rgba(15,23,42,0.36);text-align:center;">' +
+        '<div style="width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#f87171,#dc2626);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:0 6px 16px rgba(220,38,38,0.34);"><i class="fas fa-trash-alt"></i></div>' +
+        '<div style="font-size:1.02rem;font-weight:800;margin-bottom:6px;">Konfirmasi Hapus</div>' +
+        '<div style="font-size:0.84rem;color:var(--text-muted,#64748b);line-height:1.45;margin-bottom:18px;">' + escHtml(message) + '</div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button type="button" id="wposQrConfirmCancel" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--border-color,var(--border,#cbd5e1));background:transparent;color:inherit;font-weight:700;font-size:0.84rem;cursor:pointer;">Batal</button>' +
+          '<button type="button" id="wposQrConfirmOk" style="flex:1;padding:10px 12px;border-radius:12px;border:none;background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-weight:800;font-size:0.84rem;cursor:pointer;box-shadow:0 6px 14px rgba(220,38,38,0.32);">Ya, Hapus</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    var closeConfirm = function () { if (ov && ov.parentNode) ov.parentNode.removeChild(ov); };
+    ov.addEventListener("click", function (e) { if (e.target === ov) closeConfirm(); });
+    var btnCancel = document.getElementById("wposQrConfirmCancel");
+    var btnOk = document.getElementById("wposQrConfirmOk");
+    if (btnCancel) btnCancel.addEventListener("click", closeConfirm);
+    if (btnOk) btnOk.addEventListener("click", function () {
+      closeConfirm();
+      if (typeof onConfirm === "function") onConfirm();
+    });
+  }
+
   async function deleteOrder(orderId) {
     var runDelete = async function () {
       try {
@@ -1244,12 +1272,9 @@
         notify("Gagal menghapus pesanan", "error");
       }
     };
-    if (typeof window.showCustomConfirm === "function") {
-      window.showCustomConfirm("Hapus pesanan QR ini dari daftar?", runDelete);
-    } else {
-      runDelete();
-    }
+    showQrConfirm("Hapus pesanan QR ini dari daftar? Stok barang yang dipesan akan otomatis dikembalikan.", runDelete);
   }
+  
 
   function loadOrderIntoKasir(orderId) {
     var order = state.orders.find(function (o) { return o.id === orderId; });
