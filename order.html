@@ -1212,11 +1212,104 @@
       var s = String(url || "").trim();
       if (!s) return "";
       if (/^https?:\/\//i.test(s)) return s;
-      if (/^\.\/[a-zA-Z0-9._\-\/]+$/.test(s)) return s;
+      if (/^\.?\/[a-zA-Z0-9._\-\/]+$/.test(s)) return s;
       if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+\/=]+$/i.test(s)) return s;
       return "";
     }
 
+    function buildOperatorBadgeSvg(label, bgFrom, bgTo, textColor, fontSize, isVoucher, uid) {
+      if (isVoucher) {
+        return '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none">' +
+          '<defs><linearGradient id="' + uid + '" x1="4" y1="8" x2="40" y2="36" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="' + bgFrom + '"/><stop offset="100%" stop-color="' + bgTo + '"/></linearGradient></defs>' +
+          '<path d="M6 11C6 8.8 7.8 7 10 7H34C36.2 7 38 8.8 38 11V17.5C35.8 17.5 34 19.3 34 21.5C34 23.7 35.8 25.5 38 25.5V33C38 35.2 36.2 37 34 37H10C7.8 37 6 35.2 6 33V25.5C8.2 25.5 10 23.7 10 21.5C10 19.3 8.2 17.5 6 17.5V11Z" fill="url(#' + uid + ')" stroke="#FFFFFF" stroke-width="1.4"/>' +
+          '<line x1="12" y1="13" x2="32" y2="13" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>' +
+          '<text x="22" y="26.5" text-anchor="middle" fill="' + textColor + '" font-size="' + fontSize + '" font-weight="800" font-family="system-ui,-apple-system,sans-serif">' + label + '</text>' +
+          '<text x="22" y="33.2" text-anchor="middle" fill="' + textColor + '" fill-opacity="0.85" font-size="6" font-weight="700" font-family="system-ui,-apple-system,sans-serif" letter-spacing="0.8">VOUCHER</text></svg>';
+      }
+      return '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none">' +
+        '<defs><linearGradient id="' + uid + '" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="' + bgFrom + '"/><stop offset="100%" stop-color="' + bgTo + '"/></linearGradient></defs>' +
+        '<rect x="4" y="4" width="36" height="36" rx="11" fill="url(#' + uid + ')" stroke="#FFFFFF" stroke-width="1.4"/>' +
+        '<path d="M13 13.5C15.8 11.2 18.8 10 22 10C25.2 10 28.2 11.2 31 13.5" stroke="' + textColor + '" stroke-opacity="0.45" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<path d="M16.5 16.5C18.2 15.1 20 14.4 22 14.4C24 14.4 25.8 15.1 27.5 16.5" stroke="' + textColor + '" stroke-opacity="0.65" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<text x="22" y="30" text-anchor="middle" fill="' + textColor + '" font-size="' + fontSize + '" font-weight="900" font-family="system-ui,-apple-system,sans-serif">' + label + '</text></svg>';
+    }
+
+    function detectOrderPresetKey(name) {
+      var n = String(name || "").toLowerCase();
+      var isV = n.indexOf("voucher") !== -1 || n.indexOf("vcr") !== -1;
+      if (n.indexOf("telkomsel") !== -1 || n.indexOf("telko") !== -1 || n.indexOf("tsel") !== -1 || n.indexOf("simpati") !== -1 || /\b(kartu as|pulsa as|voucher as)\b/.test(n)) return isV ? "tsel_voucher" : "tsel_pulsa";
+      if (n.indexOf("axis") !== -1) return isV ? "axis_voucher" : "axis_pulsa";
+      if (/\bxl\b/.test(n)) return isV ? "xl_voucher" : "xl_pulsa";
+      if (n.indexOf("im3") !== -1 || n.indexOf("indosat") !== -1) return isV ? "im3_voucher" : "im3_pulsa";
+      if (n.indexOf("by.u") !== -1 || n.indexOf("byu") !== -1) return "byu_pulsa";
+      if (n.indexOf("smart") !== -1) return "sf_pulsa";
+      if (/\b(tri|three|3)\b/.test(n)) return isV ? "tri_voucher" : "tri_pulsa";
+      if (isV) return "voucher_umum";
+      if (n.indexOf("token") !== -1 || n.indexOf("pln") !== -1 || n.indexOf("listrik") !== -1) return "token_pln";
+      if (n.indexOf("perdana") !== -1 || n.indexOf("sim") !== -1 || n.indexOf("kartu") !== -1) return "perdana";
+      if (n.indexOf("aksesoris") !== -1 || n.indexOf("acces") !== -1 || n.indexOf("charger") !== -1 || n.indexOf("kabel") !== -1) return "aksesoris";
+      if (n.indexOf("game") !== -1) return "games";
+      if (n.indexOf("gas") !== -1 || n.indexOf("lpg") !== -1) return "gas_lpg";
+      if (n.indexOf("kain") !== -1 || n.indexOf("batik") !== -1 || n.indexOf("sarung") !== -1 || n.indexOf("baju") !== -1) return "kain";
+      if (n.indexOf("parfum") !== -1 || n.indexOf("wangi") !== -1) return "parfum";
+      if (n.indexOf("minum") !== -1 || n.indexOf("kopi") !== -1 || n.indexOf("teh") !== -1 || n.indexOf("es ") !== -1) return "minuman";
+      if (n.indexOf("sembako") !== -1 || n.indexOf("beras") !== -1 || n.indexOf("mie") !== -1 || n.indexOf("snack") !== -1 || n.indexOf("makan") !== -1) return "sembako";
+      return "";
+    }
+
+    function getOrderCategoryVisual(cat, prodName, uidPrefix) {
+      var key = (cat && cat.iconPreset) ? String(cat.iconPreset).trim() : detectOrderPresetKey((cat && cat.name) || "");
+      if (!key && prodName) key = detectOrderPresetKey(prodName);
+      var p = uidPrefix || "o_";
+      switch (key) {
+        case "tsel_pulsa": return { bg: "linear-gradient(145deg,#fff1f2,#fecdd3)", emoji: "🔴", html: buildOperatorBadgeSvg("TSEL", "#ef4444", "#b91c1c", "#FFFFFF", 10.5, false, p + "tp") };
+        case "tsel_voucher": return { bg: "linear-gradient(145deg,#fff1f2,#fecdd3)", emoji: "🎟️", html: buildOperatorBadgeSvg("TSEL", "#ef4444", "#b91c1c", "#FFFFFF", 10.5, true, p + "tv") };
+        case "axis_pulsa": return { bg: "linear-gradient(145deg,#faf5ff,#e9d5ff)", emoji: "🟣", html: buildOperatorBadgeSvg("AXIS", "#a855f7", "#6b21a8", "#FFFFFF", 10.5, false, p + "ap") };
+        case "axis_voucher": return { bg: "linear-gradient(145deg,#faf5ff,#e9d5ff)", emoji: "🎟️", html: buildOperatorBadgeSvg("AXIS", "#a855f7", "#6b21a8", "#FFFFFF", 10.5, true, p + "av") };
+        case "xl_pulsa": return { bg: "linear-gradient(145deg,#eff6ff,#bfdbfe)", emoji: "🔵", html: buildOperatorBadgeSvg("XL", "#3b82f6", "#1e3a8a", "#FFFFFF", 14, false, p + "xp") };
+        case "xl_voucher": return { bg: "linear-gradient(145deg,#eff6ff,#bfdbfe)", emoji: "🎟️", html: buildOperatorBadgeSvg("XL", "#3b82f6", "#1e3a8a", "#FFFFFF", 14, true, p + "xv") };
+        case "im3_pulsa": return { bg: "linear-gradient(145deg,#fefce8,#fef08a)", emoji: "🟡", html: buildOperatorBadgeSvg("IM3", "#facc15", "#ea580c", "#1f2937", 12.5, false, p + "ip") };
+        case "im3_voucher": return { bg: "linear-gradient(145deg,#fefce8,#fef08a)", emoji: "🎟️", html: buildOperatorBadgeSvg("IM3", "#facc15", "#ea580c", "#1f2937", 12.5, true, p + "iv") };
+        case "byu_pulsa": return { bg: "linear-gradient(145deg,#f0f9ff,#bae6fd)", emoji: "🩵", html: buildOperatorBadgeSvg("by.U", "#38bdf8", "#0369a1", "#FFFFFF", 11.5, false, p + "by") };
+        case "sf_pulsa": return { bg: "linear-gradient(145deg,#fff1f2,#fecdd3)", emoji: "🩷", html: buildOperatorBadgeSvg("SF", "#fb7185", "#be123c", "#FFFFFF", 13.5, false, p + "sf") };
+        case "tri_pulsa": return { bg: "linear-gradient(145deg,#fdf2f8,#fbcfe8)", emoji: "3️⃣", html: buildOperatorBadgeSvg("3", "#3f3f46", "#18181b", "#f472b6", 17, false, p + "3p") };
+        case "tri_voucher": return { bg: "linear-gradient(145deg,#fdf2f8,#fbcfe8)", emoji: "🎟️", html: buildOperatorBadgeSvg("3", "#3f3f46", "#18181b", "#f472b6", 15, true, p + "3v") };
+        case "voucher_umum": return { bg: "linear-gradient(145deg,#fff7ed,#fed7aa)", emoji: "🎟️", html: buildOperatorBadgeSvg("VCR", "#fb923c", "#ea580c", "#FFFFFF", 11, true, p + "vu") };
+        case "token_pln": return { bg: "linear-gradient(145deg,#fefce8,#fde68a)", emoji: "⚡", html: '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none"><defs><linearGradient id="' + p + 'pln" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><rect x="4" y="4" width="36" height="36" rx="11" fill="url(#' + p + 'pln)" stroke="#FFF" stroke-width="1.4"/><path d="M24.5 9L13 24H21.2L19.5 35L31 20H22.8L24.5 9Z" fill="#facc15" stroke="#FFF" stroke-width="1.2" stroke-linejoin="round"/></svg>' };
+        case "perdana": return { bg: "linear-gradient(145deg,#fff7ed,#fed7aa)", emoji: "📱", html: '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none"><defs><linearGradient id="' + p + 'sim" x1="9" y1="5" x2="35" y2="39" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fb923c"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs><path d="M12 6H26L34 14V34C34 36.2 32.2 38 30 38H12C9.8 38 8 36.2 8 34V10C8 7.8 9.8 6 12 6Z" fill="url(#' + p + 'sim)" stroke="#FFF" stroke-width="1.4"/><rect x="14" y="19" width="14" height="12" rx="2.5" fill="#fde047" stroke="#FFF" stroke-width="1.3"/><path d="M14 25H28M21 19V31" stroke="#b45309" stroke-width="1.2"/></svg>' };
+        case "aksesoris": return { bg: "linear-gradient(145deg,#f0fdfa,#99f6e4)", emoji: "🎧", html: '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none"><defs><linearGradient id="' + p + 'acc" x1="6" y1="6" x2="38" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2dd4bf"/><stop offset="100%" stop-color="#0f766e"/></linearGradient></defs><path d="M10 24V21C10 14.4 15.4 9 22 9C28.6 9 34 14.4 34 21V24" stroke="url(#' + p + 'acc)" stroke-width="4" stroke-linecap="round"/><rect x="7" y="22" width="7.5" height="13" rx="3.75" fill="url(#' + p + 'acc)" stroke="#FFF" stroke-width="1.2"/><rect x="29.5" y="22" width="7.5" height="13" rx="3.75" fill="url(#' + p + 'acc)" stroke="#FFF" stroke-width="1.2"/></svg>' };
+        case "games": return { bg: "linear-gradient(145deg,#eef2ff,#c7d2fe)", emoji: "🎮", html: '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none"><defs><linearGradient id="' + p + 'gm" x1="5" y1="12" x2="39" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#818cf8"/><stop offset="100%" stop-color="#4338ca"/></linearGradient></defs><path d="M13 14H31C35.5 14 38.5 18 37.8 23L36.5 30.5C36 33 33.4 34.4 31.2 33L27.5 30.5H16.5L12.8 33C10.6 34.4 8 33 7.5 30.5L6.2 23C5.5 18 8.5 14 13 14Z" fill="url(#' + p + 'gm)" stroke="#FFF" stroke-width="1.4"/><path d="M14.5 19.5V25.5M11.5 22.5H17.5" stroke="#FFF" stroke-width="2.4" stroke-linecap="round"/><circle cx="28.5" cy="21" r="1.8" fill="#fde047"/><circle cx="31.5" cy="24" r="1.8" fill="#34d399"/></svg>' };
+        case "gas_lpg": return { bg: "linear-gradient(145deg,#f0fdf4,#bbf7d0)", emoji: "🟢", html: '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none"><defs><linearGradient id="' + p + 'gas" x1="10" y1="12" x2="34" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs><path d="M17 11V8C17 6.9 17.9 6 19 6H25C26.1 6 27 6.9 27 8V11" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/><rect x="20" y="9" width="4" height="4" rx="1" fill="#dc2626"/><rect x="11" y="13" width="22" height="24" rx="8.5" fill="url(#' + p + 'gas)" stroke="#FFF" stroke-width="1.4"/><path d="M22 19C22 19 26 22.5 26 25.5C26 27.7 24.2 29.5 22 29.5C19.8 29.5 18 27.7 18 25.5C18 22.5 22 19 22 19Z" fill="#fde047"/></svg>' };
+        case "kain": return { bg: "linear-gradient(145deg,#faf5ff,#e9d5ff)", emoji: "🧣", html: '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none"><defs><linearGradient id="' + p + 'kn" x1="8" y1="8" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#7e22ce"/></linearGradient></defs><rect x="8" y="8" width="28" height="28" rx="7" fill="url(#' + p + 'kn)" stroke="#FFF" stroke-width="1.4"/><path d="M14 14L22 22L30 14M14 22L22 30L30 22" stroke="#f5d0fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
+        case "parfum": return { bg: "linear-gradient(145deg,#fdf2f8,#fbcfe8)", emoji: "🌸", html: '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none"><defs><linearGradient id="' + p + 'pf" x1="11" y1="15" x2="33" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#be185d"/></linearGradient></defs><rect x="17.5" y="7" width="9" height="5" rx="2" fill="#f59e0b"/><rect x="11" y="15.5" width="22" height="22" rx="6.5" fill="url(#' + p + 'pf)" stroke="#FFF" stroke-width="1.4"/><rect x="16" y="21.5" width="12" height="10" rx="2.5" fill="#FFF" fill-opacity="0.9"/></svg>' };
+        case "minuman": return { bg: "linear-gradient(145deg,#f0f9ff,#bae6fd)", emoji: "🥤", html: '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none"><defs><linearGradient id="' + p + 'dr" x1="10" y1="12" x2="34" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><path d="M25 6L22 14" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/><path d="M13 14H31L28.5 36C28.3 37.2 27.3 38 26 38H18C16.7 38 15.7 37.2 15.5 36L13 14Z" fill="url(#' + p + 'dr)" stroke="#FFF" stroke-width="1.4"/><rect x="11" y="12" width="22" height="4" rx="2" fill="#0369a1"/></svg>' };
+        case "sembako": return { bg: "linear-gradient(145deg,#fefce8,#fde68a)", emoji: "🛒", html: '<svg class="ord-3d-svg" viewBox="0 0 44 44" width="60" height="60" fill="none"><defs><linearGradient id="' + p + 'sm" x1="8" y1="12" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs><path d="M15 15V12C15 8.7 17.7 6 21 6H23C26.3 6 29 8.7 29 12V15" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/><rect x="8" y="14" width="28" height="24" rx="6" fill="url(#' + p + 'sm)" stroke="#FFF" stroke-width="1.4"/><path d="M16 22H28M16 28H24" stroke="#FFF" stroke-width="2.2" stroke-linecap="round"/></svg>' };
+        default: return null;
+      }
+    }
+
+    function applyStoreHeroLogo(data) {
+      var box = document.getElementById("heroEmblem");
+      if (!box) return;
+      var logo = safeImageUrl(data && (data.storeLogo || data.logoDataUrl));
+      if (!logo) return;
+      var shape = String((data && data.logoShape) || "rounded").toLowerCase();
+      box.style.overflow = "hidden";
+      if (shape === "circle") {
+        box.style.borderRadius = "50%";
+        box.style.padding = "0";
+      } else if (shape === "clean") {
+        box.style.borderRadius = "16px";
+        box.style.padding = "4px";
+        box.style.background = "rgba(255,255,255,0.92)";
+      } else {
+        box.style.borderRadius = "20px";
+        box.style.padding = "0";
+      }
+      var fit = shape === "clean" ? "contain" : "cover";
+      box.innerHTML = '<img src="' + escHtml(logo) + '" alt="Logo Toko" style="width:100%;height:100%;object-fit:' + fit + ';display:block;">';
+    }
+    
     function formatRp(num) {
       var n = Math.round(Number(num) || 0);
       return "Rp " + n.toLocaleString("id-ID");
@@ -1348,11 +1441,19 @@
       var html = '<button type="button" class="cat-chip' + (state.activeCategory === "all" ? " active" : "") + '" data-cat="all">Semua</button>';
       state.categories.forEach(function (c) {
         var active = state.activeCategory === c.id ? " active" : "";
-        html += '<button type="button" class="cat-chip' + active + '" data-cat="' + escHtml(c.id) + '">' + escHtml(c.name) + '</button>';
+        var cImg = safeImageUrl(c.imageUrl);
+        var prefix = "";
+        if (cImg) {
+          prefix = '<img src="' + escHtml(cImg) + '" alt="" style="width:17px;height:17px;object-fit:contain;border-radius:4px;vertical-align:middle;margin-right:5px;">';
+        } else {
+          var vis = getOrderCategoryVisual(c, "", "chip_");
+          if (vis && vis.emoji) prefix = vis.emoji + " ";
+        }
+        html += '<button type="button" class="cat-chip' + active + '" data-cat="' + escHtml(c.id) + '">' + prefix + escHtml(c.name) + '</button>';
       });
       wrap.innerHTML = html;
     }
-
+    
     function renderProducts() {
       var grid = document.getElementById("productGrid");
       var countLbl = document.getElementById("menuCountLabel");
@@ -1388,15 +1489,25 @@
       var biz = String((state.catalog && state.catalog.businessType) || "konter").toLowerCase();
       var phSvg = getPlaceholderSvg(biz);
 
-      grid.innerHTML = filtered.map(function (p) {
+      grid.innerHTML = filtered.map(function (p, idx) {
         var qty = Number(state.cart[p.id]) || 0;
         var maxQty = getMaxOrderQty(p);
         var soldOut = p.available === false || maxQty <= 0;
+        var catObj = state.categories.find(function (c) { return c.id === p.categoryId; }) || { name: p.categoryName || "" };
         var imgUrl = safeImageUrl(p.image);
-        var mediaHtml = imgUrl
-          ? '<img src="' + escHtml(imgUrl) + '" alt="' + escHtml(p.name) + '" loading="lazy">'
-          : '<div class="prod-placeholder">' + phSvg + '</div>';
-
+        var catImgUrl = safeImageUrl(catObj && catObj.imageUrl);
+        var catVis = getOrderCategoryVisual(catObj, p.name, "op" + idx + "_");
+        var mediaHtml = "";
+        if (imgUrl) {
+          mediaHtml = '<img src="' + escHtml(imgUrl) + '" alt="' + escHtml(p.name) + '" loading="lazy">';
+        } else if (catImgUrl) {
+          mediaHtml = '<div class="prod-placeholder" style="background:var(--surface);padding:14px;"><img src="' + escHtml(catImgUrl) + '" alt="' + escHtml(p.name) + '" loading="lazy" style="width:100%;height:100%;object-fit:contain;"></div>';
+        } else if (catVis) {
+          mediaHtml = '<div class="prod-placeholder" style="background:' + catVis.bg + ';">' + catVis.html + '</div>';
+        } else {
+          mediaHtml = '<div class="prod-placeholder">' + phSvg + '</div>';
+        }
+        
         var stockHtml = "";
         if (!soldOut && p.isUnlimited !== true && typeof p.stock === "number") {
           var isLow = p.stock <= 5;
@@ -1766,9 +1877,10 @@
           var tableBadgeEl = document.getElementById("tableBadge");
           var tableInputEl = document.getElementById("custTable");
 
-          var sName = String(data.storeName || "Menu Digital");
+         var sName = String(data.storeName || "Menu Digital");
           document.title = "Menu " + sName;
           if (storeTitleEl) storeTitleEl.textContent = sName;
+          applyStoreHeroLogo(data);
           if (storeMetaEl) {
             var metaParts = [];
             if (data.address) metaParts.push(data.address);
@@ -1792,6 +1904,7 @@
           if (loadingEl) loadingEl.style.display = "none";
           if (mainEl) mainEl.style.display = "block";
         } else {
+          applyStoreHeroLogo(data);
           reconcileCartWithStock(true);
         }
 
