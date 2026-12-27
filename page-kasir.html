@@ -5657,13 +5657,27 @@ function renderProducts() {
    const safeId = Utils.escapeHtml(String(p.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
     const safeName = Utils.escapeHtml(p.name || '');
     const safeCode = Utils.escapeHtml(p.code || '');
-    const safeImg = /^https?:\/\//i.test(String(imageUrl || '')) ? Utils.escapeHtml(imageUrl) : '';
+    const isValidImg = (u) => /^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,|\.?\/)/i.test(String(u || '').trim());
+    const catObj = Array.isArray(categories) ? categories.find(c => c.id === p.categoryId) : null;
+    const safeImg = isValidImg(imageUrl) ? Utils.escapeHtml(String(imageUrl).trim()) : '';
+    const safeCatImg = (!safeImg && catObj && isValidImg(catObj.imageUrl)) ? Utils.escapeHtml(String(catObj.imageUrl).trim()) : '';
+    let cardImgHtml = '';
+    let cardImgStyle = '';
+    if (safeImg) {
+      cardImgHtml = `<img src="${safeImg}" alt="${safeName}" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='block';">${getProduct3DBoxSvg(p, 'display:none;')}`;
+    } else if (safeCatImg) {
+      cardImgHtml = `<img src="${safeCatImg}" alt="${safeName}" style="object-fit:contain;padding:8px;" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='block';">${getProduct3DBoxSvg(p, 'display:none;')}`;
+    } else if (catObj && typeof getAutoCategoryVisual === 'function') {
+      const catVis = getAutoCategoryVisual(catObj, '#059669');
+      cardImgStyle = catVis && catVis.bg && catVis.bg !== 'transparent' ? `background:${catVis.bg};` : '';
+      cardImgHtml = (catVis && catVis.html) ? `<div style="width:42px;height:42px;display:flex;align-items:center;justify-content:center;">${catVis.html}</div>` : getProduct3DBoxSvg(p);
+    } else {
+      cardImgHtml = getProduct3DBoxSvg(p);
+    }
     return `
   <div class="product-card" onclick="addToCart('${safeId}')" style="${p.stock <= 0 && !isUnlimited ? 'opacity:0.65;pointer-events:none;' : ''}">
-        <div class="product-card-image">
-          ${safeImg
-            ? `<img src="${safeImg}" alt="${safeName}" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='block';">${getProduct3DBoxSvg(p, 'display:none;')}`
-            : getProduct3DBoxSvg(p)}
+        <div class="product-card-image" style="${cardImgStyle}">
+          ${cardImgHtml}
           <span class="product-stock-badge ${stockClass}">${Utils.escapeHtml(stockText)}</span>
         </div>
         <div class="product-card-info">
