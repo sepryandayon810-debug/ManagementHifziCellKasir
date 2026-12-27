@@ -1121,7 +1121,7 @@
         var d = doc.data() || {};
         var name = String(d.name || "").trim();
         if (!name) return;
-        var catImg = sanitizeCatalogImage(d.imageUrl || d.image || "", 35000);
+        var catImg = sanitizeCatalogImage(d.imageUrl || d.image || "", 90000);
         var preset = String(d.iconPreset || "").trim();
         catMap[doc.id] = name;
         categories.push({ id: doc.id, name: name, imageUrl: catImg, iconPreset: preset });
@@ -1140,8 +1140,8 @@
         var effectiveStock = isUnlimited ? 9999 : Math.max(0, realStock - reserved);
         var rawImg = d.imageUrl || d.image || d.photoUrl || d.photo || d.foto || d.gambar || d.thumbnail || "";
         if (rawImg && typeof rawImg === "object") rawImg = rawImg.url || rawImg.downloadURL || rawImg.src || "";
-        var cleanImg = sanitizeCatalogImage(rawImg, 35000);
-
+        var cleanImg = sanitizeCatalogImage(rawImg, 50000);
+        
         rawProducts.push({
           id: doc.id,
           name: name.slice(0, 80),
@@ -1697,17 +1697,47 @@
     }
   }
 
+  function checkAndAutoUpgradeCatalog() {
+    if (!state.catalogMeta || state.catalogMeta.enabled === false) return;
+    var cats = Array.isArray(state.catalogMeta.categories) ? state.catalogMeta.categories : [];
+    var missingLogoField = typeof state.catalogMeta.storeLogo === "undefined";
+    var missingCatImgField = cats.length > 0 && typeof cats[0].imageUrl === "undefined";
+    if (missingLogoField || missingCatImgField) {
+      scheduleAutoCatalogSync();
+    }
+  }
+
   function startProductStockAutoSync() {
     if (!window.db || state.unsubProducts) return;
-    if (!state.isKasirPage && !state.isProdukPage) return;
+    if (!state.isKasirPage && !state.isProdukPage && !state.isSettingPage) return;
     try {
-      state.unsubProducts = window.db.collection("products").onSnapshot(function () {
-        if (!state.initialProductsLoaded) {
-          state.initialProductsLoaded = true;
-          return;
-        }
-        scheduleAutoCatalogSync();
-      }, function () {});
+      if (state.isKasirPage || state.isProdukPage) {
+        state.unsubProducts = window.db.collection("products").onSnapshot(function () {
+          if (!state.initialProductsLoaded) {
+            state.initialProductsLoaded = true;
+            return;
+          }
+          scheduleAutoCatalogSync();
+        }, function () {});
+      }
+      if (state.isProdukPage && !state.unsubCategories) {
+        state.unsubCategories = window.db.collection("categories").onSnapshot(function () {
+          if (!state.initialCategoriesLoaded) {
+            state.initialCategoriesLoaded = true;
+            return;
+          }
+          scheduleAutoCatalogSync();
+        }, function () {});
+      }
+      if (state.isSettingPage && !state.unsubStoreSettings) {
+        state.unsubStoreSettings = window.db.collection("settings").doc("store").onSnapshot(function () {
+          if (!state.initialSettingsLoaded) {
+            state.initialSettingsLoaded = true;
+            return;
+          }
+          scheduleAutoCatalogSync();
+        }, function () {});
+      }
     } catch (e) {}
   }
 
@@ -1718,6 +1748,7 @@
         if (!user) return;
         loadCatalogMeta().then(function () {
           if (state.isSettingPage) refreshSettingCard();
+          checkAndAutoUpgradeCatalog();
         });
         startOrderListener();
         startProductStockAutoSync();
@@ -1727,6 +1758,7 @@
     if (window.db && !window.auth) {
       loadCatalogMeta().then(function () {
         if (state.isSettingPage) refreshSettingCard();
+        checkAndAutoUpgradeCatalog();
       });
       startOrderListener();
       startProductStockAutoSync();
