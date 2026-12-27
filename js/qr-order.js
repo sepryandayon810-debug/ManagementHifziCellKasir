@@ -388,6 +388,17 @@
     if (cfg.vibrate && navigator.vibrate) {
       try { navigator.vibrate([180, 90, 220]); } catch (e) {}
     }
+
+    if (window.AndroidNotify && typeof window.AndroidNotify.playAlertSound === "function") {
+      try {
+        syncAndroidSoundConfig(cfg);
+        var cName = (order && order.customerName) ? String(order.customerName) : "";
+        var tNo = (order && order.tableNo) ? String(order.tableNo) : "";
+        window.AndroidNotify.playAlertSound(cName, tNo, Boolean(forcePlay));
+        return;
+      } catch (e) {}
+    }
+
     var vol = cfg.volume || 0.9;
     var tone = cfg.tone || "tingtong";
 
@@ -415,6 +426,9 @@
       clearInterval(state.loopTimer);
       state.loopTimer = null;
     }
+    if (window.AndroidNotify && typeof window.AndroidNotify.stopAlertSound === "function") {
+      try { window.AndroidNotify.stopAlertSound(); } catch (e) {}
+    }
     if (state.customAudioEl) {
       try { state.customAudioEl.pause(); } catch (e) {}
     }
@@ -435,11 +449,12 @@
     if (isTest) return;
 
     var repeat = cfg.repeat || "2x";
+    var stepMs = cfg.tone === "tts" ? 2800 : 1350;
     if (repeat === "2x") {
-      setTimeout(function () { playOnce(order, false); }, 1250);
+      setTimeout(function () { playOnce(order, false); }, stepMs);
     } else if (repeat === "3x") {
-      setTimeout(function () { playOnce(order, false); }, 1250);
-      setTimeout(function () { playOnce(order, false); }, 2500);
+      setTimeout(function () { playOnce(order, false); }, stepMs);
+      setTimeout(function () { playOnce(order, false); }, stepMs * 2);
     } else if (repeat === "loop") {
       state.loopTimer = setInterval(function () {
         var hasNew = state.orders.some(function (o) { return o.status === "new"; });
@@ -451,7 +466,6 @@
       }, 8000);
     }
   }
-
   // ==================== SYSTEM NOTIFICATION BAR (HP / DESKTOP / APK ANDROID) ====================
   function hasAndroidNotifBridge() {
     return typeof window !== "undefined" &&
@@ -2137,9 +2151,12 @@
       mountSettingCard();
     }
 
+    syncAndroidSoundConfig(state.soundCfg);
+    var savedAud = getCustomAudioData();
+    if (savedAud && savedAud.dataUrl) syncAndroidCustomAudio(savedAud.dataUrl);
+
     attachAuthAndListener(0);
   }
-
   window.WebPOSQrOrder = {
     openModal: openModal,
     closeModal: closeModal,
