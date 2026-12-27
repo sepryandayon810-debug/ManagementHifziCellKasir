@@ -1,5 +1,5 @@
 // Service Worker WebPOS — Cache halaman & aset agar pindah menu cepat & tetap jalan saat offline
-const CACHE_NAME = 'webpos-hifzi-v5.11.00';
+const CACHE_NAME = 'webpos-hifzi-v5.11.01';
 
 const CORE_ASSETS = [
   './',
@@ -173,4 +173,25 @@ self.addEventListener('fetch', function(event) {
       })
     );
   }
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var targetUrl = (event.notification && event.notification.data && event.notification.data.url)
+    ? event.notification.data.url
+    : './page-kasir.html';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c.url && c.url.indexOf('page-kasir.html') !== -1 && 'focus' in c) {
+          if ('navigate' in c && targetUrl.indexOf('qr_order=') !== -1) {
+            return c.navigate(targetUrl).then(function (nc) { return nc ? nc.focus() : c.focus(); }).catch(function () { return c.focus(); });
+          }
+          return c.focus();
+        }
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
+    })
+  );
 });
