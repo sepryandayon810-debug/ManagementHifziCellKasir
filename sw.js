@@ -1,5 +1,5 @@
 // Service Worker WebPOS — Cache halaman & aset agar pindah menu cepat & tetap jalan saat offline
-const CACHE_NAME = 'webpos-hifzi-v5.11.13';
+const CACHE_NAME = 'webpos-hifzi-v5.11.14';
 
 const CORE_ASSETS = [
   './',
@@ -47,6 +47,7 @@ const CORE_ASSETS = [
   './js/sheets-sync.js',
   './js/cordova-shim.js',
   './js/qr-order.js',
+  './js/stok-opname.js',
   'https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js',
   'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js',
