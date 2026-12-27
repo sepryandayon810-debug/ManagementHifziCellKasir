@@ -6,6 +6,21 @@
   var SOUND_KEY = "webpos_qr_order_sound";
   var SOUND_CFG_KEY = "webpos_qr_sound_cfg_v2";
   var CUSTOM_AUDIO_KEY = "webpos_qr_custom_audio_v1";
+  var AUTO_PRINT_KEY = "webpos_qr_auto_print_ticket_v1";
+
+  function loadAutoPrintTicket() {
+    try {
+      var v = localStorage.getItem(AUTO_PRINT_KEY);
+      if (v === "on") return true;
+      if (v === "off") return false;
+      return Boolean(localStorage.getItem("webpos_printer_mac"));
+    } catch (e) { return false; }
+  }
+
+  function saveAutoPrintTicket(enabled) {
+    try { localStorage.setItem(AUTO_PRINT_KEY, enabled ? "on" : "off"); } catch (e) {}
+  }
+  
   var QR_CDN_URL = "https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js";
   var MAX_CUSTOM_AUDIO_BYTES = 800 * 1024;
 
@@ -123,7 +138,10 @@
     customAudioEl: null,
     autoSyncTimer: null,
     syncInFlight: false,
-    lastCatalogSig: ""
+    lastCatalogSig: "",
+    autoPrintTicket: loadAutoPrintTicket(),
+    printInFlight: false,
+    printedOrderIds: {}
   };
 
   function escHtml(str) {
@@ -731,7 +749,8 @@
       (previewItems ? '<div class="wpos-qr-fb-items">' + escHtml(previewItems) + '</div>' : '') +
       '<div class="wpos-qr-fb-actions">' +
         primaryBtnHtml +
-        '<button type="button" class="wpos-qr-actbtn" data-qr-banner-act="detail"><i class="fas fa-eye"></i> Lihat Detail</button>' +
+        '<button type="button" class="wpos-qr-actbtn success" data-qr-banner-act="process-print"><i class="fas fa-print"></i> Proses &amp; Cetak</button>' +
+        '<button type="button" class="wpos-qr-actbtn" data-qr-banner-act="detail"><i class="fas fa-eye"></i> Detail</button>' +
       '</div>';
 
     banner.onclick = function (ev) {
@@ -746,6 +765,10 @@
         loadOrderIntoKasir(state.activeBannerOrderId);
       } else if (act === "goto") {
         window.location.href = buildKasirOrderUrl(state.activeBannerOrderId);
+      } else if (act === "process-print") {
+        var targetId = state.activeBannerOrderId;
+        hideIncomingOrderBanner();
+        processAndPrintOrder(targetId);
       } else if (act === "detail") {
         hideIncomingOrderBanner();
         state.highlightOrderId = state.activeBannerOrderId;
@@ -884,14 +907,32 @@
       });
     }
 
+    var savedPrinterName = "";
+    var savedPrinterMac = "";
+    try {
+      savedPrinterName = localStorage.getItem("webpos_printer_name") || "";
+      savedPrinterMac = localStorage.getItem("webpos_printer_mac") || "";
+    } catch (e) {}
+    var printerStatusText = savedPrinterMac
+      ? ("Printer: " + (savedPrinterName || savedPrinterMac))
+      : "Printer Bluetooth belum dipilih (cetak via browser)";
+
     var filtersHtml =
       '<div class="wpos-qr-filters">' +
         '<button type="button" class="wpos-qr-fbtn' + (state.filter === "new" ? " active" : "") + '" data-qr-filter="new">Baru (' + counts.new + ')</button>' +
         '<button type="button" class="wpos-qr-fbtn' + (state.filter === "processing" ? " active" : "") + '" data-qr-filter="processing">Diproses (' + counts.processing + ')</button>' +
         '<button type="button" class="wpos-qr-fbtn' + (state.filter === "completed" ? " active" : "") + '" data-qr-filter="completed">Selesai (' + counts.completed + ')</button>' +
         '<button type="button" class="wpos-qr-fbtn' + (state.filter === "all" ? " active" : "") + '" data-qr-filter="all">Semua (' + counts.all + ')</button>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 11px;margin-bottom:10px;border-radius:11px;background:var(--bg-subtle,rgba(148,163,184,0.08));border:1px solid var(--border-color,var(--border,#e2e8f0));font-size:0.74rem;">' +
+        '<div style="min-width:0;color:var(--text-muted,#64748b);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+          '<i class="fas fa-print" style="margin-right:5px;color:' + (savedPrinterMac ? '#059669' : '#94a3b8') + ';"></i>' + escHtml(printerStatusText) +
+        '</div>' +
+        '<button type="button" class="wpos-qr-actbtn ' + (state.autoPrintTicket ? 'success' : '') + '" style="padding:5px 9px;font-size:0.72rem;" data-qr-toggle-autoprint="1">' +
+          '<i class="fas fa-print"></i> Auto-Cetak saat Proses: ' + (state.autoPrintTicket ? 'ON' : 'OFF') +
+        '</button>' +
       '</div>';
-
+    
     if (!filtered.length) {
       return filtersHtml +
         '<div style="text-align:center;padding:28px 14px;color:var(--text-muted,#64748b);border:1px dashed var(--border-color,var(--border,#cbd5e1));border-radius:14px;">' +
@@ -937,7 +978,12 @@
         }
       }
       if (st === "new") {
-        actionsHtml += '<button type="button" class="wpos-qr-actbtn" data-qr-act="process" data-oid="' + escHtml(o.id) + '"><i class="fas fa-fire"></i> Proses</button>';
+        actionsHtml += '<button type="button" class="wpos-qr-actbtn" data-qr-act="process" data-oid="' + escHtml(o.id) + '">' +
+          (state.autoPrintTicket ? '<i class="fas fa-print"></i> Proses &amp; Cetak' : '<i class="fas fa-fire"></i> Proses') +
+        '</button>';
+      }
+      if (st !== "cancelled") {
+        actionsHtml += '<button type="button" class="wpos-qr-actbtn" data-qr-act="print" data-oid="' + escHtml(o.id) + '" title="Cetak Tiket Pesanan / Dapur"><i class="fas fa-print"></i> Tiket</button>';
       }
       if (st !== "completed" && st !== "cancelled") {
         actionsHtml += '<button type="button" class="wpos-qr-actbtn success" data-qr-act="complete" data-oid="' + escHtml(o.id) + '"><i class="fas fa-check"></i> Selesai</button>';
@@ -1055,6 +1101,8 @@
             '<div style="font-weight:800;color:var(--primary,#4f46e5);white-space:nowrap;">' + escHtml(formatRp(o.total || 0)) + '</div>' +
           '</div>' +
           '<div class="wpos-qr-items">' + itemsRows + '</div>' +
+          (o.note ? '<div class="wpos-qr-note"><i class="fas fa-sticky-note"></i> <strong>Catatan:</strong> ' + escHtml(o.note) + '</div>' : '') +
+          (st !== "cancelled" ? '<div class="wpos-qr-actions"><button type="button" class="wpos-qr-actbtn" data-qr-act="print" data-oid="' + escHtml(o.id) + '"><i class="fas fa-print"></i> Cetak Tiket</button></div>' : '') +
         '</div>'
       );
     }).join("");
@@ -1498,22 +1546,304 @@
     }
   }
 
-  async function updateOrderStatus(orderId, nextStatus) {
-    if (!window.db || !orderId) return;
+  // ==================== CETAK TIKET PESANAN QR (KASIR / DAPUR 58mm ESC/POS) ====================
+  function ensureBluetoothSerialBridge() {
+    if (window.bluetoothSerial && typeof window.bluetoothSerial.connect === "function") {
+      return Promise.resolve(window.bluetoothSerial);
+    }
+    if (!window.AndroidBT) {
+      return Promise.resolve(null);
+    }
+    if (document.querySelector('script[src*="cordova-shim.js"]')) {
+      return new Promise(function (resolve) {
+        setTimeout(function () { resolve(window.bluetoothSerial || null); }, 180);
+      });
+    }
+    return new Promise(function (resolve) {
+      var s = document.createElement("script");
+      s.src = "js/cordova-shim.js";
+      s.onload = function () { resolve(window.bluetoothSerial || null); };
+      s.onerror = function () { resolve(window.bluetoothSerial || null); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function sanitizeTicketAscii(str) {
+    return String(str == null ? "" : str)
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2013\u2014]/g, "-")
+      .replace(/[^\x20-\x7E\n]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function wrapTicketLine(text, width) {
+    var w = width || 32;
+    var clean = sanitizeTicketAscii(text);
+    if (!clean) return [];
+    var words = clean.split(" ");
+    var lines = [];
+    var cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var word = words[i];
+      if (!cur) cur = word;
+      else if ((cur + " " + word).length <= w) cur += " " + word;
+      else { lines.push(cur); cur = word; }
+      while (cur.length > w) {
+        lines.push(cur.slice(0, w));
+        cur = cur.slice(w);
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function buildEscPosOrderTicket(order) {
+    var bytes = [];
+    var pushRaw = function (arr) { for (var i = 0; i < arr.length; i++) bytes.push(arr[i] & 0xff); };
+    var pushStr = function (s) {
+      var ascii = String(s || "").replace(/[^\x0A\x20-\x7E]/g, " ");
+      for (var i = 0; i < ascii.length; i++) bytes.push(ascii.charCodeAt(i) & 0xff);
+    };
+    var pushLine = function (s) { pushStr(s || ""); bytes.push(0x0a); };
+
+    var ESC_INIT = [0x1b, 0x40];
+    var ALIGN_LEFT = [0x1b, 0x61, 0x00];
+    var ALIGN_CENTER = [0x1b, 0x61, 0x01];
+    var BOLD_ON = [0x1b, 0x45, 0x01];
+    var BOLD_OFF = [0x1b, 0x45, 0x00];
+    var SIZE_NORMAL = [0x1d, 0x21, 0x00];
+    var SIZE_TALL = [0x1d, 0x21, 0x01];
+    var SIZE_DOUBLE = [0x1d, 0x21, 0x11];
+
+    var storeName = sanitizeTicketAscii(getActiveStoreName() || "TOKO").toUpperCase();
+    var code = "#" + sanitizeTicketAscii(order.orderCode || String(order.id || "").slice(0, 6) || "QR");
+    var cust = sanitizeTicketAscii(order.customerName || "Pelanggan");
+    var typeLbl = sanitizeTicketAscii(order.orderTypeLabel || (order.orderType === "takeaway" ? "Bungkus / Ambil" : (order.orderType === "delivery" ? "Antar" : "Di Tempat")));
+    var tableNo = sanitizeTicketAscii(order.tableNo || "");
+    var phone = sanitizeTicketAscii(order.phone || "");
+    var note = sanitizeTicketAscii(order.note || "");
+    var items = Array.isArray(order.items) ? order.items : [];
+    var dt = new Date(Number(order.createdAtMs) || Date.now());
+    var dtStr = sanitizeTicketAscii(dt.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }));
+
+    pushRaw(ESC_INIT);
+    pushRaw(ALIGN_CENTER);
+    pushRaw(BOLD_ON);
+    pushLine(storeName.slice(0, 32));
+    pushRaw(SIZE_TALL);
+    pushLine("TIKET PESANAN QR");
+    pushRaw(SIZE_NORMAL);
+    pushRaw(BOLD_OFF);
+    pushLine("--------------------------------");
+
+    pushRaw(BOLD_ON);
+    pushRaw(SIZE_DOUBLE);
+    pushLine(tableNo ? ("MEJA " + tableNo.toUpperCase()) : code);
+    pushRaw(SIZE_NORMAL);
+    if (tableNo) pushLine("ANTRIAN: " + code);
+    pushRaw(BOLD_OFF);
+
+    pushRaw(ALIGN_LEFT);
+    pushLine("--------------------------------");
+    pushLine("Pemesan : " + cust.slice(0, 22));
+    pushLine("Tipe    : " + typeLbl.slice(0, 22));
+    if (phone) pushLine("HP      : " + phone.slice(0, 22));
+    pushLine("Waktu   : " + dtStr);
+    pushLine("--------------------------------");
+
+    pushRaw(BOLD_ON);
+    items.forEach(function (it) {
+      var qty = Math.max(1, Number(it.quantity) || 1);
+      var nm = sanitizeTicketAscii(it.name || "Produk");
+      wrapTicketLine(qty + "x " + nm, 32).forEach(function (ln) { pushLine(ln); });
+      if (it.targetNumber) {
+        pushRaw(BOLD_OFF);
+        var tLbl = sanitizeTicketAscii(it.targetLabel || "Tujuan");
+        var tVal = sanitizeTicketAscii(it.targetNumber);
+        wrapTicketLine("> " + tLbl + ": " + tVal, 30).forEach(function (ln) { pushLine("  " + ln); });
+        pushRaw(BOLD_ON);
+      }
+    });
+    pushRaw(BOLD_OFF);
+
+    if (note) {
+      pushLine("--------------------------------");
+      pushRaw(BOLD_ON);
+      pushLine("CATATAN:");
+      wrapTicketLine(note, 32).forEach(function (ln) { pushLine(ln); });
+      pushRaw(BOLD_OFF);
+    }
+
+    pushLine("--------------------------------");
+    pushLine("Estimasi: " + sanitizeTicketAscii(formatRp(order.total || 0)));
+    pushRaw(ALIGN_CENTER);
+    pushRaw(BOLD_ON);
+    pushLine(order.status === "completed" ? "*** PESANAN SELESAI ***" : "*** BELUM DIBAYAR (QR) ***");
+    pushRaw(BOLD_OFF);
+    pushLine("");
+    pushLine("");
+    pushLine("");
+    pushRaw([0x1d, 0x56, 0x00]);
+    return new Uint8Array(bytes);
+  }
+
+  function printTicketViaBrowserIframe(order) {
+    var oldFrame = document.getElementById("wposQrTicketPrintFrame");
+    if (oldFrame) oldFrame.remove();
+    var iframe = document.createElement("iframe");
+    iframe.id = "wposQrTicketPrintFrame";
+    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+
+    var code = "#" + escHtml(order.orderCode || String(order.id || "").slice(0, 6) || "QR");
+    var typeLbl = escHtml(order.orderTypeLabel || (order.orderType === "takeaway" ? "Bungkus / Ambil" : (order.orderType === "delivery" ? "Antar" : "Di Tempat")));
+    var dt = new Date(Number(order.createdAtMs) || Date.now());
+    var dtStr = escHtml(dt.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }));
+    var itemsHtml = (Array.isArray(order.items) ? order.items : []).map(function (it) {
+      var qty = Math.max(1, Number(it.quantity) || 1);
+      var targetHtml = it.targetNumber
+        ? ('<div style="font-size:11px;font-weight:400;padding-left:10px;">&gt; ' + escHtml(it.targetLabel || "Tujuan") + ': ' + escHtml(it.targetNumber) + '</div>')
+        : '';
+      return '<div style="margin:4px 0;font-weight:700;font-size:13px;">' + qty + 'x ' + escHtml(it.name || "Produk") + targetHtml + '</div>';
+    }).join("");
+
+    var docHtml =
+      '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tiket ' + code + '</title>' +
+      '<style>@page{size:58mm auto;margin:2mm;}body{font-family:monospace;width:54mm;margin:0 auto;color:#000;font-size:12px;line-height:1.35;}.c{text-align:center;}.b{font-weight:700;}.big{font-size:20px;font-weight:900;margin:4px 0;}.hr{border-top:1px dashed #000;margin:6px 0;}</style>' +
+      '</head><body>' +
+        '<div class="c b">' + escHtml(getActiveStoreName()).toUpperCase() + '</div>' +
+        '<div class="c b" style="font-size:14px;">TIKET PESANAN QR</div>' +
+        '<div class="hr"></div>' +
+        '<div class="c big">' + (order.tableNo ? ('MEJA ' + escHtml(order.tableNo).toUpperCase()) : code) + '</div>' +
+        (order.tableNo ? ('<div class="c b">ANTRIAN: ' + code + '</div>') : '') +
+        '<div class="hr"></div>' +
+        '<div>Pemesan : ' + escHtml(order.customerName || "Pelanggan") + '</div>' +
+        '<div>Tipe    : ' + typeLbl + '</div>' +
+        (order.phone ? ('<div>HP      : ' + escHtml(order.phone) + '</div>') : '') +
+        '<div>Waktu   : ' + dtStr + '</div>' +
+        '<div class="hr"></div>' +
+        itemsHtml +
+        (order.note ? ('<div class="hr"></div><div class="b">CATATAN:</div><div class="b">' + escHtml(order.note) + '</div>') : '') +
+        '<div class="hr"></div>' +
+        '<div>Estimasi: ' + escHtml(formatRp(order.total || 0)) + '</div>' +
+        '<div class="c b" style="margin-top:6px;">' + (order.status === "completed" ? '*** PESANAN SELESAI ***' : '*** BELUM DIBAYAR (QR) ***') + '</div>' +
+      '</body></html>';
+
+    var win = iframe.contentWindow;
+    if (!win) return;
+    win.document.open();
+    win.document.write(docHtml);
+    win.document.close();
+    setTimeout(function () {
+      try { win.focus(); win.print(); } catch (e) {}
+      setTimeout(function () { if (iframe && iframe.parentNode) iframe.remove(); }, 2000);
+    }, 180);
+  }
+
+  async function printOrderTicket(orderOrId, opts) {
+    opts = opts || {};
+    var order = typeof orderOrId === "string"
+      ? state.orders.find(function (o) { return o.id === orderOrId; })
+      : orderOrId;
+    if (!order) return false;
+    if (state.printInFlight) {
+      if (!opts.auto) notify("Printer sedang mencetak, tunggu sebentar...", "warning");
+      return false;
+    }
+
+    var mac = "";
+    try { mac = localStorage.getItem("webpos_printer_mac") || ""; } catch (e) {}
+    var bt = await ensureBluetoothSerialBridge();
+
+    // Jalur 1: Printer Thermal Bluetooth di APK Android WebPOS
+    if (bt && mac) {
+      state.printInFlight = true;
+      var codeLabel = "#" + (order.orderCode || String(order.id || "").slice(0, 6));
+      notify("Mencetak tiket " + codeLabel + "...", "info");
+      try {
+        await new Promise(function (resolve, reject) {
+          bt.connect(mac, resolve, reject);
+        });
+        var bytes = buildEscPosOrderTicket(order);
+        var chunkSize = 256;
+        for (var i = 0; i < bytes.length; i += chunkSize) {
+          var part = bytes.slice(i, Math.min(i + chunkSize, bytes.length));
+          await new Promise(function (resolve, reject) {
+            bt.write(part, resolve, reject);
+          });
+          if (i + chunkSize < bytes.length) {
+            await new Promise(function (r) { setTimeout(r, 28); });
+          }
+        }
+        state.printedOrderIds[order.id] = true;
+        notify("Tiket " + codeLabel + " berhasil dicetak!", "success");
+        return true;
+      } catch (err) {
+        console.error("Cetak tiket QR Bluetooth gagal:", err);
+        notify("Gagal cetak ke printer Bluetooth. Pastikan printer menyala & terhubung.", "error");
+        return false;
+      } finally {
+        try {
+          await new Promise(function (r) { bt.disconnect(r, r); });
+        } catch (e) {}
+        state.printInFlight = false;
+      }
+    }
+
+    // Jika sedang mode auto-cetak saat klik Proses, jangan ganggu dengan dialog print browser
+    if (opts.auto) {
+      if (window.AndroidBT && !mac) {
+        notify("Auto-cetak aktif, tetapi printer Bluetooth belum dipilih di Pengaturan > Printer.", "warning");
+      }
+      return false;
+    }
+
+    // Jalur 2 (Manual di Browser / Laptop): Cetak tiket 58mm via iframe print
+    if (window.AndroidBT && !mac) {
+      notify("Pilih printer Bluetooth dulu di menu Pengaturan > Printer untuk cetak langsung.", "warning");
+      return false;
+    }
+    printTicketViaBrowserIframe(order);
+    state.printedOrderIds[order.id] = true;
+    return true;
+  }
+
+  async function processAndPrintOrder(orderId) {
+    if (!orderId) return;
+    stopLoopAlert();
+    var ok = await updateOrderStatus(orderId, "processing", { skipAutoPrint: true });
+    if (ok !== false) {
+      await printOrderTicket(orderId, { auto: false });
+    }
+  }
+
+  async function updateOrderStatus(orderId, nextStatus, opts) {
+    opts = opts || {};
+    if (!window.db || !orderId) return false;
     try {
       await window.db.collection("online_orders").doc(orderId).update({
         status: nextStatus,
         updatedAtMs: Date.now()
       });
       if (nextStatus === "completed") notify("Pesanan ditandai selesai", "success");
-      else if (nextStatus === "processing") notify("Pesanan masuk status diproses", "info");
+      else if (nextStatus === "processing") {
+        stopLoopAlert();
+        notify("Pesanan masuk status diproses", "info");
+        if (!opts.skipAutoPrint && state.autoPrintTicket && !state.printedOrderIds[orderId]) {
+          printOrderTicket(orderId, { auto: true });
+        }
+      }
       else if (nextStatus === "cancelled") notify("Pesanan dibatalkan & stok QR dikembalikan", "warning");
+      return true;
     } catch (err) {
       console.error("Update order status gagal:", err);
       notify("Gagal mengubah status pesanan", "error");
+      return false;
     }
   }
-
+  
   function showQrConfirm(message, onConfirm) {
     var old = document.getElementById("wposQrConfirmOverlay");
     if (old) old.remove();
@@ -1774,6 +2104,15 @@
       return;
     }
 
+    var autoPrintToggle = e.target.closest("[data-qr-toggle-autoprint]");
+    if (autoPrintToggle) {
+      state.autoPrintTicket = !state.autoPrintTicket;
+      saveAutoPrintTicket(state.autoPrintTicket);
+      refreshModalBody();
+      notify(state.autoPrintTicket ? "Auto-Cetak Tiket saat Proses: AKTIF" : "Auto-Cetak Tiket saat Proses: MATI", "info");
+      return;
+    }
+
     var actBtn = e.target.closest("[data-qr-act][data-oid]");
     if (actBtn) {
       var act = actBtn.getAttribute("data-qr-act");
@@ -1781,6 +2120,7 @@
       if (act === "load") loadOrderIntoKasir(oid);
       else if (act === "goto-kasir") window.location.href = buildKasirOrderUrl(oid);
       else if (act === "process") updateOrderStatus(oid, "processing");
+      else if (act === "print") printOrderTicket(oid, { auto: false });
       else if (act === "complete") updateOrderStatus(oid, "completed");
       else if (act === "cancel") updateOrderStatus(oid, "cancelled");
       else if (act === "delete") deleteOrder(oid);
