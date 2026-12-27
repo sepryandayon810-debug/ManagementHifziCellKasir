@@ -317,6 +317,7 @@
       'body.dark-mode .wpos-opn-btn,[data-theme="dark"] .wpos-opn-btn{border-color:#34d399 !important;color:#34d399 !important;}',
       'body.dark-mode .wpos-opn-btn:hover,[data-theme="dark"] .wpos-opn-btn:hover{background:#059669 !important;color:#fff !important;}',
 
+      '.toast-container,#toastContainer{z-index:10060 !important;}',
       '.wpos-opn-overlay{position:fixed;inset:0;z-index:9995;background:rgba(15,23,42,.62);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px;}',
       '.wpos-opn-overlay.active{display:flex;}',
       '.wpos-opn-dialog{width:100%;max-width:980px;max-height:92dvh;background:var(--bg-surface,#ffffff);color:var(--text-main,#0f172a);border:1px solid var(--border,#e2e8f0);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden;animation:wposOpnFade .18s ease-out;}',
@@ -1273,14 +1274,15 @@
           });
 
           var histRef = dbInst.collection('stock_history').doc();
-          var combinedNote = 'Stok Opname [' + batchId + ']' +
+          var diffTag = item.diff > 0 ? ('+' + item.diff) : String(item.diff);
+          var combinedNote = 'Stok Opname [' + batchId + '] Selisih ' + diffTag +
             (item.note ? (' • ' + item.note) : '') +
             (globalNote ? (' (' + globalNote + ')') : '');
           batch.set(histRef, {
             productId: item.id,
             productName: item.name,
             type: 'opname',
-            qty: Math.abs(item.diff),
+            qty: item.physStock,
             diff: item.diff,
             previousStock: item.sysStock,
             newStock: item.physStock,
