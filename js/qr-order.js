@@ -73,6 +73,8 @@
     orders: [],
     filter: "new",
     activeTab: "orders",
+    histPeriod: "today",
+    histSearch: "",
     soundCfg: loadSoundCfg(),
     unsub: null,
     unsubProducts: null,
@@ -431,6 +433,34 @@
       typeof window.AndroidNotify.showOrderNotification === "function";
   }
 
+  function syncAndroidBackgroundMonitor(forceEnable) {
+    if (!hasAndroidNotifBridge()) return;
+    var active = typeof forceEnable === "boolean"
+      ? forceEnable
+      : (state.soundCfg.systemNotif && getSystemNotifPermission() === "granted");
+    if (!active) {
+      if (typeof window.AndroidNotify.stopBackgroundMonitor === "function") {
+        try { window.AndroidNotify.stopBackgroundMonitor(); } catch (e) {}
+      }
+      return;
+    }
+    if (typeof window.AndroidNotify.startBackgroundMonitor !== "function") return;
+    var user = window.auth && window.auth.currentUser;
+    if (!user || typeof user.getIdToken !== "function") return;
+    var apiKey = (window.firebaseConfig && window.firebaseConfig.apiKey) || "";
+    var storeId = getCatalogStoreId();
+    user.getIdToken(false).then(function (idToken) {
+      try {
+        window.AndroidNotify.startBackgroundMonitor(
+          storeId,
+          String(idToken || ""),
+          String(user.refreshToken || ""),
+          String(apiKey || "")
+        );
+      } catch (e) {}
+    }).catch(function () {});
+  }
+  
   function getSystemNotifPermission() {
     if (hasAndroidNotifBridge()) {
       try {
@@ -505,8 +535,9 @@
       if (getSystemNotifPermission() === "granted") {
         state.soundCfg.systemNotif = true;
         saveSoundCfg(state.soundCfg);
+        syncAndroidBackgroundMonitor(true);
         refreshModalBody();
-        notify("Notifikasi Bar Atas HP aktif!", "success");
+        notify("Notifikasi Bar Atas HP + Siaga Latar Belakang aktif!", "success");
         try {
           var testUrl = new URL("./page-kasir.html", window.location.href).href;
           window.AndroidNotify.showOrderNotification(
@@ -543,7 +574,8 @@
           saveSoundCfg(state.soundCfg);
           refreshModalBody();
           if (granted) {
-            notify("Notifikasi Bar Atas HP berhasil diaktifkan!", "success");
+            syncAndroidBackgroundMonitor(true);
+            notify("Notifikasi Bar Atas HP + Siaga Latar Belakang aktif!", "success");
             try {
               var testUrl = new URL("./page-kasir.html", window.location.href).href;
               window.AndroidNotify.showOrderNotification(
@@ -834,17 +866,28 @@
     var cardsHtml = filtered.map(function (o) {
       var st = o.status || "new";
       var stLabel = st === "new" ? "BARU" : (st === "processing" ? "DIPROSES" : (st === "completed" ? "SELESAI" : "DIBATALKAN"));
-      var typeLabel = o.orderType === "takeaway" ? "Bungkus" : (o.orderType === "delivery" ? "Delivery" : "Dine-In");
+      var typeLabel = o.orderTypeLabel || (o.orderType === "takeaway" ? "Ambil / Bungkus" : (o.orderType === "delivery" ? "Antar" : "Di Tempat"));
       var items = Array.isArray(o.items) ? o.items : [];
       var isHi = state.highlightOrderId && o.id === state.highlightOrderId;
 
       var itemsRows = items.map(function (it) {
-        return '<div class="wpos-qr-item-row">' +
-          '<span><strong>' + (Number(it.quantity) || 1) + 'x</strong> ' + escHtml(it.name || "Produk") + '</span>' +
-          '<span style="white-space:nowrap;font-weight:700;">' + escHtml(formatRp(it.subtotal || ((Number(it.price) || 0) * (Number(it.quantity) || 1)))) + '</span>' +
+        var targetBadge = "";
+        if (it.targetNumber) {
+          targetBadge =
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;padding:5px 8px;border-radius:8px;background:rgba(79,70,229,0.09);border:1px solid rgba(79,70,229,0.22);font-size:0.74rem;">' +
+              '<span style="word-break:break-all;font-weight:800;color:var(--primary,#4f46e5);"><i class="fas fa-hashtag"></i> ' + escHtml(it.targetLabel || "Tujuan") + ': ' + escHtml(it.targetNumber) + '</span>' +
+              '<button type="button" class="wpos-qr-actbtn" style="padding:3px 7px;font-size:0.7rem;" data-qr-copy-val="' + escHtml(it.targetNumber) + '"><i class="fas fa-copy"></i> Salin</button>' +
+            '</div>';
+        }
+        return '<div style="padding:3px 0;">' +
+          '<div class="wpos-qr-item-row" style="padding:0;">' +
+            '<span><strong>' + (Number(it.quantity) || 1) + 'x</strong> ' + escHtml(it.name || "Produk") + '</span>' +
+            '<span style="white-space:nowrap;font-weight:700;">' + escHtml(formatRp(it.subtotal || ((Number(it.price) || 0) * (Number(it.quantity) || 1)))) + '</span>' +
+          '</div>' +
+          targetBadge +
         '</div>';
       }).join("");
-
+      
       var actionsHtml = "";
       if (st !== "completed" && st !== "cancelled") {
         if (canLoadKasir) {
@@ -858,6 +901,9 @@
       }
       if (st !== "completed") {
         actionsHtml += '<button type="button" class="wpos-qr-actbtn success" data-qr-act="complete" data-oid="' + escHtml(o.id) + '"><i class="fas fa-check"></i> Selesai</button>';
+      }
+      if (st === "new" || st === "processing") {
+        actionsHtml += '<button type="button" class="wpos-qr-actbtn" style="color:#d97706;border-color:rgba(245,158,11,0.4);" data-qr-act="cancel" data-oid="' + escHtml(o.id) + '"><i class="fas fa-ban"></i> Batal</button>';
       }
       actionsHtml += '<button type="button" class="wpos-qr-actbtn danger" data-qr-act="delete" data-oid="' + escHtml(o.id) + '"><i class="fas fa-trash"></i></button>';
 
@@ -886,6 +932,93 @@
     }).join("");
 
     return filtersHtml + cardsHtml;
+  }
+
+  function buildOrderHistoryTabHtml() {
+    var now = new Date();
+    var startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var period = state.histPeriod || "today";
+    var q = String(state.histSearch || "").trim().toLowerCase();
+
+    var filtered = state.orders.filter(function (o) {
+      var ms = Number(o.createdAtMs) || 0;
+      if (period === "today" && ms < startOfToday) return false;
+      if (period === "7d" && ms < Date.now() - 7 * 86400000) return false;
+      if (period === "30d" && ms < Date.now() - 30 * 86400000) return false;
+      if (q) {
+        var hay = [
+          o.orderCode, o.customerName, o.phone, o.note, o.tableNo,
+          (o.items || []).map(function (it) { return (it.name || "") + " " + (it.targetNumber || ""); }).join(" ")
+        ].join(" ").toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var doneOrders = filtered.filter(function (o) { return o.status === "completed"; });
+    var doneTotal = doneOrders.reduce(function (s, o) { return s + (Number(o.total) || 0); }, 0);
+
+    var periods = [
+      { id: "today", label: "Hari Ini" },
+      { id: "7d", label: "7 Hari" },
+      { id: "30d", label: "30 Hari" },
+      { id: "all", label: "Semua" }
+    ];
+
+    var summaryHtml =
+      '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;">' +
+        '<div style="padding:10px;border-radius:12px;background:var(--bg-subtle,rgba(79,70,229,0.06));border:1px solid var(--border-color,var(--border,#e2e8f0));text-align:center;">' +
+          '<div style="font-size:0.68rem;color:var(--text-muted,#64748b);font-weight:700;">Total Order</div>' +
+          '<div style="font-size:1rem;font-weight:800;">' + filtered.length + '</div>' +
+        '</div>' +
+        '<div style="padding:10px;border-radius:12px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.24);text-align:center;">' +
+          '<div style="font-size:0.68rem;color:#047857;font-weight:700;">Selesai</div>' +
+          '<div style="font-size:1rem;font-weight:800;color:#059669;">' + doneOrders.length + '</div>' +
+        '</div>' +
+        '<div style="padding:10px;border-radius:12px;background:rgba(79,70,229,0.08);border:1px solid rgba(79,70,229,0.22);text-align:center;">' +
+          '<div style="font-size:0.68rem;color:var(--primary,#4f46e5);font-weight:700;">Omzet Selesai</div>' +
+          '<div style="font-size:0.86rem;font-weight:800;color:var(--primary,#4f46e5);">' + escHtml(formatRp(doneTotal)) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="wpos-qr-filters">' +
+        periods.map(function (p) {
+          return '<button type="button" class="wpos-qr-fbtn' + (period === p.id ? " active" : "") + '" data-qr-hperiod="' + p.id + '">' + p.label + '</button>';
+        }).join("") +
+      '</div>' +
+      '<div style="margin-bottom:10px;">' +
+        '<input type="search" id="wposQrHistSearch" value="' + escHtml(state.histSearch || "") + '" placeholder="Cari kode #QR, nama, no HP, no token PLN..." style="width:100%;padding:9px 12px;border-radius:11px;border:1px solid var(--border-color,var(--border,#cbd5e1));background:var(--bg-subtle,#f8fafc);color:var(--text-primary,#0f172a);font-size:0.82rem;">' +
+      '</div>';
+
+    if (!filtered.length) {
+      return summaryHtml +
+        '<div style="text-align:center;padding:24px 12px;color:var(--text-muted,#64748b);border:1px dashed var(--border-color,var(--border,#cbd5e1));border-radius:14px;">Belum ada riwayat pembelian QR pada filter ini.</div>';
+    }
+
+    var rowsHtml = filtered.map(function (o) {
+      var st = o.status || "new";
+      var stLabel = st === "new" ? "BARU" : (st === "processing" ? "DIPROSES" : (st === "completed" ? "SELESAI" : "DIBATALKAN"));
+      var dtStr = o.createdAtMs ? new Date(o.createdAtMs).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      var itemsRows = (o.items || []).map(function (it) {
+        return '<div style="font-size:0.78rem;padding:2px 0;">' +
+          '<strong>' + (Number(it.quantity) || 1) + 'x</strong> ' + escHtml(it.name) +
+          (it.targetNumber ? ' <span style="color:var(--primary,#4f46e5);font-weight:800;">[' + escHtml(it.targetNumber) + ']</span>' : '') +
+        '</div>';
+      }).join("");
+      return (
+        '<div class="wpos-qr-card is-' + escHtml(st) + '">' +
+          '<div class="wpos-qr-card-top">' +
+            '<div>' +
+              '<div class="wpos-qr-cust"><span>#' + escHtml(o.orderCode || o.id.slice(0, 6)) + ' • ' + escHtml(o.customerName || "Pelanggan") + '</span><span class="wpos-qr-tag ' + escHtml(st) + '">' + stLabel + '</span></div>' +
+              '<div style="font-size:0.72rem;color:var(--text-muted,#64748b);margin-top:2px;">' + escHtml(dtStr) + ' • ' + escHtml(o.orderTypeLabel || o.orderType || "Order") + (o.phone ? " • " + escHtml(o.phone) : "") + '</div>' +
+            '</div>' +
+            '<div style="font-weight:800;color:var(--primary,#4f46e5);white-space:nowrap;">' + escHtml(formatRp(o.total || 0)) + '</div>' +
+          '</div>' +
+          '<div class="wpos-qr-items">' + itemsRows + '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    return summaryHtml + rowsHtml;
   }
 
   function buildQrSetupHtml(prefix) {
@@ -1333,6 +1466,7 @@
       });
       if (nextStatus === "completed") notify("Pesanan ditandai selesai", "success");
       else if (nextStatus === "processing") notify("Pesanan masuk status diproses", "info");
+      else if (nextStatus === "cancelled") notify("Pesanan dibatalkan & stok QR dikembalikan", "warning");
     } catch (err) {
       console.error("Update order status gagal:", err);
       notify("Gagal mengubah status pesanan", "error");
@@ -1425,6 +1559,17 @@
     if (!body) return;
     if (state.activeTab === "orders") {
       body.innerHTML = buildOrderListHtml();
+    } else if (state.activeTab === "history") {
+      body.innerHTML = buildOrderHistoryTabHtml();
+      var hs = document.getElementById("wposQrHistSearch");
+      if (hs) {
+        hs.addEventListener("input", function () {
+          state.histSearch = hs.value || "";
+          refreshModalBody();
+          var nextInp = document.getElementById("wposQrHistSearch");
+          if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+        });
+      }
     } else if (state.activeTab === "sound") {
       body.innerHTML = buildSoundSetupHtml();
       var slider = document.getElementById("wposQrVolSlider");
@@ -1511,6 +1656,7 @@
         '</div>' +
         '<div class="wpos-qr-tabs">' +
           '<button type="button" class="wpos-qr-tab active" data-qr-tab="orders"><i class="fas fa-bell"></i> Pesanan</button>' +
+          '<button type="button" class="wpos-qr-tab" data-qr-tab="history"><i class="fas fa-history"></i> Riwayat</button>' +
           '<button type="button" class="wpos-qr-tab" data-qr-tab="setup"><i class="fas fa-qrcode"></i> QR Toko</button>' +
           '<button type="button" class="wpos-qr-tab" data-qr-tab="sound"><i class="fas fa-volume-up"></i> Suara</button>' +
         '</div>' +
@@ -1558,6 +1704,28 @@
       return;
     }
 
+    var copyValBtn = e.target.closest("[data-qr-copy-val]");
+    if (copyValBtn) {
+      var copyTxt = copyValBtn.getAttribute("data-qr-copy-val") || "";
+      if (copyTxt) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(copyTxt).then(function () {
+            notify("Nomor disalin: " + copyTxt, "success");
+          }).catch(function () { notify("Nomor: " + copyTxt, "info"); });
+        } else {
+          notify("Nomor: " + copyTxt, "info");
+        }
+      }
+      return;
+    }
+
+    var hpBtn = e.target.closest("[data-qr-hperiod]");
+    if (hpBtn) {
+      state.histPeriod = hpBtn.getAttribute("data-qr-hperiod") || "today";
+      refreshModalBody();
+      return;
+    }
+
     var fbtn = e.target.closest("[data-qr-filter]");
     if (fbtn) {
       state.filter = fbtn.getAttribute("data-qr-filter") || "new";
@@ -1573,10 +1741,11 @@
       else if (act === "goto-kasir") window.location.href = buildKasirOrderUrl(oid);
       else if (act === "process") updateOrderStatus(oid, "processing");
       else if (act === "complete") updateOrderStatus(oid, "completed");
+      else if (act === "cancel") updateOrderStatus(oid, "cancelled");
       else if (act === "delete") deleteOrder(oid);
       return;
     }
-
+    
     var soundToggle = e.target.closest("[data-qr-sound-enabled]");
     if (soundToggle) {
       state.soundCfg.enabled = !state.soundCfg.enabled;
@@ -1593,8 +1762,9 @@
       if (getSystemNotifPermission() === "granted" && state.soundCfg.systemNotif) {
         state.soundCfg.systemNotif = false;
         saveSoundCfg(state.soundCfg);
+        syncAndroidBackgroundMonitor(false);
         refreshModalBody();
-        notify("Notifikasi Bar Atas HP dimatikan", "info");
+        notify("Notifikasi Bar Atas HP & Siaga Latar Belakang dimatikan", "info");
       } else {
         requestSystemNotifPermission();
       }
@@ -1809,6 +1979,14 @@
             scheduleAutoCatalogSync();
           }
 
+          if (hasAndroidNotifBridge() && typeof window.AndroidNotify.markOrderSeen === "function") {
+            list.forEach(function (item) {
+              if (item && item.id && item.status === "new") {
+                try { window.AndroidNotify.markOrderSeen(item.id); } catch (e) {}
+              }
+            });
+          }
+
           if (incomingNew.length > 0) {
             var first = incomingNew[0];
             showIncomingOrderBanner(first);
@@ -1874,13 +2052,17 @@
     var tries = attempt || 0;
     if (window.auth && typeof window.auth.onAuthStateChanged === "function" && window.db) {
       window.auth.onAuthStateChanged(function (user) {
-        if (!user) return;
+        if (!user) {
+          syncAndroidBackgroundMonitor(false);
+          return;
+        }
         loadCatalogMeta().then(function () {
           if (state.isSettingPage) refreshSettingCard();
           checkAndAutoUpgradeCatalog();
         });
         startOrderListener();
         startProductStockAutoSync();
+        syncAndroidBackgroundMonitor();
       });
       return;
     }
@@ -1936,9 +2118,10 @@
     closeModal: closeModal,
     syncPublicCatalog: syncPublicCatalog,
     buildOrderUrl: buildOrderUrl,
+    markCompleted: function (orderId) { if (orderId) updateOrderStatus(orderId, "completed"); },
     testSound: function () { triggerOrderAlertSound({ customerName: "Test", tableNo: "1" }, true); }
   };
-
+  
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
   } else {
