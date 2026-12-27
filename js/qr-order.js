@@ -424,10 +424,31 @@
     }
   }
 
-  // ==================== SYSTEM NOTIFICATION BAR (HP / DESKTOP) ====================
+  // ==================== SYSTEM NOTIFICATION BAR (HP / DESKTOP / APK ANDROID) ====================
+  function hasAndroidNotifBridge() {
+    return typeof window !== "undefined" &&
+      window.AndroidNotify &&
+      typeof window.AndroidNotify.showOrderNotification === "function";
+  }
+
+  function getSystemNotifPermission() {
+    if (hasAndroidNotifBridge()) {
+      try {
+        if (typeof window.AndroidNotify.isPermissionGranted === "function") {
+          return window.AndroidNotify.isPermissionGranted() ? "granted" : "default";
+        }
+        return "granted";
+      } catch (e) {
+        return "default";
+      }
+    }
+    if (typeof Notification === "undefined") return "unsupported";
+    return Notification.permission || "default";
+  }
+
   function showSystemNotification(order) {
     if (!state.soundCfg.systemNotif) return;
-    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    if (getSystemNotifPermission() !== "granted") return;
 
     var who = (order && order.customerName) ? order.customerName : "Pelanggan";
     var meja = (order && order.tableNo) ? (" • Meja " + order.tableNo) : "";
@@ -437,6 +458,17 @@
     var title = "Pesanan QR Baru #" + ((order && order.orderCode) || "BARU");
     var body = who + meja + " • " + itemCount + " item • " + formatRp((order && order.total) || 0);
     var targetUrl = buildKasirOrderUrl(order && order.id);
+
+    if (hasAndroidNotifBridge()) {
+      try {
+        var fullUrl = targetUrl;
+        try { fullUrl = new URL(targetUrl, window.location.href).href; } catch (e) {}
+        window.AndroidNotify.showOrderNotification(title, body, fullUrl, Boolean(state.soundCfg.vibrate));
+        return;
+      } catch (e) {}
+    }
+
+    if (typeof Notification === "undefined") return;
 
     var opts = {
       body: body,
@@ -469,8 +501,82 @@
   }
 
   function requestSystemNotifPermission() {
+    if (hasAndroidNotifBridge()) {
+      if (getSystemNotifPermission() === "granted") {
+        state.soundCfg.systemNotif = true;
+        saveSoundCfg(state.soundCfg);
+        refreshModalBody();
+        notify("Notifikasi Bar Atas HP aktif!", "success");
+        try {
+          var testUrl = new URL("./page-kasir.html", window.location.href).href;
+          window.AndroidNotify.showOrderNotification(
+            "Notifikasi Pesanan QR Aktif",
+            "Pesanan QR baru dari pelanggan akan muncul otomatis di bar atas HP Anda.",
+            testUrl,
+            Boolean(state.soundCfg.vibrate)
+          );
+        } catch (e) {}
+        return Promise.resolve(true);
+      }
+
+      return new Promise(function (resolve) {
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          window.removeEventListener("androidNotifPermissionResult", onResult);
+          var ok = getSystemNotifPermission() === "granted";
+          state.soundCfg.systemNotif = ok;
+          saveSoundCfg(state.soundCfg);
+          refreshModalBody();
+          resolve(ok);
+        }, 15000);
+
+        function onResult(ev) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          window.removeEventListener("androidNotifPermissionResult", onResult);
+          var detail = (ev && ev.detail) || {};
+          var granted = Boolean(detail.granted);
+          state.soundCfg.systemNotif = granted;
+          saveSoundCfg(state.soundCfg);
+          refreshModalBody();
+          if (granted) {
+            notify("Notifikasi Bar Atas HP berhasil diaktifkan!", "success");
+            try {
+              var testUrl = new URL("./page-kasir.html", window.location.href).href;
+              window.AndroidNotify.showOrderNotification(
+                "Notifikasi Pesanan QR Aktif",
+                "Pesanan QR baru dari pelanggan akan muncul otomatis di bar atas HP Anda.",
+                testUrl,
+                Boolean(state.soundCfg.vibrate)
+              );
+            } catch (e) {}
+          } else if (detail.permanentlyDenied && typeof window.AndroidNotify.openNotificationSettings === "function") {
+            notify("Izin notifikasi diblokir HP. Membuka Pengaturan Notifikasi Aplikasi...", "warning");
+            try { window.AndroidNotify.openNotificationSettings(); } catch (e) {}
+          } else {
+            notify("Izin notifikasi HP tidak disetujui", "warning");
+          }
+          resolve(granted);
+        }
+
+        window.addEventListener("androidNotifPermissionResult", onResult);
+        try {
+          window.AndroidNotify.requestPermission();
+        } catch (e) {
+          settled = true;
+          clearTimeout(timer);
+          window.removeEventListener("androidNotifPermissionResult", onResult);
+          notify("Gagal meminta izin notifikasi Android", "error");
+          resolve(false);
+        }
+      });
+    }
+
     if (typeof Notification === "undefined") {
-      notify("Browser ini belum mendukung Notifikasi Bar HP", "warning");
+      notify("Browser ini belum mendukung Notifikasi Bar HP. Update APK Android terbaru agar aktif.", "warning");
       return Promise.resolve(false);
     }
     if (Notification.permission === "granted") {
@@ -500,7 +606,7 @@
       return false;
     });
   }
-
+  
   // ==================== FLOATING INCOMING ORDER BANNER (SEMUA 27 HALAMAN) ====================
   function hideIncomingOrderBanner() {
     var banner = document.getElementById("wposQrFloatBanner");
@@ -840,10 +946,8 @@
     var cfg = state.soundCfg;
     var customAudio = getCustomAudioData();
     var volPct = Math.round((cfg.volume || 0.9) * 100);
-    var notifSupported = typeof Notification !== "undefined";
-    var notifPerm = notifSupported ? Notification.permission : "unsupported";
+    var notifPerm = getSystemNotifPermission();
     var notifActive = notifPerm === "granted" && cfg.systemNotif;
-
     var tones = [
       { id: "tingtong", icon: "fa-bell", name: "Ting-Tong Kasir", desc: "2 nada cerah klasik" },
       { id: "order4", icon: "fa-music", name: "Order Masuk 4 Nada", desc: "Melodi naik bersemangat" },
@@ -1486,7 +1590,7 @@
 
     var sysNotifBtn = e.target.closest("[data-qr-sys-notif]");
     if (sysNotifBtn) {
-      if (typeof Notification !== "undefined" && Notification.permission === "granted" && state.soundCfg.systemNotif) {
+      if (getSystemNotifPermission() === "granted" && state.soundCfg.systemNotif) {
         state.soundCfg.systemNotif = false;
         saveSoundCfg(state.soundCfg);
         refreshModalBody();
