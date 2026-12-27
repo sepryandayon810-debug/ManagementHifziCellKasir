@@ -600,7 +600,8 @@ if (!window.firebaseConfigInitialized) {
           'webpos_gas_secret_key', 'webpos_latest_uang_kasir', 'webpos_debts_cache',
           'temp_hitung_kasir', 'webpos_supabase_config', 'webpos_supabase_pending_queue',
           'webpos_active_store_id', 'webpos_store_business_type', 'webpos_active_store_name',
-          'webpos_dev_view_store_id', 'webpos_dev_view_business_type', 'webpos_dev_view_store_name'
+          'webpos_dev_view_store_id', 'webpos_dev_view_business_type', 'webpos_dev_view_store_name',
+          'wpos_mb_stores_meta_v1'
         ].forEach(function(k) { localStorage.removeItem(k); });
         if (window.WebPOSTenant) {
           if (typeof window.WebPOSTenant.clearTenantCaches === 'function') window.WebPOSTenant.clearTenantCaches();
