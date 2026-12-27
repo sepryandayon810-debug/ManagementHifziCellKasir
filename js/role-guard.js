@@ -681,3 +681,13 @@
   });
 })();
 var RoleGuard = window.RoleGuard;
+
+document.addEventListener("DOMContentLoaded", function () {
+  var p = window.location.pathname || "";
+  if (/login\.html|order\.html/i.test(p)) return;
+  if (window.WebPOSQrOrder || document.querySelector('script[src*="qr-order.js"]')) return;
+  var s = document.createElement("script");
+  s.src = "js/qr-order.js";
+  s.defer = true;
+  document.body.appendChild(s);
+});
