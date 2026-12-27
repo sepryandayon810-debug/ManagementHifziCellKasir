@@ -6665,7 +6665,11 @@ document.getElementById('btnConfirmPaymentDesktop').addEventListener('click', pr
           discountPercent = 0;
           discountNote = '';
           kasirRoundingMode = '0';
-          localStorage.removeItem('kasir_note');
+        localStorage.removeItem('kasir_note');
+        if (window.__activeQrOrderId && window.WebPOSQrOrder && typeof window.WebPOSQrOrder.markCompleted === 'function') {
+          window.WebPOSQrOrder.markCompleted(window.__activeQrOrderId);
+          window.__activeQrOrderId = '';
+        }
           saveCart(); renderCart(); updateSummary();
           paymentModal.classList.remove('active');
           document.getElementById('cartSection').classList.remove('open');
@@ -11556,8 +11560,15 @@ function renderRekapFromCurrentState() {
       discountPercent = 0;
       discountNote = '';
 
-      var refLabel = (order.tableNo ? ('Meja ' + order.tableNo + ' - ') : '') + (order.customerName || 'Pelanggan');
-      var noteLabel = '#' + (order.orderCode || 'QR') + (order.note ? (' | ' + order.note) : '');
+      window.__activeQrOrderId = order.id || '';
+      var targetNotes = order.items
+        .filter(function(it) { return it && it.targetNumber; })
+        .map(function(it) { return (it.targetLabel || 'Tujuan') + ': ' + it.targetNumber; });
+      var refLabel = (order.tableNo ? (order.tableNo + ' - ') : '') + (order.customerName || 'Pelanggan');
+      var noteParts = ['#' + (order.orderCode || 'QR')];
+      if (targetNotes.length) noteParts.push(targetNotes.join(', '));
+      if (order.note) noteParts.push(order.note);
+      var noteLabel = noteParts.join(' | ');
       try {
         localStorage.setItem('kasir_note', refLabel + ' (' + noteLabel + ')');
       } catch (e) {}
