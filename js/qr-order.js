@@ -39,11 +39,35 @@
     return cfg;
   }
 
+  function syncAndroidSoundConfig(cfg) {
+    try {
+      if (window.AndroidNotify && typeof window.AndroidNotify.syncSoundConfig === "function") {
+        var c = cfg || DEFAULT_SOUND_CFG;
+        window.AndroidNotify.syncSoundConfig(
+          Boolean(c.enabled),
+          String(c.tone || "tingtong"),
+          Number(c.volume || 0.9),
+          String(c.repeat || "2x"),
+          Boolean(c.vibrate)
+        );
+      }
+    } catch (e) {}
+  }
+
+  function syncAndroidCustomAudio(dataUrl) {
+    try {
+      if (window.AndroidNotify && typeof window.AndroidNotify.saveCustomAudio === "function") {
+        window.AndroidNotify.saveCustomAudio(String(dataUrl || ""));
+      }
+    } catch (e) {}
+  }
+
   function saveSoundCfg(cfg) {
     try {
       localStorage.setItem(SOUND_CFG_KEY, JSON.stringify(cfg));
       localStorage.setItem(SOUND_KEY, cfg.enabled ? "on" : "off");
     } catch (e) {}
+    syncAndroidSoundConfig(cfg);
   }
 
   function getCustomAudioData() {
@@ -59,6 +83,7 @@
   function saveCustomAudioData(name, dataUrl) {
     try {
       localStorage.setItem(CUSTOM_AUDIO_KEY, JSON.stringify({ name: name || "Custom Audio", dataUrl: dataUrl }));
+      syncAndroidCustomAudio(dataUrl);
       return true;
     } catch (e) {
       return false;
@@ -67,8 +92,9 @@
 
   function clearCustomAudioData() {
     try { localStorage.removeItem(CUSTOM_AUDIO_KEY); } catch (e) {}
+    syncAndroidCustomAudio("");
   }
-
+  
   var state = {
     orders: [],
     filter: "new",
