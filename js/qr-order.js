@@ -1,4 +1,4 @@
-// js/qr-order.js — Pesanan QR Real-Time Global (Semua Halaman, Badge Merah Khusus Kasir) + Tab Suara + Notif Bar HP + Poster QR
+// js/qr-order.js — Pesanan QR Real-Time Global (Semua Halaman, Badge Merah Khusus Kasir) + Auto-Stok Anti Dobel Order + Tab Suara + Notif Bar HP + Poster QR
 (function () {
   "use strict";
   if (window.WebPOSQrOrder) return;
@@ -75,7 +75,9 @@
     activeTab: "orders",
     soundCfg: loadSoundCfg(),
     unsub: null,
+    unsubProducts: null,
     initialLoaded: false,
+    initialProductsLoaded: false,
     knownNewIds: {},
     catalogMeta: null,
     audioCtx: null,
@@ -87,9 +89,13 @@
     highlightOrderId: "",
     isKasirPage: false,
     isSettingPage: false,
+    isProdukPage: false,
     bannerTimer: null,
     activeBannerOrderId: "",
-    customAudioEl: null
+    customAudioEl: null,
+    autoSyncTimer: null,
+    syncInFlight: false,
+    lastCatalogSig: ""
   };
 
   function escHtml(str) {
@@ -184,6 +190,37 @@
     var url = basePath + "page-kasir.html";
     if (orderId) url += "?qr_order=" + encodeURIComponent(orderId);
     return url;
+  }
+
+  // ==================== RESERVED STOCK HELPER (ANTI DOBEL ORDER) ====================
+  function buildReservedMap(orders) {
+    var map = {};
+    (orders || []).forEach(function (o) {
+      var st = o && o.status;
+      if (st !== "new" && st !== "processing") return;
+      var items = Array.isArray(o.items) ? o.items : [];
+      items.forEach(function (it) {
+        var pid = String((it && it.productId) || "");
+        if (!pid) return;
+        var q = Math.max(0, Math.floor(Number(it.quantity) || 0));
+        if (q > 0) map[pid] = (map[pid] || 0) + q;
+      });
+    });
+    return map;
+  }
+
+  function computeCatalogSignature(products) {
+    return (products || []).map(function (p) {
+      return p.id + "|" + p.name + "|" + p.price + "|" + (p.isUnlimited ? "U" : String(p.stock)) + "|" + (p.available ? "1" : "0");
+    }).join(";");
+  }
+
+  function scheduleAutoCatalogSync() {
+    if (!window.db) return;
+    clearTimeout(state.autoSyncTimer);
+    state.autoSyncTimer = setTimeout(function () {
+      syncPublicCatalog({ silent: true, onlyIfEnabled: true });
+    }, 1100);
   }
 
   // ==================== AUDIO ENGINE (MOBILE-PROOF + CUSTOM) ====================
@@ -751,7 +788,7 @@
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 13px;border-radius:12px;background:var(--bg-subtle,rgba(79,70,229,0.06));border:1px solid var(--border-color,var(--border,#e2e8f0));">' +
           '<div>' +
             '<div style="font-weight:800;font-size:0.86rem;">Status Menu QR: ' +
-              (meta ? (enabled ? '<span style="color:#059669;">AKTIF</span>' : '<span style="color:#dc2626;">NONAKTIF</span>') : '<span style="color:#d97706;">BELUM DISINKRON</span>') +
+              (meta ? (enabled ? '<span style="color:#059669;">AKTIF (Auto-Stok)</span>' : '<span style="color:#dc2626;">NONAKTIF</span>') : '<span style="color:#d97706;">BELUM DISINKRON</span>') +
             '</div>' +
             '<div style="font-size:0.74rem;color:var(--text-muted,#64748b);margin-top:2px;">' +
               prodCount + ' produk tayang • Update: ' + escHtml(updatedLabel) +
@@ -1018,24 +1055,42 @@
     }
   }
 
-  // ==================== FIRESTORE OPERATIONS ====================
+  // ==================== FIRESTORE OPERATIONS (AUTO-STOK + ANTI DOBEL ORDER) ====================
   async function loadCatalogMeta() {
     if (!window.db) return;
     try {
       var snap = await getPublicCatalogRef().get();
       state.catalogMeta = snap.exists ? snap.data() : null;
+      if (state.catalogMeta && Array.isArray(state.catalogMeta.products)) {
+        state.lastCatalogSig = computeCatalogSignature(state.catalogMeta.products);
+      }
     } catch (e) {
       console.warn("Load public_catalog meta:", e);
     }
   }
 
-  async function syncPublicCatalog() {
+  async function syncPublicCatalog(opts) {
+    var options = opts || {};
+    var silent = Boolean(options.silent);
+    var onlyIfEnabled = Boolean(options.onlyIfEnabled);
+
     if (!window.db) {
-      notify("Database belum siap", "error");
+      if (!silent) notify("Database belum siap", "error");
       return;
     }
-    notify("Menyinkronkan daftar produk ke Menu QR...", "info");
+    if (state.syncInFlight) return;
+    state.syncInFlight = true;
+
     try {
+      if (onlyIfEnabled) {
+        if (!state.catalogMeta) await loadCatalogMeta();
+        if (!state.catalogMeta || state.catalogMeta.enabled === false) {
+          return;
+        }
+      }
+
+      if (!silent) notify("Menyinkronkan daftar produk & stok ke Menu QR...", "info");
+
       var results = await Promise.all([
         window.db.collection("products").get(),
         window.db.collection("categories").get(),
@@ -1046,6 +1101,7 @@
       var catSnap = results[1];
       var setDoc = results[2];
       var storeSet = (setDoc && setDoc.exists) ? (setDoc.data() || {}) : {};
+      var reservedMap = buildReservedMap(state.orders);
 
       var catMap = {};
       var categories = [];
@@ -1065,7 +1121,9 @@
         var name = String(d.name || "").trim();
         if (!name) return;
         var isUnlimited = d.isUnlimited === true;
-        var stock = Number(d.stock) || 0;
+        var realStock = Math.max(0, Math.floor(Number(d.stock) || 0));
+        var reserved = reservedMap[doc.id] || 0;
+        var effectiveStock = isUnlimited ? 9999 : Math.max(0, realStock - reserved);
         var img = String(d.imageUrl || d.image || "").trim();
         var cleanImg = "";
         if (/^https?:\/\//i.test(img) || /^\.\/[a-zA-Z0-9._\-\/]+$/.test(img)) {
@@ -1081,7 +1139,9 @@
           categoryName: catMap[d.categoryId] || "",
           price: Math.max(0, Math.round(Number(d.sellingPrice || d.price || 0))),
           image: cleanImg,
-          available: isUnlimited || stock > 0
+          isUnlimited: isUnlimited,
+          stock: effectiveStock,
+          available: isUnlimited || effectiveStock > 0
         });
       });
 
@@ -1098,6 +1158,11 @@
         return item;
       });
 
+      var nextSig = computeCatalogSignature(safeProducts);
+      if (silent && nextSig === state.lastCatalogSig) {
+        return;
+      }
+
       var payload = {
         storeId: getCatalogStoreId(),
         storeName: String(storeSet.name || getActiveStoreName()).trim().slice(0, 80),
@@ -1113,11 +1178,18 @@
 
       await getPublicCatalogRef().set(payload, { merge: false });
       state.catalogMeta = payload;
+      state.lastCatalogSig = nextSig;
       refreshViews();
-      notify("Berhasil! " + safeProducts.length + " produk tayang di Menu QR.", "success");
+      if (!silent) {
+        notify("Berhasil! " + safeProducts.length + " produk & stok tayang di Menu QR.", "success");
+      }
     } catch (err) {
       console.error("Gagal sinkron Menu QR:", err);
-      notify("Gagal sinkron produk ke Menu QR. Pastikan Rules public_catalog sudah dipasang.", "error");
+      if (!silent) {
+        notify("Gagal sinkron produk ke Menu QR. Pastikan Rules public_catalog sudah dipasang.", "error");
+      }
+    } finally {
+      state.syncInFlight = false;
     }
   }
 
@@ -1153,7 +1225,7 @@
     var runDelete = async function () {
       try {
         await window.db.collection("online_orders").doc(orderId).delete();
-        notify("Pesanan dihapus", "info");
+        notify("Pesanan dihapus & stok QR dikembalikan", "info");
       } catch (err) {
         notify("Gagal menghapus pesanan", "error");
       }
@@ -1443,7 +1515,7 @@
 
     var syncBtn = e.target.closest("[data-qr-sync]");
     if (syncBtn) {
-      syncPublicCatalog();
+      syncPublicCatalog({ silent: false, onlyIfEnabled: false });
       return;
     }
 
@@ -1562,7 +1634,7 @@
     } catch (e) {}
   }
 
-  // ==================== REAL-TIME LISTENER (AKTIF DI SEMUA 27 HALAMAN) ====================
+  // ==================== REAL-TIME LISTENERS (ORDERS + AUTO-STOK) ====================
   function startOrderListener() {
     if (!window.db || state.unsub) return;
     try {
@@ -1585,9 +1657,14 @@
             }
           });
 
+          var wasLoaded = state.initialLoaded;
           state.orders = list;
           state.initialLoaded = true;
           refreshViews();
+
+          if (wasLoaded) {
+            scheduleAutoCatalogSync();
+          }
 
           if (incomingNew.length > 0) {
             var first = incomingNew[0];
@@ -1606,19 +1683,39 @@
     }
   }
 
+  function startProductStockAutoSync() {
+    if (!window.db || state.unsubProducts) return;
+    if (!state.isKasirPage && !state.isProdukPage) return;
+    try {
+      state.unsubProducts = window.db.collection("products").onSnapshot(function () {
+        if (!state.initialProductsLoaded) {
+          state.initialProductsLoaded = true;
+          return;
+        }
+        scheduleAutoCatalogSync();
+      }, function () {});
+    } catch (e) {}
+  }
+
   function attachAuthAndListener(attempt) {
     var tries = attempt || 0;
     if (window.auth && typeof window.auth.onAuthStateChanged === "function" && window.db) {
       window.auth.onAuthStateChanged(function (user) {
         if (!user) return;
+        loadCatalogMeta().then(function () {
+          if (state.isSettingPage) refreshSettingCard();
+        });
         startOrderListener();
-        if (state.isSettingPage) loadCatalogMeta().then(refreshSettingCard);
+        startProductStockAutoSync();
       });
       return;
     }
     if (window.db && !window.auth) {
+      loadCatalogMeta().then(function () {
+        if (state.isSettingPage) refreshSettingCard();
+      });
       startOrderListener();
-      if (state.isSettingPage) loadCatalogMeta().then(refreshSettingCard);
+      startProductStockAutoSync();
       return;
     }
     if (tries < 12) {
@@ -1646,8 +1743,8 @@
 
     state.isKasirPage = /page-kasir\.html/i.test(window.location.pathname) || Boolean(document.getElementById("headerPenjualan"));
     state.isSettingPage = /page-setting\.html/i.test(window.location.pathname) || Boolean(document.querySelector("#tab-toko .settings-grid"));
+    state.isProdukPage = /page-produk\.html/i.test(window.location.pathname);
 
-    // Badge merah HANYA dipasang di halaman Kasir agar halaman lain tetap bersih
     if (state.isKasirPage) {
       mountKasirHeaderButton();
       handleDeepLinkOrder();
