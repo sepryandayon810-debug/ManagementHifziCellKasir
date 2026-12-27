@@ -865,7 +865,7 @@
 
     var cardsHtml = filtered.map(function (o) {
       var st = o.status || "new";
-      var stLabel = st === "new" ? "BARU" : (st === "processing" ? "DIPROSES" : (st === "completed" ? "SELESAI" : "DIBATALKAN"));
+      var stLabel = st === "new" ? "BARU" : (st === "processing" ? "DIPROSES" : (st === "completed" ? "SELESAI" : (o.cancelledBy === "customer" ? "BATAL (PELANGGAN)" : "DIBATALKAN")));
       var typeLabel = o.orderTypeLabel || (o.orderType === "takeaway" ? "Ambil / Bungkus" : (o.orderType === "delivery" ? "Antar" : "Di Tempat"));
       var items = Array.isArray(o.items) ? o.items : [];
       var isHi = state.highlightOrderId && o.id === state.highlightOrderId;
@@ -899,7 +899,7 @@
       if (st === "new") {
         actionsHtml += '<button type="button" class="wpos-qr-actbtn" data-qr-act="process" data-oid="' + escHtml(o.id) + '"><i class="fas fa-fire"></i> Proses</button>';
       }
-      if (st !== "completed") {
+      if (st !== "completed" && st !== "cancelled") {
         actionsHtml += '<button type="button" class="wpos-qr-actbtn success" data-qr-act="complete" data-oid="' + escHtml(o.id) + '"><i class="fas fa-check"></i> Selesai</button>';
       }
       if (st === "new" || st === "processing") {
@@ -926,6 +926,7 @@
           '</div>' +
           '<div class="wpos-qr-items">' + itemsRows + '</div>' +
           (o.note ? '<div class="wpos-qr-note"><i class="fas fa-sticky-note"></i> <strong>Catatan:</strong> ' + escHtml(o.note) + '</div>' : '') +
+          (st === "cancelled" && o.cancelReason ? '<div class="wpos-qr-note" style="background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.28);color:#b91c1c;"><i class="fas fa-ban"></i> <strong>Alasan Batal:</strong> ' + escHtml(o.cancelReason) + '</div>' : '') +
           '<div class="wpos-qr-actions">' + actionsHtml + '</div>' +
         '</div>'
       );
