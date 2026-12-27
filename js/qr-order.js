@@ -209,12 +209,21 @@
     return map;
   }
 
-  function computeCatalogSignature(products) {
-    return (products || []).map(function (p) {
-      return p.id + "|" + p.name + "|" + p.price + "|" + (p.isUnlimited ? "U" : String(p.stock)) + "|" + (p.available ? "1" : "0");
-    }).join(";");
+  function sanitizeCatalogImage(raw, maxBase64Len) {
+    var img = String(raw || "").trim();
+    if (!img) return "";
+    if (/^https?:\/\//i.test(img) || /^\.?\/[a-zA-Z0-9._\-\/]+$/.test(img)) return img;
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(img) && img.length <= (maxBase64Len || 35000)) return img;
+    return "";
   }
 
+  function computeCatalogSignature(products, metaExtra) {
+    var base = (products || []).map(function (p) {
+      return p.id + "|" + p.name + "|" + p.price + "|" + (p.isUnlimited ? "U" : String(p.stock)) + "|" + (p.available ? "1" : "0") + "|" + (p.image ? p.image.length : 0);
+    }).join(";");
+    return base + "::" + String(metaExtra || "");
+  }
+  
   function scheduleAutoCatalogSync() {
     if (!window.db) return;
     clearTimeout(state.autoSyncTimer);
@@ -1103,34 +1112,35 @@
       var storeSet = (setDoc && setDoc.exists) ? (setDoc.data() || {}) : {};
       var reservedMap = buildReservedMap(state.orders);
 
+      var storeLogo = sanitizeCatalogImage(storeSet.logoDataUrl || storeSet.storeLogo || "", 160000);
+      var logoShape = String(storeSet.logoShape || "rounded").trim();
+
       var catMap = {};
       var categories = [];
       catSnap.forEach(function (doc) {
         var d = doc.data() || {};
         var name = String(d.name || "").trim();
         if (!name) return;
+        var catImg = sanitizeCatalogImage(d.imageUrl || d.image || "", 35000);
+        var preset = String(d.iconPreset || "").trim();
         catMap[doc.id] = name;
-        categories.push({ id: doc.id, name: name });
+        categories.push({ id: doc.id, name: name, imageUrl: catImg, iconPreset: preset });
       });
       categories.sort(function (a, b) { return a.name.localeCompare(b.name); });
 
       var rawProducts = [];
       prodSnap.forEach(function (doc) {
         var d = doc.data() || {};
-        if (d.isActive === false || d.hidden === true) return;
+        if (d.isActive === false || d.hidden === true || d.status === "inactive") return;
         var name = String(d.name || "").trim();
         if (!name) return;
         var isUnlimited = d.isUnlimited === true;
         var realStock = Math.max(0, Math.floor(Number(d.stock) || 0));
         var reserved = reservedMap[doc.id] || 0;
         var effectiveStock = isUnlimited ? 9999 : Math.max(0, realStock - reserved);
-        var img = String(d.imageUrl || d.image || "").trim();
-        var cleanImg = "";
-        if (/^https?:\/\//i.test(img) || /^\.\/[a-zA-Z0-9._\-\/]+$/.test(img)) {
-          cleanImg = img;
-        } else if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(img) && img.length <= 35000) {
-          cleanImg = img;
-        }
+        var rawImg = d.imageUrl || d.image || d.photoUrl || d.photo || d.foto || d.gambar || d.thumbnail || "";
+        if (rawImg && typeof rawImg === "object") rawImg = rawImg.url || rawImg.downloadURL || rawImg.src || "";
+        var cleanImg = sanitizeCatalogImage(rawImg, 35000);
 
         rawProducts.push({
           id: doc.id,
@@ -1147,10 +1157,10 @@
 
       rawProducts.sort(function (a, b) { return a.name.localeCompare(b.name); });
 
-      var estimatedBytes = 0;
+      var estimatedBytes = storeLogo.length + JSON.stringify(categories).length;
       var safeProducts = rawProducts.map(function (item) {
         var rowLen = JSON.stringify(item).length;
-        if (estimatedBytes + rowLen > 720000 && item.image && item.image.indexOf("data:image/") === 0) {
+        if (estimatedBytes + rowLen > 760000 && item.image && item.image.indexOf("data:image/") === 0) {
           item = Object.assign({}, item, { image: "" });
           rowLen = JSON.stringify(item).length;
         }
@@ -1158,7 +1168,10 @@
         return item;
       });
 
-      var nextSig = computeCatalogSignature(safeProducts);
+      var metaSig = storeLogo.length + "|" + logoShape + "|" + categories.map(function (c) {
+        return c.id + ":" + (c.iconPreset || "") + ":" + (c.imageUrl ? c.imageUrl.length : 0);
+      }).join(",");
+      var nextSig = computeCatalogSignature(safeProducts, metaSig);
       if (silent && nextSig === state.lastCatalogSig) {
         return;
       }
@@ -1166,6 +1179,8 @@
       var payload = {
         storeId: getCatalogStoreId(),
         storeName: String(storeSet.name || getActiveStoreName()).trim().slice(0, 80),
+        storeLogo: storeLogo,
+        logoShape: logoShape,
         businessType: getActiveBusinessType(),
         address: String(storeSet.address || "").trim().slice(0, 180),
         phone: String(storeSet.phone || "").trim().slice(0, 30),
@@ -1175,7 +1190,6 @@
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAtMs: Date.now()
       };
-
       await getPublicCatalogRef().set(payload, { merge: false });
       state.catalogMeta = payload;
       state.lastCatalogSig = nextSig;
