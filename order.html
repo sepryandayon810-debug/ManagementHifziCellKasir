@@ -1195,6 +1195,52 @@
       color: #fff;
       border-color: var(--primary);
     }
+    .hist-btn.danger {
+      background: rgba(239, 68, 68, 0.08);
+      color: #dc2626;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .btn-cancel-order {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1.5px solid rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.08);
+      color: #dc2626;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .btn-cancel-order:active { transform: scale(0.98); }
+    #cancelConfirmModal { z-index: 80; }
+    .cancel-reason-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0 14px;
+    }
+    .cancel-reason-chip {
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cancel-reason-chip.active {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: #ef4444;
+      color: #dc2626;
+    }
   </style>
 </head>
 <body>
@@ -1365,6 +1411,32 @@
     </div>
   </div>
 
+  <!-- Modal Konfirmasi Batalkan Pesanan -->
+  <div class="modal-backdrop" id="cancelConfirmModal">
+    <div class="modal-sheet" role="dialog" aria-modal="true" style="max-width:420px;">
+      <div class="modal-head">
+        <h3><i class="fas fa-ban" style="color:#dc2626;margin-right:7px;"></i> Batalkan Pesanan?</h3>
+        <button type="button" class="btn-close" id="btnCloseCancelModal" aria-label="Tutup"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:0.84rem;color:var(--muted);line-height:1.5;">
+          Pesanan <strong id="cancelOrderCodeLabel" style="color:var(--text);">#QR-0000</strong> akan dibatalkan dan tidak diproses kasir. Pilih alasan pembatalan:
+        </p>
+        <div class="cancel-reason-chips" id="cancelReasonChips">
+          <button type="button" class="cancel-reason-chip active" data-reason="Salah pilih produk / nomor">Salah pilih produk / nomor</button>
+          <button type="button" class="cancel-reason-chip" data-reason="Ingin ubah pesanan">Ingin ubah pesanan</button>
+          <button type="button" class="cancel-reason-chip" data-reason="Terlalu lama menunggu">Terlalu lama menunggu</button>
+          <button type="button" class="cancel-reason-chip" data-reason="Berubah pikiran">Berubah pikiran</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="hist-btn" id="btnCancelKeep" style="padding:12px;font-size:0.84rem;">Tidak Jadi</button>
+          <button type="button" class="hist-btn danger" id="btnConfirmCancelOrder" style="flex:1.3;padding:12px;font-size:0.84rem;background:#dc2626;color:#fff;border-color:#dc2626;">
+            <i class="fas fa-times-circle"></i> Ya, Batalkan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
   <script>
   (function () {
     "use strict";
@@ -1396,6 +1468,9 @@
       tableParam: "",
       submitting: false,
       activeReceiptId: "",
+      pendingCancelId: "",
+      cancelReason: "Salah pilih produk / nomor",
+      cancelling: false,
       orderUnsubs: {}
     };
 
@@ -1650,6 +1725,8 @@
           if (existing) {
             var changed = existing.status !== nextStatus;
             existing.status = nextStatus;
+            if (d.cancelledBy) existing.cancelledBy = d.cancelledBy;
+            if (d.cancelReason) existing.cancelReason = d.cancelReason;
             existing.updatedAtMs = d.updatedAtMs || Date.now();
             saveOrderHistory(list);
             updateHistoryBadge();
@@ -2238,7 +2315,12 @@
 
       var trackerHtml = "";
       if (stInfo.key === "cancelled") {
-        trackerHtml = '<div style="text-align:center;margin:10px 0;"><span class="rc-status-pill cancelled"><i class="fas fa-times-circle"></i> Pesanan Dibatalkan</span></div>';
+        var cancelLbl = orderData.cancelledBy === "customer" ? "Dibatalkan oleh Anda" : "Pesanan Dibatalkan";
+        trackerHtml =
+          '<div style="text-align:center;margin:10px 0;">' +
+            '<span class="rc-status-pill cancelled"><i class="fas fa-times-circle"></i> ' + escHtml(cancelLbl) + '</span>' +
+            (orderData.cancelReason ? '<div style="font-size:0.75rem;color:var(--muted);margin-top:5px;">Alasan: ' + escHtml(orderData.cancelReason) + '</div>' : '') +
+          '</div>';
       } else {
         var s1 = stInfo.step > 1 ? "done" : "active";
         var s2 = stInfo.step > 2 ? "done" : (stInfo.step === 2 ? "active" : "");
@@ -2274,7 +2356,10 @@
           '<span>Estimasi Total</span>' +
           '<strong>' + escHtml(formatRp(orderData.total)) + '</strong>' +
         '</div>' +
-        '<p class="rc-hint"><i class="fas fa-info-circle"></i> ' + escHtml(prof.receiptHint) + '</p>';
+        '<p class="rc-hint"><i class="fas fa-info-circle"></i> ' + escHtml(prof.receiptHint) + '</p>' +
+        (stInfo.key === "new" && orderData.id
+          ? '<button type="button" class="btn-cancel-order" data-cancel-order="' + escHtml(orderData.id) + '"><i class="fas fa-ban"></i> Batalkan Pesanan</button>'
+          : '');
     }
 
     function showReceiptModal(orderData) {
@@ -2325,11 +2410,98 @@
             '</div>' +
             '<div class="hist-actions">' +
               '<button type="button" class="hist-btn primary" data-hist-view="' + idx + '"><i class="fas fa-eye"></i> Pantau Status</button>' +
+              (st.key === "new" && o.id
+                ? '<button type="button" class="hist-btn danger" data-cancel-order="' + escHtml(o.id) + '"><i class="fas fa-ban"></i> Batalkan</button>'
+                : '') +
               '<button type="button" class="hist-btn" data-hist-reorder="' + idx + '"><i class="fas fa-redo"></i> Pesan Lagi</button>' +
             '</div>' +
           '</div>'
         );
       }).join("");
+    }
+
+    function openCancelModal(orderId) {
+      if (!orderId) return;
+      var list = loadOrderHistory();
+      var ord = list.find(function (x) { return x.id === orderId; });
+      if (!ord || (ord.status || "new") !== "new") {
+        showToast("Pesanan sudah diproses kasir dan tidak bisa dibatalkan", "warning");
+        return;
+      }
+      state.pendingCancelId = orderId;
+      state.cancelReason = "Salah pilih produk / nomor";
+      var lbl = document.getElementById("cancelOrderCodeLabel");
+      if (lbl) lbl.textContent = "#" + (ord.orderCode || "");
+      document.querySelectorAll("#cancelReasonChips .cancel-reason-chip").forEach(function (ch, idx) {
+        ch.classList.toggle("active", idx === 0);
+      });
+      var m = document.getElementById("cancelConfirmModal");
+      if (m) m.classList.add("active");
+    }
+
+    function closeCancelModal() {
+      var m = document.getElementById("cancelConfirmModal");
+      if (m) m.classList.remove("active");
+      state.pendingCancelId = "";
+    }
+
+    async function confirmCustomerCancel() {
+      if (state.cancelling || !state.pendingCancelId) return;
+      var oid = state.pendingCancelId;
+      var reason = String(state.cancelReason || "Dibatalkan pelanggan").slice(0, 120);
+      var btn = document.getElementById("btnConfirmCancelOrder");
+      state.cancelling = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Membatalkan...';
+      }
+      try {
+        var nowMs = Date.now();
+        await getOrdersCollectionRef().doc(oid).update({
+          status: "cancelled",
+          cancelledBy: "customer",
+          cancelReason: reason,
+          cancelledAtMs: nowMs,
+          updatedAtMs: nowMs
+        });
+        var list = loadOrderHistory();
+        var item = list.find(function (x) { return x.id === oid; });
+        if (item) {
+          item.status = "cancelled";
+          item.cancelledBy = "customer";
+          item.cancelReason = reason;
+          item.updatedAtMs = nowMs;
+          saveOrderHistory(list);
+          updateHistoryBadge();
+          refreshLiveStatusUI(item);
+        }
+        closeCancelModal();
+        showToast("Pesanan berhasil dibatalkan", "warning");
+      } catch (err) {
+        console.error("Gagal batal order:", err);
+        closeCancelModal();
+        showToast("Pesanan sudah diproses kasir dan tidak dapat dibatalkan lagi", "warning");
+        try {
+          var snap = await getOrdersCollectionRef().doc(oid).get();
+          if (snap.exists) {
+            var d = snap.data() || {};
+            var list2 = loadOrderHistory();
+            var it2 = list2.find(function (x) { return x.id === oid; });
+            if (it2 && d.status) {
+              it2.status = d.status;
+              saveOrderHistory(list2);
+              updateHistoryBadge();
+              refreshLiveStatusUI(it2);
+            }
+          }
+        } catch (e2) {}
+      } finally {
+        state.cancelling = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-times-circle"></i> Ya, Batalkan';
+        }
+      }
     }
 
     function openHistoryModal() {
@@ -2687,9 +2859,46 @@
         });
       }
 
+      var rcBodyEl = document.getElementById("receiptBody");
+      if (rcBodyEl) {
+        rcBodyEl.addEventListener("click", function (e) {
+          var cBtn = e.target.closest("[data-cancel-order]");
+          if (cBtn) openCancelModal(cBtn.getAttribute("data-cancel-order"));
+        });
+      }
+
+      var cancelChips = document.getElementById("cancelReasonChips");
+      if (cancelChips) {
+        cancelChips.addEventListener("click", function (e) {
+          var chip = e.target.closest(".cancel-reason-chip");
+          if (!chip) return;
+          cancelChips.querySelectorAll(".cancel-reason-chip").forEach(function (el) { el.classList.remove("active"); });
+          chip.classList.add("active");
+          state.cancelReason = chip.getAttribute("data-reason") || "Dibatalkan pelanggan";
+        });
+      }
+
+      var btnCloseCancel = document.getElementById("btnCloseCancelModal");
+      if (btnCloseCancel) btnCloseCancel.addEventListener("click", closeCancelModal);
+      var btnKeepOrder = document.getElementById("btnCancelKeep");
+      if (btnKeepOrder) btnKeepOrder.addEventListener("click", closeCancelModal);
+      var btnConfirmCancel = document.getElementById("btnConfirmCancelOrder");
+      if (btnConfirmCancel) btnConfirmCancel.addEventListener("click", confirmCustomerCancel);
+      var cancelModalEl = document.getElementById("cancelConfirmModal");
+      if (cancelModalEl) {
+        cancelModalEl.addEventListener("click", function (e) {
+          if (e.target === cancelModalEl) closeCancelModal();
+        });
+      }
+
       var histBody = document.getElementById("historyModalBody");
       if (histBody) {
         histBody.addEventListener("click", function (e) {
+          var cBtn = e.target.closest("[data-cancel-order]");
+          if (cBtn) {
+            openCancelModal(cBtn.getAttribute("data-cancel-order"));
+            return;
+          }
           var viewBtn = e.target.closest("[data-hist-view]");
           if (viewBtn) {
             var idx = Number(viewBtn.getAttribute("data-hist-view"));
