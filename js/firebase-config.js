@@ -5790,7 +5790,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       }, true);
     }
   }
-
+  
   function initDevSimAuthCheck() {
     if (!window.firebase || !firebase.auth || !firebase.firestore) return;
     firebase.auth().onAuthStateChanged(function(user) {
