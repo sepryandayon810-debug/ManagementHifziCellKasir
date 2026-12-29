@@ -285,60 +285,31 @@
     if (state.profitLoading) return;
     state.profitLoading = true;
     try {
+      var today = getTodayIso();
+      if (window.KasCore && typeof window.KasCore.getDailySummary === 'function') {
+        var summary = await window.KasCore.getDailySummary({ date: today });
+        state.profitAmount = Math.round(Number(summary && summary.totalProfit) || 0);
+        state.profitTxCount = Number(summary && (summary.salesServiceTransactionCount || summary.transactionCount)) || 0;
+        state.profitLoaded = true;
+        return;
+      }
+
       var dbInst = window.db || (window.firebase && firebase.firestore ? firebase.firestore() : null);
       if (!dbInst) return;
-      var today = getTodayIso();
-      var startDay = new Date();
-      startDay.setHours(0, 0, 0, 0);
-      var endDay = new Date();
-      endDay.setHours(23, 59, 59, 999);
-
       var totalProfit = 0;
       var txCount = 0;
-
-      var snapTx;
-      try {
-        snapTx = await dbInst.collection('transactions')
-          .where('timestamp', '>=', startDay.toISOString())
-          .where('timestamp', '<=', endDay.toISOString())
-          .get();
-      } catch (e1) {
-        snapTx = await dbInst.collection('transactions').orderBy('timestamp', 'desc').limit(300).get();
-      }
+      var snapTx = await dbInst.collection('transactions').where('date', '==', today).get();
       snapTx.forEach(function (doc) {
         var d = doc.data() || {};
-        if (String(d.status || '').toLowerCase() === 'void' || d.isVoid) return;
-        var dtStr = d.date || toLocalDateStr(d.timestamp || d.createdAt);
-        if (dtStr !== today) return;
+        var st = String(d.status || '').toLowerCase();
+        if (st === 'void' || st === 'voided' || st === 'cancelled' || d.isVoid) return;
         txCount++;
-        if (d.profit !== undefined && d.profit !== null && !isNaN(Number(d.profit))) {
+        if (window.KasCore && typeof window.KasCore.calculateTransactionProfit === 'function') {
+          totalProfit += Number(window.KasCore.calculateTransactionProfit(d)) || 0;
+        } else if (d.profit !== undefined && d.profit !== null && !isNaN(Number(d.profit))) {
           totalProfit += Number(d.profit) || 0;
-        } else if (Array.isArray(d.items)) {
-          var txP = 0;
-          d.items.forEach(function (it) {
-            var q = Number(it.qty || it.quantity || 1) || 0;
-            var sell = Number(it.price || it.sellingPrice || 0) || 0;
-            var cost = Number(it.costPrice || it.modal || it.buyPrice || 0) || 0;
-            txP += (sell - cost) * q;
-          });
-          txP -= Number(d.discount || 0) || 0;
-          totalProfit += txP;
         }
       });
-
-      var extraCols = ['cash_topup', 'cash_withdrawals'];
-      for (var c = 0; c < extraCols.length; c++) {
-        try {
-          var s = await dbInst.collection(extraCols[c]).where('date', '==', today).get();
-          s.forEach(function (doc) {
-            var d = doc.data() || {};
-            if (String(d.status || '').toLowerCase() === 'void' || d.isVoid) return;
-            var adm = Number(d.admin !== undefined ? d.admin : (d.adminFee !== undefined ? d.adminFee : (d.laba || 0))) || 0;
-            totalProfit += adm;
-          });
-        } catch (e2) {}
-      }
-
       state.profitAmount = Math.round(totalProfit);
       state.profitTxCount = txCount;
       state.profitLoaded = true;
@@ -431,6 +402,7 @@
     st.id = STYLE_ID;
     st.textContent = [
       '.wpos-cwa-btn{background:linear-gradient(135deg,#16a34a,#15803d) !important;color:#fff !important;border:none !important;box-shadow:0 4px 12px rgba(22,163,74,.25);}',
+      '#strukModal .struk-footer{flex-wrap:wrap;}',
       '.wpos-cwa-btn:hover{filter:brightness(1.06);transform:translateY(-1px);}',
       '.wpos-cwa-overlay{position:fixed;inset:0;z-index:10030;background:rgba(15,23,42,.66);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px;}',
       '.wpos-cwa-overlay.active{display:flex;}',
