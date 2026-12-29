@@ -834,7 +834,8 @@
         var bVal = wrap.querySelector('.wpos-exp-in-batch').value;
         var rVal = wrap.querySelector('.wpos-exp-in-rack').value;
         btn.disabled = true;
-        await saveProductExpiry(id, dVal, bVal, rVal);
+        var ok = await saveProductExpiry(id, dVal, bVal, rVal);
+        if (!ok) btn.disabled = false;
       });
     });
   }
