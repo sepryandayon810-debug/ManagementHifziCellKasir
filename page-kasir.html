@@ -5474,6 +5474,10 @@ async function loadCustomers() {
 }
 
     async function loadProducts(forceServer = false) {
+      if (window.WebPOSLowStock && !window._kasirLowStockSynced && navigator.onLine) {
+        window._kasirLowStockSynced = true;
+        window.WebPOSLowStock.loadConfig().then(() => { if (Array.isArray(products) && products.length) renderProducts(); }).catch(() => {});
+      }
       // ⭐ OFFLINE: langsung dari cache, skip Firebase
       if (!navigator.onLine) {
         const cached = await getProductsFromCache();
@@ -5639,6 +5643,7 @@ function renderProducts() {
     const imageUrl = getProductImage(p);
     const hasResellerPrice = getResellerPrice(p) !== null;
     
+    const lsEval = window.WebPOSLowStock ? window.WebPOSLowStock.evaluate(p) : null;
     let stockClass, stockText;
     if (isUnlimited) {
       stockClass = '';
@@ -5646,7 +5651,7 @@ function renderProducts() {
     } else if (p.stock <= 0) {
       stockClass = 'empty';
       stockText = 'Habis';
-    } else if (p.stock <= 5) {
+    } else if (lsEval ? lsEval.isLow : (p.stock <= 5)) {
       stockClass = 'low';
       stockText = p.stock + '';
     } else {
