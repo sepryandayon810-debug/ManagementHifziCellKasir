@@ -155,7 +155,7 @@ if (!window.firebaseConfigInitialized) {
           var lKeys = [];
           for (var li = 0; li < localStorage.length; li++) {
             var lk = localStorage.key(li);
-            if (lk && (lk.indexOf("webpos_sub_acc_") === 0 || lk.indexOf("webpos_nota_seq_") === 0 || lk.indexOf("webpos_nota_map_") === 0)) {
+            if (lk && (lk.indexOf("webpos_sub_acc_") === 0 || lk.indexOf("webpos_nota_seq_") === 0 || lk.indexOf("webpos_nota_map_") === 0 || lk.indexOf("webpos_lowstock_cfg_") === 0)) {
               lKeys.push(lk);
             }
           }
@@ -5994,5 +5994,198 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       '}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
+  })();
+
+  // =========================================================================
+  // PENGATURAN GLOBAL STOK MENIPIS PER TOKO (KONTER, APOTIK, RETAIL, DLL.)
+  // Prioritas: minStock Produk -> Kategori -> Satuan (Box/Strip/Botol) -> Default Toko
+  // =========================================================================
+  (function initGlobalLowStockEngine() {
+    if (window.WebPOSLowStock) return;
+    var _memCache = null;
+    var _memStoreKey = null;
+    var _pendingLoad = null;
+
+    function getStoreKey() {
+      try {
+        if (window.WebPOSTenant && typeof window.WebPOSTenant.getActiveStoreId === 'function') {
+          return window.WebPOSTenant.getActiveStoreId() || 'legacy_root';
+        }
+      } catch (e) {}
+      return 'legacy_root';
+    }
+
+    function getStorageKey() {
+      return 'webpos_lowstock_cfg_' + getStoreKey();
+    }
+
+    function normalizeConfig(raw) {
+      var src = (raw && typeof raw === 'object') ? raw : {};
+      var defVal = parseInt(src.defaultThreshold, 10);
+      if (!isFinite(defVal) || defVal < 1) defVal = 5;
+      var filterByCat = src.filterByCategory === true;
+      var monIds = Array.isArray(src.monitoredCategoryIds)
+        ? src.monitoredCategoryIds.map(function(x) { return String(x || '').trim(); }).filter(Boolean)
+        : [];
+      var catMap = {};
+      if (src.categoryThresholds && typeof src.categoryThresholds === 'object') {
+        Object.keys(src.categoryThresholds).forEach(function(k) {
+          var v = parseInt(src.categoryThresholds[k], 10);
+          if (isFinite(v) && v > 0) catMap[String(k)] = v;
+        });
+      }
+      var unitMap = {};
+      if (src.unitThresholds && typeof src.unitThresholds === 'object') {
+        Object.keys(src.unitThresholds).forEach(function(k) {
+          var uk = String(k || '').trim().toLowerCase();
+          var v = parseInt(src.unitThresholds[k], 10);
+          if (uk && isFinite(v) && v > 0) unitMap[uk] = v;
+        });
+      }
+      return {
+        defaultThreshold: defVal,
+        filterByCategory: filterByCat,
+        monitoredCategoryIds: monIds,
+        categoryThresholds: catMap,
+        unitThresholds: unitMap
+      };
+    }
+
+    function getConfig() {
+      var sk = getStoreKey();
+      if (_memCache && _memStoreKey === sk) return _memCache;
+      try {
+        var raw = localStorage.getItem('webpos_lowstock_cfg_' + sk);
+        if (raw) {
+          _memCache = normalizeConfig(JSON.parse(raw));
+          _memStoreKey = sk;
+          return _memCache;
+        }
+      } catch (e) {}
+      return normalizeConfig(null);
+    }
+
+    function setLocalCache(cfg) {
+      var sk = getStoreKey();
+      var clean = normalizeConfig(cfg);
+      _memCache = clean;
+      _memStoreKey = sk;
+      try { localStorage.setItem('webpos_lowstock_cfg_' + sk, JSON.stringify(clean)); } catch (e) {}
+      return clean;
+    }
+
+    function loadConfig(forceRefresh) {
+      var sk = getStoreKey();
+      if (!forceRefresh && _memCache && _memStoreKey === sk && _memCache.__loadedFromServer) {
+        return Promise.resolve(_memCache);
+      }
+      if (!forceRefresh && _pendingLoad) return _pendingLoad;
+      var fsDb = window.db || (window.firebase && firebase.firestore ? firebase.firestore() : null);
+      if (!fsDb) return Promise.resolve(getConfig());
+      _pendingLoad = fsDb.collection('settings').doc('store').get().then(function(doc) {
+        var data = (doc && doc.exists) ? (doc.data() || {}) : {};
+        var clean = setLocalCache(data.lowStockConfig || null);
+        clean.__loadedFromServer = true;
+        _pendingLoad = null;
+        return clean;
+      }).catch(function() {
+        _pendingLoad = null;
+        return getConfig();
+      });
+      return _pendingLoad;
+    }
+
+    function saveConfig(cfg) {
+      var clean = normalizeConfig(cfg);
+      var payload = {
+        defaultThreshold: clean.defaultThreshold,
+        filterByCategory: clean.filterByCategory,
+        monitoredCategoryIds: clean.monitoredCategoryIds,
+        categoryThresholds: clean.categoryThresholds,
+        unitThresholds: clean.unitThresholds
+      };
+      var fsDb = window.db || (window.firebase && firebase.firestore ? firebase.firestore() : null);
+      if (!fsDb) return Promise.reject(new Error('Firestore belum siap'));
+      return fsDb.collection('settings').doc('store').set({
+        lowStockConfig: payload,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true }).then(function() {
+        var saved = setLocalCache(payload);
+        saved.__loadedFromServer = true;
+        return saved;
+      });
+    }
+
+    function isMonitored(product, cfgOverride) {
+      if (!product) return false;
+      if (product.status === 'inactive') return false;
+      var stock = Number(product.stock) || 0;
+      if (product.isUnlimited === true || stock >= 9999) return false;
+      var cfg = cfgOverride || getConfig();
+      if (!cfg.filterByCategory) return true;
+      var catKey = String(product.categoryId || '').trim() || '__none__';
+      return cfg.monitoredCategoryIds.indexOf(catKey) !== -1;
+    }
+
+    function getThreshold(product, cfgOverride) {
+      var cfg = cfgOverride || getConfig();
+      if (product) {
+        var pMin = parseInt(product.minStock, 10);
+        if (isFinite(pMin) && pMin > 0) return pMin;
+        var catKey = String(product.categoryId || '').trim() || '__none__';
+        if (cfg.categoryThresholds && cfg.categoryThresholds[catKey] > 0) {
+          return cfg.categoryThresholds[catKey];
+        }
+        var unitKey = String(product.unit || '').trim().toLowerCase();
+        if (unitKey && cfg.unitThresholds && cfg.unitThresholds[unitKey] > 0) {
+          return cfg.unitThresholds[unitKey];
+        }
+      }
+      return cfg.defaultThreshold || 5;
+    }
+
+    function evaluate(product, cfgOverride) {
+      var cfg = cfgOverride || getConfig();
+      var stock = Number(product && product.stock) || 0;
+      var isUnlimited = !!(product && (product.isUnlimited === true || stock >= 9999));
+      var monitored = isMonitored(product, cfg);
+      var threshold = getThreshold(product, cfg);
+      var isOut = monitored && stock <= 0;
+      var isLow = monitored && stock > 0 && stock <= threshold;
+      var unitLabel = String((product && product.unit) || 'pcs').trim() || 'pcs';
+      return {
+        isUnlimited: isUnlimited,
+        monitored: monitored,
+        threshold: threshold,
+        isOut: isOut,
+        isLow: isLow,
+        isAlert: isOut || isLow,
+        unitLabel: unitLabel
+      };
+    }
+
+    function getSummaryText(cfgOverride) {
+      var cfg = cfgOverride || getConfig();
+      var parts = ['Default ≤ ' + (cfg.defaultThreshold || 5)];
+      if (cfg.filterByCategory) {
+        parts.push(cfg.monitoredCategoryIds.length + ' kategori dipantau');
+      } else {
+        parts.push('Semua kategori aktif');
+      }
+      var unitCount = Object.keys(cfg.unitThresholds || {}).length;
+      if (unitCount > 0) parts.push(unitCount + ' aturan satuan');
+      return parts.join(' • ');
+    }
+
+    window.WebPOSLowStock = {
+      normalizeConfig: normalizeConfig,
+      getConfig: getConfig,
+      loadConfig: loadConfig,
+      saveConfig: saveConfig,
+      isMonitored: isMonitored,
+      getThreshold: getThreshold,
+      evaluate: evaluate,
+      getSummaryText: getSummaryText
+    };
   })();
 })();
