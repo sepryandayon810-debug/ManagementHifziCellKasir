@@ -1924,7 +1924,14 @@
     setupSidebarEvents();
     setupTabs();
     setupViewToggle();
-    Promise.all([loadCategories(), loadProducts()]);
+    Promise.all([
+      window.WebPOSLowStock ? window.WebPOSLowStock.loadConfig().then(cfg => {
+        const msEl = document.getElementById("produkMinStock");
+        if (msEl && cfg && cfg.defaultThreshold) msEl.placeholder = "Default toko: " + cfg.defaultThreshold;
+      }) : Promise.resolve(),
+      loadCategories(),
+      loadProducts()
+    ]);
     
     document.getElementById("btnAddProduk").onclick = () => openProductModal();
     document.getElementById("closeProdukModal").onclick = closeProductModal;
@@ -2810,13 +2817,14 @@ document.getElementById("filterKategori").onchange = function() {
         (p.barcode || "").toLowerCase().includes(search) ||
         (p.rack || "").toLowerCase().includes(search) ||
         (p.batchNo || "").toLowerCase().includes(search);
-      const minS = (Number(p.minStock) > 0 ? Number(p.minStock) : 5);
+      const lsEval = window.WebPOSLowStock ? window.WebPOSLowStock.evaluate(p) : null;
+      const minS = lsEval ? lsEval.threshold : (Number(p.minStock) > 0 ? Number(p.minStock) : 5);
       const exp = getProductExpiryInfo(p.expiryDate);
       let matchStatus = true;
       if (statusFilter === "active" || statusFilter === "inactive") {
         matchStatus = p.status === statusFilter;
       } else if (statusFilter === "low_stock") {
-        matchStatus = !p.isUnlimited && (Number(p.stock) || 0) <= minS;
+        matchStatus = lsEval ? lsEval.isAlert : (!p.isUnlimited && (Number(p.stock) || 0) <= minS);
       } else if (statusFilter === "exp_soon") {
         matchStatus = exp.state === "soon";
       } else if (statusFilter === "expired") {
