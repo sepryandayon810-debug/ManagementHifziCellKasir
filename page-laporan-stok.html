@@ -806,7 +806,10 @@
         const overlay = document.getElementById('loadingOverlay');
         if (overlay) overlay.style.opacity = '1', overlay.style.visibility = 'visible';
         try {
-          const snap = await db.collection("products").get();
+          const [, snap] = await Promise.all([
+            window.WebPOSLowStock ? window.WebPOSLowStock.loadConfig() : Promise.resolve(),
+            db.collection("products").get()
+          ]);
           productsList = [];
           snap.forEach(doc => {
             productsList.push({ id: doc.id, ...doc.data() });
@@ -822,7 +825,13 @@
       }
 
       function getStockMin(p) {
+        if (window.WebPOSLowStock) return window.WebPOSLowStock.getThreshold(p);
         return (Number(p && p.minStock) > 0) ? Number(p.minStock) : 5;
+      }
+
+      function isStockMonitored(p) {
+        if (window.WebPOSLowStock) return window.WebPOSLowStock.isMonitored(p);
+        return !(p && p.isUnlimited) && (p && p.status !== 'inactive');
       }
 
       function getExpiryMeta(expiryDate) {
@@ -846,10 +855,10 @@
         let habis = 0;
 
         products.forEach(p => {
-          if (p.isUnlimited) { aman++; return; }
+          if (p.isUnlimited || !isStockMonitored(p)) { aman++; return; }
           const stock = p.stock || 0;
           const minS = getStockMin(p);
-          if (stock === 0) habis++;
+          if (stock <= 0) habis++;
           else if (stock <= minS) rendah++;
           else aman++;
         });
@@ -878,12 +887,13 @@
           const stock = p.stock || 0;
           const minS = getStockMin(p);
           const exp = getExpiryMeta(p.expiryDate);
+          const monitored = isStockMonitored(p);
           let badge = '';
           if (p.isUnlimited) badge = '<span class="badge badge-success">Unlimited</span>';
-          else if (stock === 0) badge = '<span class="badge badge-danger">Habis</span>';
+          else if (!monitored) badge = '<span class="badge" style="background:var(--bg-subtle); color:var(--text-muted); border:1px solid var(--border);">Non-Pantauan</span>';
+          else if (stock <= 0) badge = '<span class="badge badge-danger">Habis</span>';
           else if (stock <= minS) badge = `<span class="badge badge-warning">Menipis (≤${minS})</span>`;
           else badge = '<span class="badge badge-success">Aman</span>';
-
           let expHtml = '';
           if (exp.state === 'expired') expHtml = ` <span class="badge badge-danger" style="font-size:0.65rem;">${Utils.escapeHtml(exp.label)}</span>`;
           else if (exp.state === 'soon') expHtml = ` <span class="badge badge-warning" style="font-size:0.65rem;">${Utils.escapeHtml(exp.label)}</span>`;
@@ -928,10 +938,11 @@
           let matchStatus = true;
           const stock = p.stock || 0;
           const minS = getStockMin(p);
+          const monitored = isStockMonitored(p);
           const exp = getExpiryMeta(p.expiryDate);
-          if (status === 'aman') matchStatus = p.isUnlimited || stock > minS;
-          else if (status === 'rendah') matchStatus = !p.isUnlimited && stock > 0 && stock <= minS;
-          else if (status === 'habis') matchStatus = !p.isUnlimited && stock === 0;
+          if (status === 'aman') matchStatus = p.isUnlimited || !monitored || stock > minS;
+          else if (status === 'rendah') matchStatus = monitored && stock > 0 && stock <= minS;
+          else if (status === 'habis') matchStatus = monitored && stock <= 0;
           else if (status === 'exp_soon') matchStatus = exp.state === 'soon';
           else if (status === 'expired') matchStatus = exp.state === 'expired';
 
@@ -943,10 +954,9 @@
 
       function copyRestockList() {
         const items = (productsList || []).filter(p => {
-          if (p.isUnlimited || p.status === 'inactive') return false;
+          if (!isStockMonitored(p)) return false;
           return (p.stock || 0) <= getStockMin(p);
         }).sort((a, b) => (a.stock || 0) - (b.stock || 0));
-
         if (!items.length) {
           Utils.showToast('Semua stok produk masih aman, belum ada yang perlu diorder.', 'info');
           return;
@@ -1008,11 +1018,15 @@
     'Stok': Number(product.stock || 0),
     'Satuan': product.unit || 'pcs',
     'Status':
-      Number(product.stock || 0) === 0
-        ? 'Habis'
-        : Number(product.stock || 0) <= 5
-          ? 'Menipis'
-          : 'Aman'
+      product.isUnlimited
+        ? 'Unlimited'
+        : !isStockMonitored(product)
+          ? 'Non-Pantauan'
+          : Number(product.stock || 0) <= 0
+            ? 'Habis'
+            : Number(product.stock || 0) <= getStockMin(product)
+              ? 'Menipis'
+              : 'Aman'
   }));
 
   const headers = [
