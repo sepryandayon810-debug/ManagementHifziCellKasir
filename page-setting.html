@@ -275,6 +275,26 @@
     .setting-label { font-weight: 700; font-size: 0.88rem; color: var(--text-main); margin-bottom: 0.15rem; }
     .setting-desc { font-size: 0.78rem; color: var(--text-muted); }
 
+    /* Pengaturan Global Stok Menipis (Multi-Toko: Konter, Apotik, Retail) */
+    .ls-box { padding: 0.85rem; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border); margin-bottom: 1rem; }
+    .ls-head-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+    .ls-mini-btn { padding: 0.28rem 0.58rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-main); font-size: 0.72rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .ls-mini-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .ls-cat-list { display: flex; flex-direction: column; gap: 0.45rem; max-height: 270px; overflow-y: auto; padding-right: 2px; }
+    .ls-cat-row { display: flex; align-items: center; justify-content: space-between; gap: 0.55rem; padding: 0.52rem 0.7rem; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border); }
+    .ls-cat-row.disabled { opacity: 0.58; }
+    .ls-cat-check { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1; cursor: pointer; font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
+    .ls-cat-check input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--primary); flex-shrink: 0; cursor: pointer; }
+    .ls-cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ls-num-input { width: 82px; padding: 0.36rem 0.5rem; border: 1.5px solid var(--border); border-radius: 8px; background: var(--bg-subtle); color: var(--text-main); font-size: 0.8rem; font-weight: 700; text-align: center; font-family: inherit; flex-shrink: 0; }
+    .ls-num-input:focus { border-color: var(--primary); background: var(--bg-surface); outline: none; }
+    .ls-unit-list { display: flex; flex-direction: column; gap: 0.45rem; }
+    .ls-unit-row { display: flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.65rem; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border); }
+    .ls-unit-name-input { flex: 1; min-width: 0; padding: 0.36rem 0.55rem; border: 1.5px solid var(--border); border-radius: 8px; background: var(--bg-subtle); color: var(--text-main); font-size: 0.8rem; font-weight: 700; font-family: inherit; }
+    .ls-unit-name-input:focus { border-color: var(--primary); background: var(--bg-surface); outline: none; }
+    .ls-unit-del { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-subtle); color: var(--danger); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ls-priority-note { font-size: 0.74rem; color: var(--text-muted); line-height: 1.45; padding: 0.65rem 0.8rem; border-radius: 10px; background: var(--primary-light); border: 1px solid var(--border); margin-bottom: 1rem; }
+
     .theme-options-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
       gap: 0.75rem; margin-top: 0.75rem;
@@ -632,6 +652,77 @@
               </div>
               <button type="button" class="btn btn-primary btn-block" id="btnSaveStore">
                 <i class="fas fa-save"></i> Simpan Informasi Toko
+              </button>
+            </div>
+          </div>
+
+          <!-- PENGATURAN GLOBAL STOK MENIPIS (BERLAKU SEMUA HALAMAN & PER TOKO) -->
+          <div class="card" id="lowStockSettingsCard">
+            <div class="card-header">
+              <h3 class="card-title"><i class="fas fa-bell" style="color:#ea580c;"></i> Pengaturan Stok Menipis (Global Toko)</h3>
+            </div>
+            <div class="card-body">
+              <div class="ls-priority-note">
+                <strong>Berlaku otomatis di Dashboard, Kasir, Produk &amp; Laporan Stok</strong> khusus toko ini.<br>
+                Urutan prioritas batas minimal: <b>Per Produk</b> &rarr; <b>Per Kategori</b> &rarr; <b>Per Satuan (Box/Strip/Botol/Pcs)</b> &rarr; <b>Default Toko</b>.
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="lsDefaultThreshold">Batas Minimal Default Toko</label>
+                <div style="display:flex; align-items:center; gap:0.6rem;">
+                  <input type="number" class="form-input" id="lsDefaultThreshold" min="1" max="9999" value="5" style="max-width:130px; font-weight:800;">
+                  <span style="font-size:0.78rem; color:var(--text-muted); line-height:1.35;">Dipakai jika produk, kategori, dan satuan belum diset angka khusus (contoh: Konter <b>10</b>, Apotik <b>5</b>).</span>
+                </div>
+              </div>
+
+              <div class="ls-box">
+                <div class="ls-head-row" style="margin-bottom:0.45rem;">
+                  <div>
+                    <div style="font-size:0.84rem; font-weight:800; color:var(--text-main);">Filter Kategori Pantauan</div>
+                    <div style="font-size:0.73rem; color:var(--text-muted);">Atur kategori mana saja yang masuk peringatan stok menipis &amp; batas minimalnya (opsional).</div>
+                  </div>
+                </div>
+                <label style="display:flex; align-items:center; gap:0.55rem; padding:0.55rem 0.7rem; border-radius:10px; background:var(--bg-surface); border:1px solid var(--border); cursor:pointer; margin-bottom:0.65rem;">
+                  <input type="checkbox" id="lsFilterByCategory" style="width:18px; height:18px; accent-color:var(--primary); cursor:pointer;">
+                  <span style="font-size:0.82rem; font-weight:700; color:var(--text-main);">Hanya pantau kategori yang dicentang di bawah</span>
+                </label>
+
+                <div class="ls-head-row">
+                  <span style="font-size:0.74rem; font-weight:700; color:var(--text-sub);" id="lsCatSummaryText">Memuat kategori toko...</span>
+                  <div style="display:flex; gap:0.35rem;">
+                    <button type="button" class="ls-mini-btn" id="btnLsSelectAllCat">Pilih Semua</button>
+                    <button type="button" class="ls-mini-btn" id="btnLsClearCat">Kosongkan</button>
+                  </div>
+                </div>
+                <div class="ls-cat-list" id="lsCategoryList">
+                  <div style="text-align:center; padding:1rem; font-size:0.8rem; color:var(--text-muted);">Memuat daftar kategori...</div>
+                </div>
+              </div>
+
+              <div class="ls-box">
+                <div class="ls-head-row">
+                  <div>
+                    <div style="font-size:0.84rem; font-weight:800; color:var(--text-main);">Batas Minimal per Satuan / Unit (Opsional)</div>
+                    <div style="font-size:0.73rem; color:var(--text-muted);">Fleksibel untuk Apotik &amp; Grosir (contoh: <b>Box = 2</b>, <b>Botol = 5</b>, <b>Strip = 15</b>, <b>Pcs = 10</b>).</div>
+                  </div>
+                  <button type="button" class="ls-mini-btn" id="btnLsAddUnit"><i class="fas fa-plus"></i> Tambah Satuan</button>
+                </div>
+                <div class="ls-unit-list" id="lsUnitList"></div>
+                <datalist id="lsUnitSuggestions">
+                  <option value="Pcs"></option>
+                  <option value="Box"></option>
+                  <option value="Strip"></option>
+                  <option value="Botol"></option>
+                  <option value="Tube"></option>
+                  <option value="Pack"></option>
+                  <option value="Sachet"></option>
+                  <option value="Dus"></option>
+                  <option value="Lusin"></option>
+                </datalist>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-block" id="btnSaveLowStock">
+                <i class="fas fa-save"></i> Simpan Pengaturan Stok Menipis
               </button>
             </div>
           </div>
@@ -1364,9 +1455,18 @@
     }
 
     loadStoreSettings();
+    loadLowStockSettings();
 
     document.getElementById("btnSaveStore").onclick = saveStoreSettings;
+    document.getElementById("btnSaveLowStock").onclick = saveLowStockSettings;
     document.getElementById("btnSaveProfile").onclick = saveProfileName;
+
+    if (window.location.hash === "#lowStockSettingsCard") {
+      setTimeout(() => {
+        const el = document.getElementById("lowStockSettingsCard");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 350);
+    }
     
     // Logout internal tanpa confirm windows
     document.getElementById("btnLogout").onclick = () => {
@@ -1814,6 +1914,210 @@
     }
     renderLogoPreview();
     if (window.WebPOSBrandLogo) window.WebPOSBrandLogo.apply();
+  }
+
+  let _lsCategoriesCache = [];
+
+  function escapeLsHtml(v) {
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function updateLsCatVisualState() {
+    const filterOnly = !!document.getElementById("lsFilterByCategory")?.checked;
+    const rows = document.querySelectorAll("#lsCategoryList .ls-cat-row");
+    let checkedCnt = 0;
+    rows.forEach(row => {
+      const cb = row.querySelector('input[type="checkbox"]');
+      const checked = !!(cb && cb.checked);
+      if (checked) checkedCnt++;
+      row.classList.toggle("disabled", filterOnly && !checked);
+    });
+    const sumEl = document.getElementById("lsCatSummaryText");
+    if (sumEl) {
+      sumEl.textContent = filterOnly
+        ? `${checkedCnt} dari ${rows.length} kategori dipantau`
+        : `Semua kategori aktif dipantau (${rows.length} kategori)`;
+    }
+  }
+
+  function addLsUnitRow(unitName = "", minVal = "") {
+    const listEl = document.getElementById("lsUnitList");
+    if (!listEl) return;
+    const emptyHint = listEl.querySelector(".ls-unit-empty");
+    if (emptyHint) emptyHint.remove();
+    const row = document.createElement("div");
+    row.className = "ls-unit-row";
+    row.innerHTML = `
+      <input type="text" class="ls-unit-name-input" list="lsUnitSuggestions" placeholder="Satuan (mis. Box / Strip / Botol)" value="${escapeLsHtml(unitName)}">
+      <input type="number" class="ls-num-input ls-unit-val-input" min="1" max="9999" placeholder="Min." value="${minVal ? escapeLsHtml(minVal) : ""}">
+      <button type="button" class="ls-unit-del" title="Hapus aturan satuan"><i class="fas fa-times"></i></button>
+    `;
+    row.querySelector(".ls-unit-del").onclick = () => {
+      row.remove();
+      if (!listEl.querySelector(".ls-unit-row")) {
+        listEl.innerHTML = '<div class="ls-unit-empty" style="font-size:0.76rem; color:var(--text-muted); padding:0.45rem 0.2rem;">Belum ada aturan satuan khusus. Klik <b>+ Tambah Satuan</b> jika ingin membedakan Box, Strip, Botol, dll.</div>';
+      }
+    };
+    listEl.appendChild(row);
+  }
+
+  async function loadLowStockSettings() {
+    const catListEl = document.getElementById("lsCategoryList");
+    const unitListEl = document.getElementById("lsUnitList");
+    if (!catListEl || !unitListEl) return;
+
+    try {
+      const [cfg, catSnap, prodSnap] = await Promise.all([
+        (window.WebPOSLowStock ? window.WebPOSLowStock.loadConfig(true) : Promise.resolve({ defaultThreshold: 5, filterByCategory: false, monitoredCategoryIds: [], categoryThresholds: {}, unitThresholds: {} })),
+        firebase.firestore().collection("categories").get(),
+        firebase.firestore().collection("products").get()
+      ]);
+
+      const defEl = document.getElementById("lsDefaultThreshold");
+      const filterCb = document.getElementById("lsFilterByCategory");
+      if (defEl) defEl.value = cfg.defaultThreshold || 5;
+      if (filterCb) {
+        filterCb.checked = !!cfg.filterByCategory;
+        filterCb.onchange = updateLsCatVisualState;
+      }
+
+      const cats = [];
+      let hasUncat = false;
+      const detectedUnits = new Set();
+      catSnap.forEach(doc => {
+        const c = doc.data() || {};
+        if (c.status === "inactive") return;
+        cats.push({ id: doc.id, name: c.name || "Tanpa Nama" });
+      });
+      cats.sort((a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base" }));
+
+      prodSnap.forEach(doc => {
+        const p = doc.data() || {};
+        if (p.status === "inactive") return;
+        if (!p.categoryId) hasUncat = true;
+        const u = String(p.unit || "").trim();
+        if (u) detectedUnits.add(u);
+      });
+      if (hasUncat) cats.push({ id: "__none__", name: "Umum / Tanpa Kategori" });
+      _lsCategoriesCache = cats;
+
+      const monSet = new Set(cfg.monitoredCategoryIds || []);
+      const catThresholds = cfg.categoryThresholds || {};
+
+      if (cats.length === 0) {
+        catListEl.innerHTML = '<div style="text-align:center; padding:0.9rem; font-size:0.78rem; color:var(--text-muted);">Belum ada kategori produk aktif.</div>';
+      } else {
+        catListEl.innerHTML = cats.map(c => {
+          const isChecked = cfg.filterByCategory ? monSet.has(c.id) : true;
+          const catMin = catThresholds[c.id] > 0 ? catThresholds[c.id] : "";
+          return `
+            <div class="ls-cat-row" data-cat-id="${escapeLsHtml(c.id)}">
+              <label class="ls-cat-check">
+                <input type="checkbox" class="ls-cat-cb" ${isChecked ? "checked" : ""}>
+                <span class="ls-cat-name">${escapeLsHtml(c.name)}</span>
+              </label>
+              <input type="number" class="ls-num-input ls-cat-min" min="1" max="9999" placeholder="Default" title="Kosongkan untuk ikut aturan Satuan/Default Toko" value="${catMin}">
+            </div>
+          `;
+        }).join("");
+        catListEl.querySelectorAll(".ls-cat-cb").forEach(cb => {
+          cb.onchange = updateLsCatVisualState;
+        });
+      }
+
+      const btnAll = document.getElementById("btnLsSelectAllCat");
+      const btnClear = document.getElementById("btnLsClearCat");
+      if (btnAll) btnAll.onclick = () => {
+        catListEl.querySelectorAll(".ls-cat-cb").forEach(cb => { cb.checked = true; });
+        updateLsCatVisualState();
+      };
+      if (btnClear) btnClear.onclick = () => {
+        catListEl.querySelectorAll(".ls-cat-cb").forEach(cb => { cb.checked = false; });
+        updateLsCatVisualState();
+      };
+      updateLsCatVisualState();
+
+      const dl = document.getElementById("lsUnitSuggestions");
+      if (dl && detectedUnits.size > 0) {
+        const existingOpts = new Set(Array.from(dl.querySelectorAll("option")).map(o => o.value.toLowerCase()));
+        detectedUnits.forEach(u => {
+          if (!existingOpts.has(u.toLowerCase())) {
+            const opt = document.createElement("option");
+            opt.value = u;
+            dl.appendChild(opt);
+          }
+        });
+      }
+
+      unitListEl.innerHTML = "";
+      const savedUnits = cfg.unitThresholds || {};
+      const savedUnitKeys = Object.keys(savedUnits);
+      if (savedUnitKeys.length > 0) {
+        savedUnitKeys.forEach(uk => addLsUnitRow(uk.charAt(0).toUpperCase() + uk.slice(1), savedUnits[uk]));
+      } else {
+        unitListEl.innerHTML = '<div class="ls-unit-empty" style="font-size:0.76rem; color:var(--text-muted); padding:0.45rem 0.2rem;">Belum ada aturan satuan khusus. Klik <b>+ Tambah Satuan</b> jika ingin membedakan Box, Strip, Botol, dll.</div>';
+      }
+
+      const btnAddUnit = document.getElementById("btnLsAddUnit");
+      if (btnAddUnit) btnAddUnit.onclick = () => addLsUnitRow("", "");
+    } catch (err) {
+      console.error("Gagal memuat pengaturan stok menipis:", err);
+      catListEl.innerHTML = '<div style="text-align:center; padding:0.9rem; font-size:0.78rem; color:var(--danger);">Gagal memuat daftar kategori.</div>';
+    }
+  }
+
+  async function saveLowStockSettings() {
+    if (typeof RoleGuard !== "undefined" && typeof RoleGuard.hasPerm === "function" && !RoleGuard.hasPerm("tab_setting_toko", false, false)) {
+      toast("Anda tidak memiliki izin mengubah pengaturan toko!", "error");
+      return;
+    }
+    const defVal = parseInt(document.getElementById("lsDefaultThreshold")?.value, 10);
+    if (!isFinite(defVal) || defVal < 1) {
+      toast("Batas minimal default harus minimal 1!", "error");
+      return;
+    }
+    const filterByCategory = !!document.getElementById("lsFilterByCategory")?.checked;
+    const monitoredCategoryIds = [];
+    const categoryThresholds = {};
+    document.querySelectorAll("#lsCategoryList .ls-cat-row").forEach(row => {
+      const catId = row.dataset.catId;
+      if (!catId) return;
+      const checked = !!row.querySelector(".ls-cat-cb")?.checked;
+      if (checked) monitoredCategoryIds.push(catId);
+      const minVal = parseInt(row.querySelector(".ls-cat-min")?.value, 10);
+      if (isFinite(minVal) && minVal > 0) categoryThresholds[catId] = minVal;
+    });
+
+    const unitThresholds = {};
+    document.querySelectorAll("#lsUnitList .ls-unit-row").forEach(row => {
+      const uName = String(row.querySelector(".ls-unit-name-input")?.value || "").trim().toLowerCase();
+      const uMin = parseInt(row.querySelector(".ls-unit-val-input")?.value, 10);
+      if (uName && isFinite(uMin) && uMin > 0) unitThresholds[uName] = uMin;
+    });
+
+    const btn = document.getElementById("btnSaveLowStock");
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+    }
+    try {
+      await window.WebPOSLowStock.saveConfig({
+        defaultThreshold: defVal,
+        filterByCategory,
+        monitoredCategoryIds,
+        categoryThresholds,
+        unitThresholds
+      });
+      toast("Pengaturan stok menipis berhasil disimpan untuk toko ini!", "success");
+    } catch (err) {
+      console.error("Gagal simpan pengaturan stok menipis:", err);
+      toast("Gagal menyimpan pengaturan stok menipis!", "error");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Simpan Pengaturan Stok Menipis';
+      }
+    }
   }
 
   async function saveStoreSettings() {
