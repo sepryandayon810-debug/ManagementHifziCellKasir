@@ -1793,26 +1793,31 @@
   </div>
 </div>
 
-<!-- MODAL DETAIL STOK MENIPIS (< 5 PCS, KHUSUS PRODUK FISIK AKTIF) -->
+<!-- MODAL DETAIL STOK MENIPIS (SESUAI PENGATURAN GLOBAL TOKO) -->
 <div class="modal-overlay" id="modalLowStock" onclick="if(event.target===this) window.closeLowStockModal()">
   <div class="modal-content" style="max-width: 520px; width: 94vw; max-height: 85vh; display: flex; flex-direction: column;">
     <div class="modal-header">
-      <div>
+      <div style="min-width:0; flex:1;">
         <h3 class="modal-title" style="display:flex; align-items:center; gap:0.45rem;">
-          <i class="fas fa-exclamation-triangle" style="color:#ea580c;"></i> Stok Menipis (&lt; 5 pcs)
+          <i class="fas fa-exclamation-triangle" style="color:#ea580c;"></i> Stok Menipis
         </h3>
-        <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Khusus produk fisik aktif (Unlimited &amp; nonaktif diabaikan)</div>
+        <div id="lowStockRuleSubtitle" style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Sesuai pengaturan stok minimal toko</div>
       </div>
-      <button type="button" class="modal-close" onclick="window.closeLowStockModal()"><i class="fas fa-times"></i></button>
+      <div style="display:flex; align-items:center; gap:0.35rem; flex-shrink:0;">
+        <a href="page-setting.html#lowStockSettingsCard" class="btn btn-secondary" style="padding:0.36rem 0.62rem; font-size:0.74rem; text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem;" title="Atur kategori & batas minimal stok">
+          <i class="fas fa-cog"></i> Atur
+        </a>
+        <button type="button" class="modal-close" onclick="window.closeLowStockModal()"><i class="fas fa-times"></i></button>
+      </div>
     </div>
     <div class="modal-body" style="display:flex; flex-direction:column; gap:0.75rem; overflow:hidden; flex:1; min-height:0;">
       <div id="lowStockSummaryBox" style="display:grid; grid-template-columns:1fr 1fr; gap:0.55rem;"></div>
       <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
         <input type="text" id="lowStockSearchInput" class="form-input" placeholder="Cari nama barang / kategori..." oninput="window.renderLowStockList()" style="flex:1; min-width:160px; padding:0.48rem 0.75rem; font-size:0.82rem;">
         <select id="lowStockFilterType" class="form-select" onchange="window.renderLowStockList()" style="width:auto; padding:0.48rem 0.65rem; font-size:0.8rem;">
-          <option value="all">Semua (&lt; 5)</option>
+          <option value="all">Semua Alert</option>
           <option value="zero">Habis (0)</option>
-          <option value="low">Menipis (1–4)</option>
+          <option value="low">Menipis</option>
         </select>
       </div>
       <div id="lowStockListContainer" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:0.5rem; padding-right:2px;">
@@ -4181,9 +4186,10 @@ async function healLocalUserTransactions(user, displayName, roleName) {
       const stockInfo = (p.id && cachedProductsStockMap[p.id]) || cachedProductsStockMap[p.name.toLowerCase()] || null;
       if (!stockInfo || stockInfo.isUnlimited) return "";
       const prefix = withDot ? " · " : "";
+      const unitTxt = stockInfo.unit ? (" " + escHtml(stockInfo.unit)) : "";
       if (stockInfo.stock <= 0) return prefix + '<span class="top-prod-stock-out">Stok Habis</span>';
-      if (stockInfo.stock < 5) return prefix + '<span class="top-prod-stock-low">Sisa ' + stockInfo.stock + '</span>';
-      return prefix + "Sisa " + stockInfo.stock;
+      if (stockInfo.isLow) return prefix + '<span class="top-prod-stock-low">Sisa ' + stockInfo.stock + unitTxt + '</span>';
+      return prefix + "Sisa " + stockInfo.stock + unitTxt;
     };
 
     const medalSvg = (rank) => {
@@ -4849,12 +4855,18 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     }
   }
 
-  async function loadLowStockData() {
+ async function loadLowStockData() {
     try {
-      const [catSnap, prodSnap] = await Promise.all([
+      const [lsCfg, catSnap, prodSnap] = await Promise.all([
+        (window.WebPOSLowStock ? window.WebPOSLowStock.loadConfig() : Promise.resolve({ defaultThreshold: 5, filterByCategory: false, monitoredCategoryIds: [], categoryThresholds: {}, unitThresholds: {} })),
         db.collection("categories").get(),
         db.collection("products").get()
       ]);
+
+      const subEl = document.getElementById("lowStockRuleSubtitle");
+      if (subEl && window.WebPOSLowStock) {
+        subEl.textContent = window.WebPOSLowStock.getSummaryText(lsCfg);
+      }
 
       const catNameMap = {};
       const hiddenCatIds = new Set();
@@ -4871,18 +4883,23 @@ async function healLocalUserTransactions(user, displayName, roleName) {
         if (p.status === "inactive") return;
         const stok = parseInt(p.stock) || 0;
         const isUnlimited = !!p.isUnlimited || stok >= 9999;
-        const stockObj = { stock: stok, isUnlimited: isUnlimited };
+        const evalRes = window.WebPOSLowStock
+          ? window.WebPOSLowStock.evaluate(p, lsCfg)
+          : { isUnlimited, monitored: !isUnlimited, threshold: (Number(p.minStock) > 0 ? Number(p.minStock) : 5), isOut: !isUnlimited && stok <= 0, isLow: !isUnlimited && stok > 0 && stok <= 5, isAlert: !isUnlimited && stok <= 5, unitLabel: String(p.unit || "pcs").trim() || "pcs" };
+        const stockObj = { stock: stok, isUnlimited: isUnlimited, isLow: evalRes.isLow, threshold: evalRes.threshold, unit: p.unit || "" };
         stockMap[doc.id] = stockObj;
         if (p.name) stockMap[String(p.name).trim().toLowerCase()] = stockObj;
         if (p.categoryId && hiddenCatIds.has(p.categoryId)) return;
-        if (isUnlimited) return;
-        if (stok < 5) {
+        if (!evalRes.monitored) return;
+        if (evalRes.isAlert) {
           items.push({
             id: doc.id,
             name: p.name || "Tanpa Nama",
             code: p.code || "",
             categoryName: p.categoryId ? (catNameMap[p.categoryId] || "Umum") : "Umum",
             stock: stok,
+            minStock: evalRes.threshold,
+            unit: evalRes.unitLabel,
             costPrice: parseInt(p.costPrice) || 0,
             sellingPrice: parseInt(p.sellingPrice) || 0
           });
@@ -4941,7 +4958,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     if (!sumEl || !listEl) return;
 
     const zeroCount = lowStockItemsCache.filter(x => x.stock <= 0).length;
-    const lowCount = lowStockItemsCache.filter(x => x.stock > 0 && x.stock < 5).length;
+    const lowCount = lowStockItemsCache.filter(x => x.stock > 0).length;
 
     sumEl.innerHTML = `
       <div style="padding:0.65rem 0.8rem; border-radius:12px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.28);">
@@ -4949,7 +4966,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
         <div style="font-size:1.05rem; font-weight:800; color:#dc2626; margin-top:2px;">${zeroCount} produk</div>
       </div>
       <div style="padding:0.65rem 0.8rem; border-radius:12px; background:rgba(234,88,12,0.1); border:1px solid rgba(234,88,12,0.28);">
-        <div style="font-size:0.68rem; font-weight:700; color:#ea580c;">MENIPIS (1–4 PCS)</div>
+        <div style="font-size:0.68rem; font-weight:700; color:#ea580c;">STOK MENIPIS</div>
         <div style="font-size:1.05rem; font-weight:800; color:#ea580c; margin-top:2px;">${lowCount} produk</div>
       </div>
     `;
@@ -4970,7 +4987,7 @@ async function healLocalUserTransactions(user, displayName, roleName) {
 
     if (filtered.length === 0) {
       listEl.innerHTML = lowStockItemsCache.length === 0
-        ? `<div style="text-align:center; padding:2rem 1rem; color:var(--success); font-weight:700;"><i class="fas fa-check-circle" style="font-size:1.8rem; display:block; margin-bottom:0.45rem;"></i>Semua stok produk fisik aman (&ge; 5 pcs)!</div>`
+        ? `<div style="text-align:center; padding:2rem 1rem; color:var(--success); font-weight:700;"><i class="fas fa-check-circle" style="font-size:1.8rem; display:block; margin-bottom:0.45rem;"></i>Semua stok produk pantauan aman!</div>`
         : `<div style="text-align:center; padding:1.75rem 1rem; color:var(--text-muted); font-size:0.84rem;">Tidak ada produk yang cocok dengan filter/pencarian.</div>`;
       return;
     }
@@ -4982,13 +4999,15 @@ async function healLocalUserTransactions(user, displayName, roleName) {
     listEl.innerHTML = filtered.map(item => {
       const isZero = item.stock <= 0;
       const badgeBg = isZero ? "#ef4444" : "#f97316";
-      const badgeTxt = isZero ? "HABIS (0)" : `Sisa ${item.stock} pcs`;
       const safeEsc = (v) => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      const safeUnit = safeEsc(item.unit || "pcs");
+      const badgeTxt = isZero ? "HABIS (0)" : `Sisa ${item.stock} ${safeUnit}`;
+      const minNote = `Min. ${item.minStock || 5} ${safeUnit}`;
       const safeItemName = safeEsc(item.name || "-");
       const safeCatName = safeEsc(item.categoryName || "Umum");
       const metaSub = canSeeModalLowStock
-        ? `${safeCatName} • Modal: ${formatRupiah(item.costPrice)}`
-        : safeCatName;
+        ? `${safeCatName} • ${minNote} • Modal: ${formatRupiah(item.costPrice)}`
+        : `${safeCatName} • ${minNote}`;
       return `
         <div style="display:flex; align-items:center; justify-content:space-between; gap:0.65rem; padding:0.68rem 0.85rem; border-radius:12px; background:var(--bg-surface); border:1px solid var(--border); border-left:4px solid ${badgeBg};">
           <div style="min-width:0; flex:1;">
