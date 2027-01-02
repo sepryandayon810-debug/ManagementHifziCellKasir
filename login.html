@@ -417,8 +417,7 @@
   </div>
 
   <div class="form-header">
-    <!-- Klik 5x pada teks judul ini untuk membuka opsi Owner & Developer secara rahasia -->
-    <h3 id="formHeading" title="Mode Khusus">Selamat Datang 👋</h3>
+    <h3 id="formHeading">Selamat Datang 👋</h3>
     <p id="brandDesc">Silakan masuk menggunakan akun terdaftar</p>
   </div>
 
@@ -525,8 +524,6 @@
           <option value="kasir" selected>Kasir (Transaksi Penjualan)</option>
           <option value="admin">Admin (Operasional & Stok)</option>
           <option value="owner" id="optOwner">Owner / Co-Owner (Butuh Persetujuan Owner Toko)</option>
-          <!-- Opsi Developer tersembunyi secara default -->
-          <option value="developer" id="optDev" style="display:none;">Developer (Full Akses)</option>
         </select>
       </div>
     </div>
@@ -651,18 +648,19 @@
     if (btnText) btnText.textContent = isNewStore ? "Buat Toko & Langsung Masuk" : "Ajukan Pendaftaran Staf";
   };
 
-  // Tombol rahasia: Klik 5 kali pada teks "Selamat Datang" untuk membuka opsi Owner & Developer
-  let clickCount = 0;
-  document.getElementById("formHeading").addEventListener("click", () => {
-    clickCount++;
-    if (clickCount === 5) {
-      document.getElementById("optOwner").style.display = "block";
-      document.getElementById("optDev").style.display = "block";
-      showInternalAlert("Mode Khusus Diaktifkan", "Opsi pendaftaran untuk Owner & Developer kini telah terbuka di pilihan role.");
-      clickCount = 0;
-    }
-  });
-
+  async function syncUsernameLookup(rawUsername, rawEmail, uid) {
+    try {
+      const uname = String(rawUsername || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      const mail = String(rawEmail || "").trim().toLowerCase();
+      if (!uname || uname.length < 3 || !mail || !uid) return;
+      await db.collection("username_lookup").doc(uname).set({
+        email: mail,
+        uid: uid,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (e) {}
+  }
+  
   async function recordUserLogin(userId) {
     try {
       const userAgentInfo = navigator.userAgent;
@@ -849,21 +847,21 @@
       let targetEmail = identifier;
 
       if (!identifier.includes("@")) {
-        const usernameQuery = await db.collection("users")
-          .where("username", "==", identifier.toLowerCase())
-          .limit(1)
-          .get();
-
-        if (usernameQuery.empty) {
-          throw new Error("Username tidak terdaftar. Periksa kembali penulisan username Anda.");
+        const cleanUname = identifier.toLowerCase().replace(/[^a-z0-9._-]/g, "");
+        if (cleanUname.length < 3) {
+          throw new Error("Username tidak valid. Periksa kembali penulisan username Anda.");
         }
-        targetEmail = usernameQuery.docs[0].data().email;
+        const lookupSnap = await db.collection("username_lookup").doc(cleanUname).get();
+
+        if (!lookupSnap.exists) {
+          throw new Error("Username belum ditemukan atau belum tersinkronisasi. Silakan masuk 1x menggunakan Email akun Anda — setelah itu login pakai username otomatis aktif kembali.");
+        }
+        targetEmail = (lookupSnap.data() || {}).email;
         if (!targetEmail) {
-          throw new Error("Data email untuk username ini belum lengkap. Silakan hubungi Owner.");
+          throw new Error("Data email untuk username ini belum lengkap. Silakan masuk menggunakan Email Anda.");
         }
         usedUsernameLookup = true;
       }
-
       resolvedEmail = String(targetEmail || "").trim().toLowerCase();
 
       if (isAccountLockedForReset(resolvedEmail)) {
@@ -950,6 +948,10 @@
           localStorage.setItem("webpos_user_permissions", JSON.stringify(userData.permissions || {}));
           localStorage.setItem("webpos_last_uid", uid);
         } catch (e) {}
+
+        if (userData.username) {
+          await syncUsernameLookup(userData.username, userData.email || targetEmail, uid);
+        }
       }
 
       await recordUserLogin(uid);
@@ -994,9 +996,8 @@
     const name = document.getElementById("regName").value.trim();
     const username = document.getElementById("regUsername").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
     const email = document.getElementById("regEmail").value.trim();
-    const rawRequestedRole = String(document.getElementById("regRole").value || "kasir").toLowerCase();
-    const devSecretUnlocked = document.getElementById("optDev")?.style.display === "block";
-    const allowedJoinRoles = devSecretUnlocked ? ["kasir", "admin", "owner", "developer"] : ["kasir", "admin", "owner"];
+const rawRequestedRole = String(document.getElementById("regRole").value || "kasir").toLowerCase();
+    const allowedJoinRoles = ["kasir", "admin", "owner"];
     const requestedRole = allowedJoinRoles.includes(rawRequestedRole) ? rawRequestedRole : "kasir";
     const pass = document.getElementById("regPassword").value;
     const btn = document.getElementById("btnSubmitRegister");
@@ -1017,11 +1018,8 @@
         throw new Error("Nama toko minimal 3 karakter.");
       }
 
-      const checkUsername = await db.collection("users")
-        .where("username", "==", username)
-        .limit(1)
-        .get();
-      if (!checkUsername.empty) {
+      const checkUsername = await db.collection("username_lookup").doc(username).get();
+      if (checkUsername.exists) {
         throw new Error("Username sudah digunakan. Pilih yang lain.");
       }
 
@@ -1041,24 +1039,8 @@
         targetJoinStoreId = joinStoreIdRaw;
       }
 
-      const allUsersSnap = await db.collection("users").limit(1).get();
-      const isFirstAccount = allUsersSnap.empty;
-
       const cred = await auth.createUserWithEmailAndPassword(email, pass);
       const uid = cred.user.uid;
-
-      if (isFirstAccount) {
-        await db.collection("users").doc(uid).set({
-          name: name, username: username, email: email,
-          role: "developer", status: "active",
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        await recordUserLogin(uid);
-        succBox.textContent = "Akun pertama terdeteksi. Masuk sebagai Developer Utama...";
-        succBox.style.display = "block";
-        setTimeout(() => { window.location.href = "index.html"; }, 1200);
-        return;
-      }
 
       // MODE 1: BUKA TOKO BARU MANDIRI (LANGSUNG AKTIF DI RUANG DATA TERPISAH, 0% SENTUH HIFZI CELL)
       if (regMode === "new_store") {
@@ -1074,7 +1056,6 @@
           status: "active",
           source: "self_register",
           ownerName: name,
-          ownerEmail: email,
           createdAt: firebase.firestore.FieldValue.serverTimestamp(),
           createdBy: uid
         });
@@ -1089,6 +1070,8 @@
           isPrimaryOwner: true,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
+
+        await syncUsernameLookup(username, email, uid);
 
         await db.collection("stores/" + newStoreId + "/settings").doc("store").set({
           name: storeNameInput,
@@ -1132,6 +1115,7 @@
         joinUserPayload.storeId = targetJoinStoreId;
       }
       await db.collection("users").doc(uid).set(joinUserPayload);
+      await syncUsernameLookup(username, email, uid);
       await auth.signOut();
       warnBox.textContent = targetJoinStoreId
         ? "Pendaftaran berhasil! Akun @" + username + " menunggu persetujuan Owner toko (" + targetJoinStoreId + ")."
