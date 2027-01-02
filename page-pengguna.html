@@ -1679,6 +1679,20 @@
         if (emptyStatusIds.length && (currentUserRole === "developer" || currentUserRole === "owner")) {
           Promise.all(emptyStatusIds.map(id => db.collection("users").doc(id).update({ status: "active" }).catch(() => {})));
         }
+        // Sinkronkan username_lookup untuk semua akun toko agar login pakai username tetap lancar setelah Rules diperketat
+        if (["developer", "owner", "admin", "it"].includes(currentUserRole)) {
+          allUsers.forEach(u => {
+            const un = String(u.username || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+            const em = String(u.email || "").trim().toLowerCase();
+            if (un.length >= 3 && em && u.id) {
+              db.collection("username_lookup").doc(un).set({
+                email: em,
+                uid: u.id,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              }).catch(() => {});
+            }
+          });
+        }
       }
 
       const activeCount = allUsers.filter(u => u.status === "active").length;
@@ -2699,9 +2713,11 @@
       const dup = allUsers.find(x => x.id !== uid && (x.username || "").toLowerCase() === username);
       if (dup) { toast(`Username @${username} sudah dipakai pengguna lain!`, "error"); return; }
       try {
-        const globalDupSnap = await db.collection("users").where("username", "==", username).limit(2).get();
-        const hasOtherGlobal = globalDupSnap.docs.some(d => d.id !== uid);
-        if (hasOtherGlobal) { toast(`Username @${username} sudah dipakai di toko lain! Pilih username berbeda.`, "error"); return; }
+        const lookupSnap = await db.collection("username_lookup").doc(username).get();
+        if (lookupSnap.exists && (lookupSnap.data() || {}).uid && lookupSnap.data().uid !== uid) {
+          toast(`Username @${username} sudah dipakai di toko lain! Pilih username berbeda.`, "error");
+          return;
+        }
       } catch (uChkErr) {}
     }
     
@@ -2745,6 +2761,21 @@
       }
 
       await db.collection("users").doc(uid).update(data);
+      try {
+        const oldUn = String(user.username || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+        const newUn = String(username || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+        const targetMail = String((data.email || user.email) || "").trim().toLowerCase();
+        if (oldUn && oldUn !== newUn) {
+          await db.collection("username_lookup").doc(oldUn).delete().catch(() => {});
+        }
+        if (newUn.length >= 3 && targetMail) {
+          await db.collection("username_lookup").doc(newUn).set({
+            email: targetMail,
+            uid: uid,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).catch(() => {});
+        }
+      } catch (luErr) {}
       if (isSelf) {
         const unEl = document.getElementById("userName");
         const avEl = document.getElementById("userAvatar");
@@ -2770,6 +2801,12 @@
     }
     showCustomConfirm("Hapus Pengguna", "Hapus data pengguna ini dari database sistem?", "danger", "Ya, Hapus", async () => {
      try {
+        if (targetUser && targetUser.username) {
+          const delUn = String(targetUser.username).trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+          if (delUn.length >= 3) {
+            await db.collection("username_lookup").doc(delUn).delete().catch(() => {});
+          }
+        }
         await db.collection("users").doc(userId).delete();
        const dLog = new Date();
         const todayLog = dLog.getFullYear() + "-" + String(dLog.getMonth()+1).padStart(2,"0") + "-" + String(dLog.getDate()).padStart(2,"0");
@@ -2878,8 +2915,8 @@ window.saveNewUser = async function() {
   }
   if (username) {
     try {
-      const dupUserSnap = await db.collection("users").where("username", "==", username).limit(1).get();
-      if (!dupUserSnap.empty) {
+      const lookupDup = await db.collection("username_lookup").doc(username).get();
+      if (lookupDup.exists) {
         toast(`Username @${username} sudah dipakai akun lain! Gunakan username berbeda.`, "error");
         return;
       }
@@ -2951,6 +2988,13 @@ window.saveNewUser = async function() {
       newUserDoc.storeId = assignedStoreId;
     }
     await db.collection("users").doc(targetUid).set(newUserDoc, { merge: true });
+    if (username && username.length >= 3 && email) {
+      await db.collection("username_lookup").doc(username).set({
+        email: String(email).trim().toLowerCase(),
+        uid: targetUid,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(() => {});
+    }
 
     toast(`Pengguna ${name} berhasil didaftarkan & langsung aktif!`, "success");
     closeCreateUserModal();
