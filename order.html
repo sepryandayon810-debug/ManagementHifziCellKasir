@@ -2772,15 +2772,19 @@
       }
       try {
         var nowMs = Date.now();
-        await getOrdersCollectionRef().doc(oid).update({
+        var list = loadOrderHistory();
+        var item = list.find(function (x) { return x.id === oid; });
+        var cancelUpdate = {
           status: "cancelled",
           cancelledBy: "customer",
           cancelReason: reason,
           cancelledAtMs: nowMs,
           updatedAtMs: nowMs
-        });
-        var list = loadOrderHistory();
-        var item = list.find(function (x) { return x.id === oid; });
+        };
+        if (item && item.cancelToken) {
+          cancelUpdate.cancelProof = String(item.cancelToken);
+        }
+        await getOrdersCollectionRef().doc(oid).update(cancelUpdate);
         if (item) {
           item.status = "cancelled";
           item.cancelledBy = "customer";
@@ -2896,9 +2900,22 @@
       var totalQty = entries.reduce(function (s, i) { return s + i.quantity; }, 0);
       var totalAmount = entries.reduce(function (s, i) { return s + i.subtotal; }, 0);
       var orderCode = "QR-" + String(Math.floor(1000 + Math.random() * 9000));
+      var cancelToken = (function () {
+        try {
+          if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+            var arr = new Uint8Array(16);
+            window.crypto.getRandomValues(arr);
+            return Array.prototype.map.call(arr, function (b) {
+              return ("0" + b.toString(16)).slice(-2);
+            }).join("");
+          }
+        } catch (err) {}
+        return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+      })();
 
       var payload = {
         orderCode: orderCode,
+        cancelToken: cancelToken,
         storeId: state.storeId,
         businessType: getActiveBiz(),
         source: "qr_menu",
