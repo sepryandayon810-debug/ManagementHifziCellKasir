@@ -11507,6 +11507,7 @@ function renderRekapFromCurrentState() {
 
       var nextCart = [];
       var skippedNames = [];
+      var unmatchedNames = [];
 
       order.items.forEach(function(it) {
         var reqQty = Math.max(1, parseInt(it.quantity, 10) || 1);
@@ -11535,26 +11536,17 @@ function renderRekapFromCurrentState() {
             isUnlimited: isUnlim
           });
         } else {
-          var fallbackPrice = toMoney(it.price || 0);
-          nextCart.push({
-            productId: it.productId || ('qr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
-            categoryId: '',
-            name: String(it.name || 'Item QR'),
-            price: fallbackPrice,
-            regularPrice: fallbackPrice,
-            resellerPrice: fallbackPrice,
-            priceType: 'regular',
-            cost: 0,
-            quantity: reqQty,
-            total: fallbackPrice * reqQty,
-            image: '',
-            isUnlimited: true
-          });
+          // Keamanan: jangan pernah terima harga fallback dari browser pelanggan jika productId tidak ada di katalog toko
+          unmatchedNames.push(String(it.name || 'Item tidak dikenal'));
         }
       });
 
       if (!nextCart.length) {
-        showToast('Semua produk di pesanan QR ini sedang habis stok', 'warning');
+        if (unmatchedNames.length && !skippedNames.length) {
+          showToast('Item pesanan QR tidak ditemukan di katalog produk & ditolak demi keamanan harga: ' + unmatchedNames.join(', '), 'warning');
+        } else {
+          showToast('Semua produk di pesanan QR ini sedang habis stok atau tidak terdaftar', 'warning');
+        }
         return;
       }
 
@@ -11597,8 +11589,11 @@ function renderRekapFromCurrentState() {
       renderCart();
       updateSummary();
 
-      if (skippedNames.length) {
-        showToast('Dimuat ke kasir. Stok habis (dilewati): ' + skippedNames.join(', '), 'warning');
+      if (unmatchedNames.length || skippedNames.length) {
+        var warnParts = [];
+        if (skippedNames.length) warnParts.push('Stok habis: ' + skippedNames.join(', '));
+        if (unmatchedNames.length) warnParts.push('Tidak terdaftar (ditolak demi keamanan): ' + unmatchedNames.join(', '));
+        showToast('Dimuat ke kasir. ' + warnParts.join(' | '), 'warning');
       } else {
         showToast('Pesanan #' + (order.orderCode || 'QR') + ' dimuat ke keranjang kasir!', 'success');
       }
